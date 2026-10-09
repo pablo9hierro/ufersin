@@ -1,0 +1,29 @@
+# HTTPS automático (Let's Encrypt) + roteamento por domínio.
+# Subdomínios abaixo são SUGESTÃO — confirmar com o usuário antes de
+# apontar o DNS de verdade (só então o Caddy consegue emitir certificado).
+# resolutoo.com raiz continua na Vercel (frontend estático) — não entra
+# aqui, só as APIs por trás dela.
+
+resolutoo.com {
+	reverse_proxy ouvir:8080
+}
+
+api.resolutoo.com {
+	reverse_proxy ufersin-api:8080
+}
+
+loja-api.resolutoo.com {
+	reverse_proxy ecommerce-api:8080
+}
+
+jubilados-api.resolutoo.com {
+	reverse_proxy jubilados-api:8080
+}
+
+assistant-ia.resolutoo.com {
+	reverse_proxy assistant-ia:8080
+}
+
+evolution.resolutoo.com {
+	reverse_proxy evolution-go:8080
+}

@@ -94,7 +94,11 @@ async function calcularRotaGoogle(key: string, de: Ponto, ate: Ponto): Promise<R
 
 async function calcularRotaOsrm(de: Ponto, ate: Ponto): Promise<RotaResult> {
   const url = `https://router.project-osrm.org/route/v1/driving/${de.lng},${de.lat};${ate.lng},${ate.lat}?overview=full&geometries=geojson`
-  const resp = await fetch(url)
+  // OSRM demo server rejeita requisições sem User-Agent com 403 -- fetch()
+  // do Cloudflare Workers não manda um por padrão (confirmado ao vivo,
+  // curl sem UA também toma 403). Sem isso o worker inteiro nunca conseguia
+  // calcular rota nenhuma, mesmo com as coordenadas certas.
+  const resp = await fetch(url, { headers: { 'User-Agent': 'GoLiveCommerce-RouteWorker/1.0' } })
   if (!resp.ok) throw new Error('osrm route failed')
   const parsed = (await resp.json()) as {
     routes?: { geometry: { coordinates: [number, number][] }; distance: number; duration: number }[]

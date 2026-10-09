@@ -1,0 +1,8 @@
+FROM debian:bookworm-slim
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates libssl3 \
+  && rm -rf /var/lib/apt/lists/*
+COPY target/release/ufersin_backend /usr/local/bin/ufersin_backend
+ENV PORT=8080
+EXPOSE 8080
+CMD ["ufersin_backend"]

@@ -1,0 +1,80 @@
+# Stack única pra VPS Hetzner — substitui os 6 serviços do Railway.
+# Todos os bancos já estão no Supabase (nada de Postgres/Redis aqui).
+# Chamada serviço-a-serviço usa o nome do container na rede Docker
+# (http://ecommerce-api:8080) em vez do domínio público Railway — mais
+# rápido e sem sair da VPS. Ver README.md deste diretório antes de subir.
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - ufersin-api
+      - ecommerce-api
+      - jubilados-api
+      - ouvir
+      - assistant-ia
+      - evolution-go
+
+  ufersin-api:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile.runtime
+    restart: unless-stopped
+    env_file: ./env/ufersin-api.env
+    expose:
+      - "8080"
+
+  ecommerce-api:
+    build:
+      context: ../ecommerce/backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: ./env/ecommerce-api.env
+    expose:
+      - "8080"
+
+  jubilados-api:
+    build:
+      context: ${OUVIR_REPO_PATH:-../../ouvir}/jubilados
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: ./env/jubilados-api.env
+    expose:
+      - "8080"
+
+  ouvir:
+    build:
+      context: ${OUVIR_REPO_PATH:-../../ouvir}/jubilados
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: ./env/ouvir.env
+    expose:
+      - "8080"
+
+  assistant-ia:
+    build:
+      context: ${A_VRTEK_GENTE_REPO_PATH:-../../a-vrtek-gente}/backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: ./env/assistant-ia.env
+    expose:
+      - "8080"
+
+  evolution-go:
+    image: evoapicloud/evolution-go:latest
+    restart: unless-stopped
+    env_file: ./env/evolution-go.env
+    expose:
+      - "8080"
+
+volumes:
+  caddy_data:
+  caddy_config:

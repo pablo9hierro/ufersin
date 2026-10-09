@@ -1,0 +1,19 @@
+# Cole no campo Subject de cada template no Supabase → Authentication → Emails → Templates
+
+Confirm sign up:
+  Confirme seu e-mail — Resolutoo
+
+Invite user:
+  Você foi convidado pra Resolutoo
+
+Magic link:
+  Seu link de acesso — Resolutoo
+
+Change email address:
+  Confirme seu novo e-mail — Resolutoo
+
+Reset password:
+  Redefina sua senha — Resolutoo
+
+Reauthentication:
+  Seu código de verificação — Resolutoo
