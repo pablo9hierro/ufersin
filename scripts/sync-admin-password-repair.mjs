@@ -12,7 +12,7 @@ import { createHash, randomBytes } from 'node:crypto'
 
 const EMAIL = 'pablo9hierro@gmail.com'
 const SLUG = 'xibata'
-const ECOM_API = process.env.ECOM_API || 'https://ecommerce-api-production-d447.up.railway.app'
+const ECOM_API = process.env.ECOM_API || 'http://localhost:4000'
 
 function requireEnv(name) {
   const v = process.env[name]

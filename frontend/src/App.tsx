@@ -75,6 +75,7 @@ export default function App() {
       <Route path="/cupons" element={<Dashboard />} />
       <Route path="/financeiro" element={<Dashboard />} />
       <Route path="/motores-ia" element={<Dashboard />} />
+      <Route path="/integracoes" element={<Dashboard />} />
       <Route path="/relatorios" element={<Navigate to="/dashboard" replace />} />
       <Route path="/completar-conta" element={<CompletarConta />} />
       <Route path="/onboarding" element={<Onboarding />} />

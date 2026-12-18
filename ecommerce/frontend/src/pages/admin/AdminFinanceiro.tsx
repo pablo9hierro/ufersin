@@ -412,7 +412,7 @@ function PdvSalesSection({
   seed,
 }: {
   role: string
-  /** Vendas já vindas do financeiro Railway (mesma fonte do histórico). */
+  /** Vendas já vindas do financeiro motor (mesma fonte do histórico). */
   seed?: { orders: Order[]; total_sales?: number; total_count?: number } | null
 }) {
   const seedKey = seed

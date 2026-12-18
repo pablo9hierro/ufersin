@@ -1,0 +1,17 @@
+{
+	admin off
+	auto_https off
+}
+
+:{$PORT:10000} {
+	handle /healthz {
+		respond "ok" 200
+	}
+	handle_path /u/* {
+		reverse_proxy 127.0.0.1:8081
+	}
+	handle_path /e/* {
+		reverse_proxy 127.0.0.1:8082
+	}
+	respond "not found" 404
+}

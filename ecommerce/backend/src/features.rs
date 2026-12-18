@@ -40,6 +40,11 @@ pub enum Feature {
     /// Catálogo de serviços (venda de serviço, não produto) -- distinto
     /// de `Catalogo`. Plano Starter é só produto; Essential+ tem serviço.
     Servicos,
+    /// Hub de integrações (99Food, Melhor Envio, pagamentos).
+    Integracoes,
+    Mcp,
+    Importacao,
+    Impressao,
 }
 
 impl Feature {
@@ -65,6 +70,10 @@ impl Feature {
             Feature::MercadoPagoPoint => "mercadopago_point",
             Feature::AssistenteIa => "assistente_ia",
             Feature::Servicos => "servicos",
+            Feature::Integracoes => "integracoes",
+            Feature::Mcp => "mcp",
+            Feature::Importacao => "importacao",
+            Feature::Impressao => "impressao",
         }
     }
 }

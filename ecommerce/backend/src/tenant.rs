@@ -3,7 +3,7 @@ use sqlx::{PgPool, Postgres, Transaction};
 use crate::error::AppError;
 
 /// Branding/config that used to live as global env vars in AppState
-/// (STORE_PICKUP_ADDRESS, EVOLUTION_INSTANCE) — now per-tenant, since a
+/// (STORE_PICKUP_ADDRESS, a instância de WhatsApp) — now per-tenant, since a
 /// single shared deploy serves every tenant's store at once.
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct Tenant {
@@ -226,7 +226,7 @@ pub async fn organization_email_for_tenant(pool: &PgPool, tenant_id: &str) -> Re
     Ok(row.map(|(email,)| email).filter(|e| !e.trim().is_empty()))
 }
 
-/// Resolves which tenant a given Evolution API instance name belongs to —
+/// Resolves which tenant a given WhatsApp instance name belongs to —
 /// used by the webhook handler, which receives events from every tenant's
 /// instance (and every motoboy's) on one shared endpoint and has to figure
 /// out which tenant's orders to touch. Instance names of the form

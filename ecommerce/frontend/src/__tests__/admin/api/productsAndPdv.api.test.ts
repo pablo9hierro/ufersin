@@ -5,7 +5,7 @@ import { filterPdvProducts, findProductByBarcode } from '../../../lib/pdvHelpers
 
 /**
  * API/integration-style tests with an in-memory mock of admin product CRUD
- * + PDV list — mirrors Railway tenant path without live credentials.
+ * + PDV list — mirrors motor tenant path without live credentials.
  */
 type Row = {
   id: string

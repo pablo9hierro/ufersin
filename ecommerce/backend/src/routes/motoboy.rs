@@ -325,9 +325,9 @@ pub async fn update_order_status(
     Ok(Json(dto))
 }
 
-// ---------- WhatsApp (Evolution API) — own instance per motoboy ----------
+// ---------- WhatsApp (WhatsApp) — own instance per motoboy ----------
 //
-// Each motoboy gets their own Evolution API instance ("motoboy-<id>"),
+// Each motoboy gets their own WhatsApp instance ("motoboy-<id>"),
 // separate from the store's own, so location-request messages go out from
 // the motoboy's own number. Auth via SunsetMotoboySession (checks
 // sunset.sessions directly), same reasoning as SunsetAdminSession.

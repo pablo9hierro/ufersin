@@ -77,7 +77,7 @@ describe('public catalog tenant routing', () => {
     vi.resetModules()
   })
 
-  it('with tenant slug hits Railway public catalog, not Supabase', async () => {
+  it('with tenant slug hits motor public catalog, not Supabase', async () => {
     resolveTenantSlug.mockReturnValue('loja-teste')
     fetchMock.mockResolvedValue({
       ok: true,
@@ -85,7 +85,7 @@ describe('public catalog tenant routing', () => {
       json: async () => [
         {
           id: 'rw-1',
-          name: 'Railway Product',
+          name: 'motor Product',
           description: null,
           price: 10,
           quantity: 1,

@@ -54,7 +54,9 @@ pub async fn upload_logo(
         return Err(AppError::BadRequest(message));
     }
 
-    Ok(format!("{base}/storage/v1/object/public/{BUCKET}/{filename}"))
+    // Em container a URL interna difere da que o navegador enxerga.
+    let public = std::env::var("SUPABASE_PUBLIC_URL").ok().filter(|v| !v.trim().is_empty()).unwrap_or_else(|| base.to_string());
+    Ok(format!("{}/storage/v1/object/public/{BUCKET}/{filename}", public.trim_end_matches('/')))
 }
 
 pub fn extension_for(content_type: &str) -> &'static str {

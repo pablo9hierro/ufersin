@@ -1,0 +1,1 @@
+select '--- '||proname, prosrc from pg_proc where pronamespace='resolutoo'::regnamespace and proname in ('customer_list_orders','customer_list_coupons','track_orders_by_phone','get_order','customer_login') order by proname;

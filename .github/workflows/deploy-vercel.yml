@@ -2,7 +2,7 @@ name: Deploy Rodoletas (Vercel)
 
 # Deploy do frontend (frontend/) pra Vercel a cada push em main — o backend
 # (backend/) não roda na Vercel (Rust precisa de processo sempre-ativo, vai
-# pro Railway; ver ecommerce/README-TENANCY.md pro mesmo raciocínio já
+# pro servidor; ver ecommerce/README-TENANCY.md pro mesmo raciocínio já
 # aplicado ao motor de e-commerce).
 #
 # O embed do ecommerce/frontend sob /loja (pra a demo pública funcionar em

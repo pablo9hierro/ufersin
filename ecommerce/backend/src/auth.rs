@@ -202,7 +202,7 @@ impl FromRequestParts<AppState> for AdminTenant {
 /// Extractor: requires a valid Bearer token matching a row in
 /// sunset.sessions — the Postgres-native session system the Supabase-facing
 /// frontend uses now (NOT the JWT system above). Used only by routes that
-/// still need Rust because they touch a secret (Evolution API key), while
+/// still need Rust because they touch a secret (WhatsApp key), while
 /// the rest of admin auth/CRUD lives in Supabase RPCs. Returns the tenant
 /// alongside the subject id since the session row (not a JWT claim) is the
 /// only source of truth for it here.
@@ -247,7 +247,7 @@ impl FromRequestParts<AppState> for SunsetAdminOrVendedorSession {
 }
 
 /// Same as SunsetAdminSession but for role == motoboy (own WhatsApp
-/// connection, per-motoboy Evolution API instance).
+/// connection, per-motoboy WhatsApp instance).
 pub struct SunsetMotoboySession {
     pub subject_id: String,
     #[allow(dead_code)]

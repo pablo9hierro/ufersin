@@ -13,3 +13,12 @@
 
 backend/.deploy-bin/
 backend/.tmp*
+
+# ambiente local
+local/.env
+local/*.log
+local/node_modules
+supabase/signing_keys.json
+supabase/.temp
+supabase/.branches
+.playwright-mcp

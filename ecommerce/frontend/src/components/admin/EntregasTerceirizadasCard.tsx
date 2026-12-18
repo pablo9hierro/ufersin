@@ -43,6 +43,9 @@ export default function EntregasTerceirizadasCard({ className = 'p-4 mb-6' }: { 
 
   const uberStatus = settings?.providers.find((p) => p.provider === 'uber_direct')
   const uberConnected = uberStatus?.status === 'conectado'
+  const entrega99 = settings?.providers.find((p) => p.provider === '99entrega')
+  const [primary, setPrimary] = useState<string | null>(null)
+  const chosen = primary ?? settings?.primary_provider ?? (entrega99 ? '99entrega' : uberConnected ? 'uber_direct' : '')
 
   const saveSettings = async () => {
     const diff = maxAutoDiff.trim() === '' ? null : Number(maxAutoDiff)
@@ -52,7 +55,7 @@ export default function EntregasTerceirizadasCard({ className = 'p-4 mb-6' }: { 
     try {
       const updated = await adminService.delivery.updateSettings({
         mode,
-        primary_provider: uberConnected ? 'uber_direct' : null,
+        primary_provider: chosen || null,
         fallback_provider: null,
         max_auto_diff: diff,
         pickup_city: pickupCity.trim() || null,
@@ -90,12 +93,21 @@ export default function EntregasTerceirizadasCard({ className = 'p-4 mb-6' }: { 
         <Send className="w-3.5 h-3.5" /> Entregas terceirizadas (beta)
       </p>
       <p className="text-xs text-son-silver-dim mb-4">
-        Despache entregas via Uber Direct pros pedidos de lojas sem motoboy próprio. Recurso em beta.
+        Despache pedidos de lojas sem motoboy próprio via 99Entrega ou Uber Direct.
       </p>
       {loading ? (
         <Loader2 className="w-5 h-5 animate-spin text-son-pink" />
       ) : (
         <div className="space-y-5">
+          <div>
+            <label className="label">Provedor principal</label>
+            <select aria-label="Provedor principal" className="input-field w-64 py-2 text-sm" value={chosen} onChange={(e) => setPrimary(e.target.value)}>
+              <option value="">Nenhum</option>
+              {entrega99 && <option value="99entrega">99Entrega ({entrega99.connected_at ?? 'simulado'})</option>}
+              {uberConnected && <option value="uber_direct">Uber Direct</option>}
+            </select>
+            <p className="text-xs text-son-silver-dim mt-1">Clique em Salvar para aplicar.</p>
+          </div>
           <div>
             <p className="text-xs font-semibold text-son-silver-dim mb-2">
               Uber Direct — {uberConnected ? <span className="text-emerald-400">conectado</span> : 'desconectado'}

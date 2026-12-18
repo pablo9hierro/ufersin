@@ -11,4 +11,5 @@ export function isAssistantIaBetaTenant(
   return !!slug
 }
 
-export const ASSISTANT_IA_API_URL = 'https://assistant-ia-production.up.railway.app'
+/** Serviço externo opcional (repositório separado). Vazio = indisponível. */
+export const ASSISTANT_IA_API_URL = (import.meta.env.VITE_ASSISTANT_IA_URL as string | undefined)?.replace(/\/$/, '') ?? ''

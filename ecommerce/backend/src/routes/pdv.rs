@@ -418,7 +418,7 @@ pub struct VendedorRelatorioDto {
 }
 
 /// Relatório de vendas de balcão — mesma fonte do create_sale (DB do
-/// tenant no Railway). Admin vê todas; vendedor só as próprias.
+/// tenant no motor). Admin vê todas; vendedor só as próprias.
 pub async fn relatorio(
     State(state): State<AppState>,
     PdvUser(claims): PdvUser,
@@ -481,7 +481,7 @@ pub async fn relatorio(
         let sold_by_name = match sold_by_role.as_str() {
             "admin" => Some("Admin".to_string()),
             "vendedor" => {
-                // Sem tabela vendedores no motor Railway ainda — usa o id
+                // Sem tabela vendedores no motor motor ainda — usa o id
                 // curto pra o filtro de abas no front não ficar vazio.
                 o.sold_by_id
                     .as_ref()

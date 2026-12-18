@@ -118,6 +118,32 @@ fn validate_mp_token_shape(token: &str) -> Result<(), AppError> {
     Ok(())
 }
 
+/// Conexão criada pelo Mercado Pago SIMULADO do ambiente local (plataforma,
+/// `/api/mercadopago/oauth/simulado`). Nunca sai da máquina.
+pub fn is_simulated_token(token: &str) -> bool {
+    token.starts_with("TEST-SIMULADO-")
+}
+
+fn simulated_pix(external_reference: &str, total: f64) -> Result<PixResult, AppError> {
+    let code = format!("PIX-SIMULADO-NAO-PAGAVEL:{external_reference}:{total:.2}");
+    let qr = qrcode::QrCode::new(code.as_bytes()).map_err(|e| AppError::Internal(format!("qr: {e}")))?;
+    let (width, colors, scale) = (qr.width(), qr.to_colors(), 6usize);
+    let side = ((width + 8) * scale) as u32;
+    let picture = image::GrayImage::from_fn(side, side, |x, y| {
+        let (cx, cy) = ((x as usize / scale) as isize - 4, (y as usize / scale) as isize - 4);
+        let dark = cx >= 0 && cy >= 0 && (cx as usize) < width && (cy as usize) < width
+            && colors[cy as usize * width + cx as usize] == qrcode::Color::Dark;
+        image::Luma([if dark { 0u8 } else { 255u8 }])
+    });
+    let mut png = std::io::Cursor::new(Vec::new());
+    picture.write_to(&mut png, image::ImageFormat::Png).map_err(|e| AppError::Internal(format!("qr png: {e}")))?;
+    Ok(PixResult {
+        payment_id: format!("mock-{}", uuid::Uuid::new_v4().simple()),
+        qr_code: code,
+        qr_code_base64: base64::Engine::encode(&base64::engine::general_purpose::STANDARD, png.into_inner()),
+    })
+}
+
 /// Creates a Pix charge via `POST /v1/payments` with `payment_method_id=pix`.
 pub async fn create_pix_charge(
     state: &AppState,
@@ -128,6 +154,9 @@ pub async fn create_pix_charge(
     customer_email: Option<&str>,
     external_reference: &str,
 ) -> Result<PixResult, AppError> {
+    if is_simulated_token(access_token) {
+        return simulated_pix(external_reference, total);
+    }
     validate_mp_token_shape(access_token)?;
     tracing::info!(
         "mercado pago create pix: token={} order={external_reference}",

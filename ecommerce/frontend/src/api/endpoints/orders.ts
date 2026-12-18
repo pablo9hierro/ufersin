@@ -42,7 +42,7 @@ export const ordersEndpoint = {
     const data = await api.trackDeliveryPosition(orderId)
     return data ? validate(DeliveryPositionSchema, data, 'trackDeliveryPosition') : null
   },
-  // Pix no ecommerce-api (Railway). `force` regenera QR (PDV).
+  // Pix no ecommerce-api (motor). `force` regenera QR (PDV).
   createPixPayment: async (id: string, force = false, customerEmail?: string) =>
     validate(
       OrderSchema,

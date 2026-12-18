@@ -222,13 +222,13 @@ export default function CardPaymentDialog({
     // `waInput` só guarda o número NACIONAL (o "55" é sempre implícito,
     // aplicado só aqui na hora de mandar) — ver `formatPhone`/`stripCountryCode`
     // acima. Prefixar "55" sem checar isso foi o bug que gerava número
-    // duplicado (5555839...) e a Evolution API rejeitava com 400.
+    // duplicado (5555839...) e a WhatsApp rejeitava com 400.
     const national = waInput.replace(/\D/g, '')
     if (national.length < 10) return
     setError(null)
     setBusy(true)
     try {
-      // Manda pela instância Evolution API da PRÓPRIA loja (mesmo mecanismo
+      // Manda pela instância WhatsApp da PRÓPRIA loja (mesmo mecanismo
       // que já manda "obrigado pela compra"/Pix) — nunca abre WhatsApp no
       // aparelho do lojista pra ele mesmo clicar "enviar" (era o bug).
       await pdvService.notifyCardCharge(orderId, `55${national}`, linkUrl)

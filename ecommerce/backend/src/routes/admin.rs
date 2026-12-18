@@ -789,6 +789,7 @@ pub async fn product_stock_entry(
         return Err(AppError::BadRequest("quantidade adicionada deve ser maior que zero".to_string()));
     }
     let mut tx = tenant::tenant_tx(&state.pool, &claims.tenant_id).await?;
+    sqlx::query("SELECT set_config('app.stock_reason', 'manual_entry', true)").execute(&mut *tx).await?;
     let result = sqlx::query(
         "UPDATE products SET quantity = quantity + $1 \
          WHERE tenant_id = $2 AND id = $3 AND origin_type = 'manual'",
@@ -813,16 +814,6 @@ pub async fn product_stock_entry(
             _ => Err(AppError::NotFound("product not found".to_string())),
         };
     }
-    sqlx::query(
-        "INSERT INTO stock_movements (id, tenant_id, entity_type, entity_id, delta, reason) \
-         VALUES ($1, $2, 'product', $3, $4, 'manual_entry')",
-    )
-    .bind(Uuid::new_v4().to_string())
-    .bind(&claims.tenant_id)
-    .bind(&id)
-    .bind(input.quantity)
-    .execute(&mut *tx)
-    .await?;
     let row: ProductRow = sqlx::query_as(&format!("{PRODUCT_SELECT} WHERE p.tenant_id = $1 AND p.id = $2"))
         .bind(&claims.tenant_id)
         .bind(&id)
@@ -1649,6 +1640,7 @@ pub async fn update_order_status(
         .await?
         .ok_or_else(|| AppError::NotFound("order not found".to_string()))?;
     tx.commit().await?;
+    crate::integrations::food99::on_order_status(&state, &claims.tenant_id, &id, &dto.status);
     Ok(Json(dto))
 }
 
@@ -2061,7 +2053,7 @@ async fn log_whatsapp_event(
 ) -> Result<(), AppError> {
     // Sempre via tenant_tx: RLS da tabela exige app.tenant_id. Pool cru
     // sem set_config gravava zero linhas / falhava em silêncio — Status
-    // "Conectado" (Evolution) com histórico vazio.
+    // "Conectado" (WhatsApp) com histórico vazio.
     let mut tx = tenant::tenant_tx(pool, tenant_id).await?;
     // Evita spam: só grava se o new_state mudou em relação ao último evento.
     let last: Option<(Option<String>,)> = sqlx::query_as(
@@ -2193,7 +2185,7 @@ pub async fn list_whatsapp_connection_events(
     State(state): State<AppState>,
     admin: AdminTenant,
 ) -> Result<Json<Vec<WhatsAppConnectionEventDto>>, AppError> {
-    // AdminTenant (JWT Railway OU sessão sunset) — igual status/connect.
+    // AdminTenant (JWT motor OU sessão sunset) — igual status/connect.
     // AdminUser-only 401 em sessão legado + pool sem tenant_tx = histórico
     // vazio enquanto o card de Status mostrava "Conectado".
     features::require_feature(&state.pool, &admin.tenant_id, Feature::Whatsapp).await?;
@@ -2581,12 +2573,19 @@ pub async fn set_store_manual_status(
 pub struct ShippingSettingsDto {
     pub price_per_km: f64,
     pub max_km: Option<f64>,
+    /// Posição da loja usada no cálculo do frete (0,0 = ainda não definida).
+    pub store_lat: f64,
+    pub store_lng: f64,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct UpdateShippingSettingsInput {
     pub price_per_km: f64,
     pub max_km: Option<f64>,
+    #[serde(default)]
+    pub store_lat: Option<f64>,
+    #[serde(default)]
+    pub store_lng: Option<f64>,
 }
 
 async fn ensure_shipping_settings(
@@ -2610,8 +2609,8 @@ pub async fn get_shipping_settings(
     features::require_feature(&state.pool, &claims.tenant_id, Feature::Pedidos).await?;
     let mut tx = tenant::tenant_tx(&state.pool, &claims.tenant_id).await?;
     ensure_shipping_settings(&mut tx, &claims.tenant_id).await?;
-    let row: (f64, Option<f64>) = sqlx::query_as(
-        "SELECT price_per_km, max_km FROM shipping_settings WHERE tenant_id = $1",
+    let row: (f64, Option<f64>, f64, f64) = sqlx::query_as(
+        "SELECT price_per_km, max_km, store_lat, store_lng FROM shipping_settings WHERE tenant_id = $1",
     )
     .bind(&claims.tenant_id)
     .fetch_one(&mut *tx)
@@ -2620,6 +2619,8 @@ pub async fn get_shipping_settings(
     Ok(Json(ShippingSettingsDto {
         price_per_km: row.0,
         max_km: row.1,
+        store_lat: row.2,
+        store_lng: row.3,
     }))
 }
 
@@ -2641,20 +2642,30 @@ pub async fn update_shipping_settings(
             ));
         }
     }
+    let location = match (body.store_lat, body.store_lng) {
+        (None, None) => None,
+        (Some(lat), Some(lng)) if (-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lng) => Some((lat, lng)),
+        _ => return Err(AppError::BadRequest("informe latitude e longitude válidas".to_string())),
+    };
     let mut tx = tenant::tenant_tx(&state.pool, &claims.tenant_id).await?;
     ensure_shipping_settings(&mut tx, &claims.tenant_id).await?;
-    sqlx::query(
-        "UPDATE shipping_settings SET price_per_km = $2, max_km = $3 WHERE tenant_id = $1",
+    let (store_lat, store_lng): (f64, f64) = sqlx::query_as(
+        "UPDATE shipping_settings SET price_per_km = $2, max_km = $3, store_lat = COALESCE($4, store_lat), \
+         store_lng = COALESCE($5, store_lng) WHERE tenant_id = $1 RETURNING store_lat, store_lng",
     )
     .bind(&claims.tenant_id)
     .bind(body.price_per_km)
     .bind(body.max_km)
-    .execute(&mut *tx)
+    .bind(location.map(|l| l.0))
+    .bind(location.map(|l| l.1))
+    .fetch_one(&mut *tx)
     .await?;
     tx.commit().await?;
     Ok(Json(ShippingSettingsDto {
         price_per_km: body.price_per_km,
         max_km: body.max_km,
+        store_lat,
+        store_lng,
     }))
 }
 

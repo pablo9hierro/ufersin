@@ -1,28 +1,17 @@
 use sqlx::PgPool;
-use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::Instant;
-use tokio::sync::Mutex;
 
 #[derive(Clone)]
 pub struct AppState {
     pub pool: PgPool,
     pub jwt_secret: Arc<String>,
     pub http: reqwest::Client,
-    /// Evolution API SERVER — one shared deployment for every tenant (spec:
-    /// "as instâncias poderão estar no mesmo servidor"). Which INSTANCE on
-    /// that server to use is per-tenant now (tenants.whatsapp_instance /
-    /// "motoboy-<id>"), not global — see tenant::Tenant.
-    pub evolution_api_url: Arc<String>,
-    pub evolution_api_key: Arc<String>,
     /// Chave da Google Routes API — GLOBAL e compartilhada por todos os
     /// tenants de propósito (nunca uma chave por loja). None = cai pro
     /// OSRM (rota) e pro heurístico de distância em linha reta em SQL
     /// (otimização de lote).
     pub google_routes_key: Arc<Option<String>>,
-    /// This backend's own public URL (e.g. Railway domain), registered as
-    /// the Evolution API webhook target so incoming WhatsApp messages
-    /// (location shares) reach `/api/webhooks/evolution`.
+    /// URL pública desta API (webhooks de pagamento, etiquetas, MCP).
     pub backend_public_url: Arc<String>,
     /// URL pública do frontend (Vercel), usada só pra montar o link de
     /// acompanhamento (/consultar?order=...) mandado no WhatsApp quando o
@@ -44,17 +33,6 @@ pub struct AppState {
     /// responde erro até ser configurado.
     pub platform_internal_url: Arc<String>,
     pub platform_internal_key: Arc<String>,
-    /// Cache curto (por instance name) da última resposta de
-    /// `whatsapp::connect` — várias abas/dispositivos abertos na tela
-    /// "Reconecte o WhatsApp" (cada um com seu próprio poll de 4s/25s, ver
-    /// WhatsAppConnection.tsx) podiam somar chamadas concorrentes a
-    /// `POST /instance/create` + `GET /instance/connect` na MESMA instância
-    /// rápido demais pro Evolution API aguentar — confirmado em produção
-    /// causando um loop de reinicialização de canal várias vezes por
-    /// segundo (ChannelStartupService sem parar), até depois de deletar a
-    /// instância manualmente. Isso colapsa qualquer rajada de chamadas pra
-    /// no máximo 1 chamada real por instância a cada WHATSAPP_CONNECT_COOLDOWN.
-    pub whatsapp_connect_cache: Arc<Mutex<HashMap<String, (Instant, serde_json::Value)>>>,
     /// Secret da aplicação Mercado Pago (painel → Webhooks → "Assinatura
     /// secreta") — valida `x-signature` no webhook. Uma única aplicação MP
     /// pra toda a Resolutoo, não é por tenant. None = webhook aceita sem

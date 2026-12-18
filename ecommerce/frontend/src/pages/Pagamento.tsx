@@ -169,7 +169,7 @@ export default function Pagamento() {
               Aguardando confirmação do pagamento...
             </div>
 
-            {!onlineGateway && (
+            {(!onlineGateway || order.pix_copia_cola?.startsWith('PIX-SIMULADO')) && (
               <button onClick={handleSimulate} className="text-xs text-son-silver-dim underline hover:text-white">
                 (ambiente de teste) simular pagamento aprovado
               </button>

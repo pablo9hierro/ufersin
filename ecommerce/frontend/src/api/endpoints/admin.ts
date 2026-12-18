@@ -248,8 +248,8 @@ export const adminEndpoint = {
   },
   shippingSettings: {
     get: async () => validate(ShippingSettingsSchema, await api.admin.shippingSettings.get(), 'admin.shippingSettings.get'),
-    update: async (pricePerKm: number, maxKm: number | null) =>
-      validate(ShippingSettingsSchema, await api.admin.shippingSettings.update(pricePerKm, maxKm), 'admin.shippingSettings.update'),
+    update: async (pricePerKm: number, maxKm: number | null, location?: { store_lat: number; store_lng: number }) =>
+      validate(ShippingSettingsSchema, await api.admin.shippingSettings.update(pricePerKm, maxKm, location), 'admin.shippingSettings.update'),
   },
   delivery: {
     getSettings: async () => api.admin.delivery.getSettings(),

@@ -1,4 +1,4 @@
-/** Abortable fetch with a hard deadline — Railway cold starts must not hang UI forever. */
+/** Abortable fetch with a hard deadline — motor cold starts must not hang UI forever. */
 export async function fetchWithTimeout(
   input: RequestInfo | URL,
   init: RequestInit = {},

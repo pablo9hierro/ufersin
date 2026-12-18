@@ -106,6 +106,21 @@ pub async fn oauth_start(
     AuthSubscriber(claims): AuthSubscriber,
 ) -> Result<axum::Json<OAuthStartOutput>, AppError> {
     let cfg = &state.mercadopago_oauth;
+    if !cfg.enabled() && simulation_allowed(&state) {
+        let oauth_state = Uuid::new_v4().to_string();
+        sqlx::query("DELETE FROM mercadopago_oauth_states WHERE subscriber_id = $1")
+            .bind(&claims.sub)
+            .execute(&state.pool)
+            .await?;
+        sqlx::query("INSERT INTO mercadopago_oauth_states (state, subscriber_id, code_verifier) VALUES ($1, $2, 'simulado')")
+            .bind(&oauth_state)
+            .bind(&claims.sub)
+            .execute(&state.pool)
+            .await?;
+        return Ok(axum::Json(OAuthStartOutput {
+            authorize_url: format!("{}/api/mercadopago/oauth/simulado?state={oauth_state}", state.public_api_url),
+        }));
+    }
     if !cfg.enabled() {
         return Err(AppError::Internal(
             "MERCADOPAGO_OAUTH_CLIENT_ID/CLIENT_SECRET/REDIRECT_URI não configurados no servidor".to_string(),
@@ -163,6 +178,63 @@ pub async fn oauth_disconnect(
     }
 
     Ok(axum::Json(serde_json::json!({ "disconnected": true })))
+}
+
+/// Mercado Pago simulado só existe no ambiente local, em sandbox e sem
+/// aplicação OAuth configurada.
+fn simulation_allowed(state: &AppState) -> bool {
+    std::env::var("APP_ENV").map(|v| v == "local").unwrap_or(false)
+        && state.payment_mode == "sandbox"
+        && !state.public_api_url.is_empty()
+}
+
+/// "Tela de autorização" simulada: consome o `state` e grava uma conexão
+/// claramente marcada (token `TEST-SIMULADO-…`).
+pub async fn oauth_simulated(State(state): State<AppState>, Query(q): Query<OAuthCallbackQuery>) -> Redirect {
+    let cfg = &state.mercadopago_oauth;
+    if cfg.enabled() || !simulation_allowed(&state) {
+        return frontend_redirect(cfg, "error", "subscriber");
+    }
+    let row: Option<(String,)> = sqlx::query_as(
+        "DELETE FROM mercadopago_oauth_states WHERE state = $1 AND code_verifier = 'simulado' \
+         AND created_at > now() - interval '15 minutes' RETURNING subscriber_id",
+    )
+    .bind(q.state.unwrap_or_default())
+    .fetch_optional(&state.pool)
+    .await
+    .unwrap_or(None);
+    let Some((subscriber_id,)) = row else {
+        return frontend_redirect(cfg, "error", "subscriber");
+    };
+    let credentials = serde_json::json!({
+        "token": format!("TEST-SIMULADO-{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple()),
+        "connected_at": chrono::Utc::now().to_rfc3339(),
+        "connection_status": "sandbox",
+        "source": "oauth",
+        "simulated": true,
+    });
+    let saved: Option<(Option<String>,)> = sqlx::query_as(
+        "UPDATE subscribers SET forma_pagamento = 'plataforma', plataforma_pagamento = 'mercado_pago', \
+         plataforma_credenciais = $1, updated_at = now() WHERE id = $2 RETURNING slug",
+    )
+    .bind(&credentials)
+    .bind(&subscriber_id)
+    .fetch_optional(&state.pool)
+    .await
+    .unwrap_or(None);
+    let Some((slug,)) = saved else {
+        return frontend_redirect(cfg, "error", "subscriber");
+    };
+    if let Some(slug) = slug.filter(|s| !s.trim().is_empty()) {
+        if let Err(e) = crate::routes::onboarding::sync_store_payment_credentials(
+            &state, &slug, "plataforma", Some("mercado_pago"), Some(&credentials),
+        )
+        .await
+        {
+            tracing::warn!("sync-payment-credentials (simulado) failed: {e:?}");
+        }
+    }
+    frontend_redirect(cfg, "success", "subscriber")
 }
 
 // ---------------------------------------------------------------------

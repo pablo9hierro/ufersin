@@ -18,3 +18,8 @@ pub mod pdv;
 pub mod public;
 pub mod tables;
 pub mod webhooks;
+pub mod imports;
+pub mod integrations;
+pub mod internal_integrations;
+pub mod mcp;
+pub mod operations;

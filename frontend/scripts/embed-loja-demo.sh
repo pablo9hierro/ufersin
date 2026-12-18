@@ -18,8 +18,8 @@ LOJA_OUT="$FRONTEND_DIR/public/loja"
 
 # VITE_API_BASE_URL no projeto Vercel é a API Resolutoo (ufersin-api).
 # O motor embutido precisa da API do ecommerce — NÃO herdar a errada.
-ECOM_API="${VITE_ECOMMERCE_API_URL:-https://ecommerce-api-production-d447.up.railway.app}"
-RODO_API="${VITE_API_BASE_URL:-https://ufersin-api-production.up.railway.app}"
+ECOM_API="${VITE_ECOMMERCE_API_URL:-http://localhost:4000}"
+RODO_API="${VITE_API_BASE_URL:-http://localhost:4001}"
 SB_URL="${VITE_SUPABASE_URL:-https://migkkrwzykpztrakbfij.supabase.co}"
 SB_ANON="${VITE_SUPABASE_ANON_KEY:-}"
 

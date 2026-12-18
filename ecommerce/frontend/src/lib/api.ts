@@ -27,8 +27,8 @@ import type {
   CrmSegment,
   EmployeeConfig,
   RestaurantTable,
-  EvolutionConnect,
-  EvolutionStatus,
+  WhatsAppConnect,
+  WhatsAppStatus,
   FinanceiroSummary,
   FinanceiroTimeseriesPoint,
   FormulatedProductPayload,
@@ -70,7 +70,7 @@ import type {
 } from '../types'
 
 // Entregas terceirizadas -- modulo novo, so Rust (nunca teve equivalente
-// Supabase), por isso sem dual-mode isRailwayAdminJwt() como o resto do
+// Supabase), por isso sem dual-mode isEngineAdminJwt() como o resto do
 // arquivo.
 export interface DeliveryProviderStatus {
   provider: string
@@ -250,8 +250,8 @@ export interface PointOrder {
 }
 
 // Ainda usado só pro login admin/motoboy e Pix, que continuam no backend
-// Rust (Railway) até a migração de auth/Pix pra Supabase Auth/Edge Functions.
-export const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+// Rust (motor) até a migração de auth/Pix pra Supabase Auth/Edge Functions.
+export const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000'
 
 // Catálogo/checkout/consulta falam direto com o Supabase (ver
 // supabasePublicApi.ts) — sem isso configurado, cai em modo demonstração
@@ -333,7 +333,7 @@ async function request<T>(
     } catch {
       // resposta sem corpo JSON
     }
-    // JWT Railway inválido/expirado/loja offline: limpa sessão local. O shell
+    // JWT motor inválido/expirado/loja offline: limpa sessão local. O shell
     // do admin só checa se o token existe no localStorage — sem isso o lojista
     // fica preso em telas tipo /financeiro com "invalid or expired token".
     // Em demo pública o token é mock local — nunca derrubar pra /admin/login.
@@ -348,9 +348,9 @@ async function request<T>(
 }
 
 /**
- * Catálogo público Resolutoo: admin grava em Railway (`sunset.products` +
+ * Catálogo público Resolutoo: admin grava em motor (`sunset.products` +
  * tenant_id). Sem slug, fallback legacy Supabase (single-tenant / demo DB).
- * Com slug, SEMPRE Railway — nunca misturar com `ufersin.products` (era a
+ * Com slug, SEMPRE motor — nunca misturar com `ufersin.products` (era a
  * causa do catálogo vazio com produtos no admin).
  */
 type PublicService = {
@@ -362,7 +362,7 @@ type PublicService = {
   available_quantity: number | null
 }
 
-function railwayPublicCatalogBase(): string | null {
+function enginePublicCatalogBase(): string | null {
   const slug = resolveTenantSlug().trim()
   if (!slug) return null
   return `/api/public/catalog/${encodeURIComponent(slug)}`
@@ -371,25 +371,25 @@ function railwayPublicCatalogBase(): string | null {
 const tenantAwarePublicCatalog = {
   categories: {
     list: async () => {
-      const base = railwayPublicCatalogBase()
+      const base = enginePublicCatalogBase()
       if (!base) return supabasePublicApi.categories.list()
       return request<Category[]>(`${base}/categories`)
     },
   },
   products: {
     list: async (categoryId?: string) => {
-      const base = railwayPublicCatalogBase()
+      const base = enginePublicCatalogBase()
       if (!base) return supabasePublicApi.products.list(categoryId)
       const qs = categoryId ? `?category_id=${encodeURIComponent(categoryId)}` : ''
       return request<Product[]>(`${base}/products${qs}`)
     },
     get: async (id: string) => {
-      const base = railwayPublicCatalogBase()
+      const base = enginePublicCatalogBase()
       if (!base) return supabasePublicApi.products.get(id)
       return request<Product>(`${base}/products/${encodeURIComponent(id)}`)
     },
     salesCounts: async () => {
-      const base = railwayPublicCatalogBase()
+      const base = enginePublicCatalogBase()
       if (!base) return supabasePublicApi.products.salesCounts()
       return request<{ product_id: string; sold_count: number }[]>(
         `${base}/product-sales-counts`
@@ -398,22 +398,22 @@ const tenantAwarePublicCatalog = {
   },
   services: {
     list: async () => {
-      const base = railwayPublicCatalogBase()
+      const base = enginePublicCatalogBase()
       if (!base) return []
       return request<PublicService[]>(`${base}/services`)
     },
     get: async (id: string) => {
-      const base = railwayPublicCatalogBase()
+      const base = enginePublicCatalogBase()
       if (!base) throw new ApiError(404, 'Serviço não disponível.')
       return request<PublicService>(`${base}/services/${encodeURIComponent(id)}`)
     },
   },
   storeStatus: {
     // Mesmo motivo do catálogo: sem isso a vitrine lia horário via Supabase
-    // (schema `resolutoo`, legado) enquanto o admin salva no Railway — dois
+    // (schema `resolutoo`, legado) enquanto o admin salva no motor — dois
     // bancos diferentes, então a vitrine nunca via os horários salvos.
     get: async () => {
-      const base = railwayPublicCatalogBase()
+      const base = enginePublicCatalogBase()
       if (!base) return supabasePublicApi.storeStatus.get()
       return request<StoreStatus>(`${base}/store-status`)
     },
@@ -422,16 +422,16 @@ const tenantAwarePublicCatalog = {
     /** Public key da conta MP da loja — nunca o access_token. Sem slug
      * (demo/legado) não tem cartão tokenizado disponível. */
     get: async () => {
-      const base = railwayPublicCatalogBase()
+      const base = enginePublicCatalogBase()
       if (!base) return { public_key: null as string | null }
       return request<{ public_key: string | null }>(`${base}/mp-public-key`)
     },
   },
 }
 
-/** Pix no motor Railway (`/api/orders/{id}/…`). Path relativo `/api/pix-*`
+/** Pix no motor motor (`/api/orders/{id}/…`). Path relativo `/api/pix-*`
  * na Vercel quebrava em `/loja` embutido (POST no host pai → 405). */
-async function callRailwayPixApi(
+async function callEnginePixApi(
   orderId: string,
   action: 'create-pix-payment' | 'refresh-payment' | 'simulate-pix-paid',
   force = false,
@@ -457,15 +457,15 @@ function adminToken() {
   )
 }
 
-/** JWT do motor (login multi-tenant via Railway). Sessão opaca do Supabase
+/** JWT do motor (login multi-tenant via motor). Sessão opaca do Supabase
  * RPC é hex sem pontos — com JWT, CRUD admin vai pro Rust isolado por tenant. */
-function isRailwayAdminJwt(token: string | null | undefined = adminToken()): boolean {
+function isEngineAdminJwt(token: string | null | undefined = adminToken()): boolean {
   if (!token) return false
   const parts = token.split('.')
   return parts.length === 3 && parts.every((p) => p.length > 0)
 }
 
-async function railwayAdmin<T>(
+async function engineAdmin<T>(
   path: string,
   options: RequestInit & { token?: string; timeoutMs?: number } = {}
 ): Promise<T> {
@@ -533,7 +533,7 @@ export function computeLucroFromOrders(
 }
 
 const remoteApi = {
-  // Catálogo Resolutoo: Railway por slug (mesma fonte do admin). Legacy
+  // Catálogo Resolutoo: motor por slug (mesma fonte do admin). Legacy
   // single-tenant / sem slug → Supabase RLS (supabasePublicApi).
   categories: tenantAwarePublicCatalog.categories,
   products: tenantAwarePublicCatalog.products,
@@ -553,13 +553,13 @@ const remoteApi = {
     create: supabasePublicApi.orders.create,
     get: supabasePublicApi.orders.get,
     track: supabasePublicApi.orders.track,
-    // Pix no ecommerce-api (Railway). `force` gera nova cobrança (PDV).
+    // Pix no ecommerce-api (motor). `force` gera nova cobrança (PDV).
     // `customerEmail` (do cliente logado) vira payer.email no Mercado Pago
     // em vez do e-mail da loja — cai pro e-mail da loja se ausente (convidado).
     createPixPayment: (id: string, force = false, customerEmail?: string) =>
-      callRailwayPixApi(id, 'create-pix-payment', force, customerEmail),
-    refreshPayment: (id: string) => callRailwayPixApi(id, 'refresh-payment'),
-    simulatePixPaid: (id: string) => callRailwayPixApi(id, 'simulate-pix-paid'),
+      callEnginePixApi(id, 'create-pix-payment', force, customerEmail),
+    refreshPayment: (id: string) => callEnginePixApi(id, 'refresh-payment'),
+    simulatePixPaid: (id: string) => callEnginePixApi(id, 'simulate-pix-paid'),
     // Cartão via Mercado Pago (mesmo token por tenant que o Pix já usa).
     createCardLink: (id: string) => request<Order>(`/api/orders/${id}/card-link`, { method: 'POST' }),
     createCardPayment: (
@@ -583,7 +583,7 @@ const remoteApi = {
     deliveryStatus: (id: string) =>
       request<{ status: string; tracking_url: string | null }>(`/api/orders/${id}/delivery`),
   },
-  // Login admin → motor Railway (Argon2 + JWT com tenant_id).
+  // Login admin → motor motor (Argon2 + JWT com tenant_id).
   // `tenant_slug` é opcional: o backend resolve a loja pelo e-mail+senha.
   // Deep link do dashboard Resolutoo ainda pode pré-preencher o slug.
   auth: {
@@ -621,8 +621,8 @@ const remoteApi = {
   },
   // Conta de cliente (whatsapp + senha de 4 dígitos). Cadastro/login/
   // verificação de código/troca de senha são RPC direto no Supabase; só o
-  // ENVIO do código de recuperação por WhatsApp passa pelo Rust/Railway
-  // (Evolution API, mesma exceção de sempre — ver frontend/api/notify-payment.ts).
+  // ENVIO do código de recuperação por WhatsApp passa pelo Rust
+  // (WhatsApp, mesma exceção de sempre — ver frontend/api/notify-payment.ts).
   customerAuth: {
     register: supabasePublicApi.customerAuth.register,
     login: supabasePublicApi.customerAuth.login,
@@ -648,41 +648,41 @@ const remoteApi = {
     peekClaimableCoupon: supabasePublicApi.customerAuth.peekClaimableCoupon,
     claimCoupon: supabasePublicApi.customerAuth.claimCoupon,
   },
-  // CRUD do admin: JWT Railway (Resolutoo multi-tenant) → /api/admin/*;
+  // CRUD do admin: JWT motor (Resolutoo multi-tenant) → /api/admin/*;
   // sessão Supabase (Sunset legado / schema single-tenant) → RPCs.
   admin: {
     categories: {
       list: () =>
-        isRailwayAdminJwt()
-          ? railwayAdmin<Category[]>('/api/admin/categories')
+        isEngineAdminJwt()
+          ? engineAdmin<Category[]>('/api/admin/categories')
           : rpc<Category[]>('admin_list_categories', { p_token: adminToken() }),
       create: (name: string) =>
-        isRailwayAdminJwt()
-          ? railwayAdmin<Category>('/api/admin/categories', {
+        isEngineAdminJwt()
+          ? engineAdmin<Category>('/api/admin/categories', {
               method: 'POST',
               body: JSON.stringify({ name }),
             })
           : rpc<Category>('admin_create_category', { p_token: adminToken(), p_name: name }),
       update: (id: string, name: string) =>
-        isRailwayAdminJwt()
-          ? railwayAdmin<Category>(`/api/admin/categories/${id}`, {
+        isEngineAdminJwt()
+          ? engineAdmin<Category>(`/api/admin/categories/${id}`, {
               method: 'PUT',
               body: JSON.stringify({ name }),
             })
           : rpc<Category>('admin_update_category', { p_token: adminToken(), p_id: id, p_name: name }),
       delete: (id: string) =>
-        isRailwayAdminJwt()
-          ? railwayAdmin<void>(`/api/admin/categories/${id}`, { method: 'DELETE' })
+        isEngineAdminJwt()
+          ? engineAdmin<void>(`/api/admin/categories/${id}`, { method: 'DELETE' })
           : rpc<void>('admin_delete_category', { p_token: adminToken(), p_id: id }),
     },
     products: {
       list: () =>
-        isRailwayAdminJwt()
-          ? railwayAdmin<Product[]>('/api/admin/products')
+        isEngineAdminJwt()
+          ? engineAdmin<Product[]>('/api/admin/products')
           : rpc<Product[]>('admin_list_products', { p_token: adminToken() }),
       create: (payload: Partial<Product>) =>
-        isRailwayAdminJwt()
-          ? railwayAdmin<Product>('/api/admin/products', {
+        isEngineAdminJwt()
+          ? engineAdmin<Product>('/api/admin/products', {
               method: 'POST',
               body: JSON.stringify({
                 name: payload.name,
@@ -711,8 +711,8 @@ const remoteApi = {
               p_low_stock_threshold: payload.low_stock_threshold ?? null,
             }),
       update: (id: string, payload: Partial<Product>) =>
-        isRailwayAdminJwt()
-          ? railwayAdmin<Product>(`/api/admin/products/${id}`, {
+        isEngineAdminJwt()
+          ? engineAdmin<Product>(`/api/admin/products/${id}`, {
               method: 'PUT',
               body: JSON.stringify({
                 name: payload.name,
@@ -742,17 +742,17 @@ const remoteApi = {
               p_low_stock_threshold: payload.low_stock_threshold ?? null,
             }),
       delete: (id: string) =>
-        isRailwayAdminJwt()
-          ? railwayAdmin<void>(`/api/admin/products/${id}`, { method: 'DELETE' })
+        isEngineAdminJwt()
+          ? engineAdmin<void>(`/api/admin/products/${id}`, { method: 'DELETE' })
           : rpc<void>('admin_delete_product', { p_token: adminToken(), p_id: id }),
-      // Upload: JWT → Railway; sessão Supabase → Edge Function Vercel.
+      // Upload: JWT → motor; sessão Supabase → Edge Function Vercel.
       // Bypassa request()/rpc() (fetch cru), então precisa do próprio guard
       // de demo — visitante não deve subir arquivo de verdade pro storage.
       uploadImage: async (file: File) => {
         if (isSeededDemoTenant()) {
           return simulateDemoWrite<{ url: string }>(JSON.stringify({ url: URL.createObjectURL(file) }))
         }
-        if (isRailwayAdminJwt()) {
+        if (isEngineAdminJwt()) {
           const form = new FormData()
           form.append('file', file)
           const res = await fetch(`${API_BASE}/api/admin/products/upload-image`, {
@@ -803,65 +803,65 @@ const remoteApi = {
       // ERP Formulação — feature nova, só existe no motor Rust multi-tenant
       // (sem fallback pra RPC Supabase legado, que nunca teve esse conceito).
       stockEntry: (id: string, quantity: number) =>
-        railwayAdmin<Product>(`/api/admin/products/${id}/stock-entry`, {
+        engineAdmin<Product>(`/api/admin/products/${id}/stock-entry`, {
           method: 'POST',
           body: JSON.stringify({ quantity }),
         }),
       createFormulation: (payload: FormulatedProductPayload) =>
-        railwayAdmin<Product>('/api/admin/products/erp-formulation', {
+        engineAdmin<Product>('/api/admin/products/erp-formulation', {
           method: 'POST',
           body: JSON.stringify(payload),
         }),
       updateFormulation: (id: string, payload: FormulatedProductPayload) =>
-        railwayAdmin<Product>(`/api/admin/products/${id}/erp-formulation`, {
+        engineAdmin<Product>(`/api/admin/products/${id}/erp-formulation`, {
           method: 'PUT',
           body: JSON.stringify(payload),
         }),
-      // Emissão fiscal (módulo Jubilados) -- feature nova, Railway-only,
+      // Emissão fiscal (módulo Jubilados) -- feature nova, só no motor,
       // mesmo padrão de stockEntry/formulation acima.
       updateFiscal: (id: string, payload: ProductFiscalPayload) =>
-        railwayAdmin<Product>(`/api/admin/products/${id}/fiscal`, {
+        engineAdmin<Product>(`/api/admin/products/${id}/fiscal`, {
           method: 'PUT',
           body: JSON.stringify(payload),
         }),
     },
     ingredients: {
-      list: () => railwayAdmin<Ingredient[]>('/api/admin/ingredients'),
+      list: () => engineAdmin<Ingredient[]>('/api/admin/ingredients'),
       create: (payload: IngredientPayload) =>
-        railwayAdmin<Ingredient>('/api/admin/ingredients', {
+        engineAdmin<Ingredient>('/api/admin/ingredients', {
           method: 'POST',
           body: JSON.stringify(payload),
         }),
       update: (id: string, payload: IngredientPayload) =>
-        railwayAdmin<Ingredient>(`/api/admin/ingredients/${id}`, {
+        engineAdmin<Ingredient>(`/api/admin/ingredients/${id}`, {
           method: 'PUT',
           body: JSON.stringify(payload),
         }),
-      delete: (id: string) => railwayAdmin<void>(`/api/admin/ingredients/${id}`, { method: 'DELETE' }),
+      delete: (id: string) => engineAdmin<void>(`/api/admin/ingredients/${id}`, { method: 'DELETE' }),
       stockEntry: (id: string, quantity: number) =>
-        railwayAdmin<Ingredient>(`/api/admin/ingredients/${id}/stock-entry`, {
+        engineAdmin<Ingredient>(`/api/admin/ingredients/${id}/stock-entry`, {
           method: 'POST',
           body: JSON.stringify({ quantity }),
         }),
     },
     services: {
-      list: () => railwayAdmin<Service[]>('/api/admin/services'),
+      list: () => engineAdmin<Service[]>('/api/admin/services'),
       create: (payload: ServicePayload) =>
-        railwayAdmin<Service>('/api/admin/services', {
+        engineAdmin<Service>('/api/admin/services', {
           method: 'POST',
           body: JSON.stringify(payload),
         }),
       update: (id: string, payload: ServicePayload) =>
-        railwayAdmin<Service>(`/api/admin/services/${id}`, {
+        engineAdmin<Service>(`/api/admin/services/${id}`, {
           method: 'PUT',
           body: JSON.stringify(payload),
         }),
-      delete: (id: string) => railwayAdmin<void>(`/api/admin/services/${id}`, { method: 'DELETE' }),
+      delete: (id: string) => engineAdmin<void>(`/api/admin/services/${id}`, { method: 'DELETE' }),
     },
     motoboys: {
       list: () =>
-        isRailwayAdminJwt()
-          ? railwayAdmin<Motoboy[]>('/api/admin/motoboys')
+        isEngineAdminJwt()
+          ? engineAdmin<Motoboy[]>('/api/admin/motoboys')
           : rpc<Motoboy[]>('admin_list_motoboys', { p_token: adminToken() }),
       create: (payload: {
         name: string
@@ -870,8 +870,8 @@ const remoteApi = {
         payment_frequency?: PaymentFrequency | null
         payment_fixed_value?: number | null
       }) =>
-        isRailwayAdminJwt()
-          ? railwayAdmin<Motoboy>('/api/admin/motoboys', {
+        isEngineAdminJwt()
+          ? engineAdmin<Motoboy>('/api/admin/motoboys', {
               method: 'POST',
               body: JSON.stringify({
                 name: payload.name,
@@ -889,8 +889,8 @@ const remoteApi = {
               p_password: payload.password,
             }),
       update: (id: string, payload: Partial<Motoboy> & { password?: string }) =>
-        isRailwayAdminJwt()
-          ? railwayAdmin<Motoboy>(`/api/admin/motoboys/${id}`, {
+        isEngineAdminJwt()
+          ? engineAdmin<Motoboy>(`/api/admin/motoboys/${id}`, {
               method: 'PUT',
               body: JSON.stringify({
                 name: payload.name,
@@ -910,8 +910,8 @@ const remoteApi = {
               p_active: payload.active ?? true,
             }),
       delete: (id: string) =>
-        isRailwayAdminJwt()
-          ? railwayAdmin<void>(`/api/admin/motoboys/${id}`, { method: 'DELETE' })
+        isEngineAdminJwt()
+          ? engineAdmin<void>(`/api/admin/motoboys/${id}`, { method: 'DELETE' })
           : rpc<void>('admin_delete_motoboy', { p_token: adminToken(), p_id: id }),
       // null = nunca teve senha definida depois dessa feature existir (conta
       // criada antes da migration) — a UI trata como "defina uma senha nova
@@ -924,22 +924,22 @@ const remoteApi = {
           p_motoboy_id: id,
           p_payment_method: paymentMethod,
         }),
-      workDays: (id: string) => railwayAdmin<WorkDay[]>(`/api/admin/motoboy/${id}/work-days`),
+      workDays: (id: string) => engineAdmin<WorkDay[]>(`/api/admin/motoboy/${id}/work-days`),
     },
     // Parte 1 -- config GLOBAL de pagamento de motoboy (comissão XOR fixo) +
     // maquininha, sempre no backend Rust (nunca RPC legada -- feature nova).
     motoboyPayrollConfig: {
-      get: () => railwayAdmin<MotoboyPayrollConfig>('/api/admin/motoboy-payroll-config'),
+      get: () => engineAdmin<MotoboyPayrollConfig>('/api/admin/motoboy-payroll-config'),
       update: (payload: MotoboyPayrollConfig) =>
-        railwayAdmin<MotoboyPayrollConfig>('/api/admin/motoboy-payroll-config', {
+        engineAdmin<MotoboyPayrollConfig>('/api/admin/motoboy-payroll-config', {
           method: 'PUT',
           body: JSON.stringify(payload),
         }),
     },
     vendedores: {
       list: () =>
-        isRailwayAdminJwt()
-          ? railwayAdmin<Vendedor[]>('/api/admin/vendedores')
+        isEngineAdminJwt()
+          ? engineAdmin<Vendedor[]>('/api/admin/vendedores')
           : rpc<Vendedor[]>('admin_list_vendedores', { p_token: adminToken() }),
       create: (payload: {
         name: string
@@ -950,8 +950,8 @@ const remoteApi = {
         payment_frequency?: PaymentFrequency | null
         payment_fixed_value?: number | null
       }) =>
-        isRailwayAdminJwt()
-          ? railwayAdmin<Vendedor>('/api/admin/vendedores', {
+        isEngineAdminJwt()
+          ? engineAdmin<Vendedor>('/api/admin/vendedores', {
               method: 'POST',
               body: JSON.stringify({
                 name: payload.name,
@@ -984,8 +984,8 @@ const remoteApi = {
           payment_fixed_value?: number | null
         }
       ) =>
-        isRailwayAdminJwt()
-          ? railwayAdmin<Vendedor>(`/api/admin/vendedores/${id}`, {
+        isEngineAdminJwt()
+          ? engineAdmin<Vendedor>(`/api/admin/vendedores/${id}`, {
               method: 'PUT',
               body: JSON.stringify({
                 name: payload.name,
@@ -1008,20 +1008,20 @@ const remoteApi = {
               p_commission_percent: payload.commission_percent ?? null,
             }),
       delete: (id: string) =>
-        isRailwayAdminJwt()
-          ? railwayAdmin<void>(`/api/admin/vendedores/${id}`, { method: 'DELETE' })
+        isEngineAdminJwt()
+          ? engineAdmin<void>(`/api/admin/vendedores/${id}`, { method: 'DELETE' })
           : rpc<void>('admin_delete_vendedor', { p_token: adminToken(), p_id: id }),
       getPassword: (id: string) => rpc<string | null>('admin_get_vendedor_password', { p_token: adminToken(), p_id: id }),
     },
     cozinhaUsers: {
-      list: () => railwayAdmin<CozinhaUser[]>('/api/admin/cozinha-users'),
+      list: () => engineAdmin<CozinhaUser[]>('/api/admin/cozinha-users'),
       create: (payload: { name: string; phone: string; password: string }) =>
-        railwayAdmin<CozinhaUser>('/api/admin/cozinha-users', {
+        engineAdmin<CozinhaUser>('/api/admin/cozinha-users', {
           method: 'POST',
           body: JSON.stringify({ name: payload.name, phone: payload.phone, password: payload.password, active: true }),
         }),
       update: (id: string, payload: { name: string; phone: string; active: boolean; password?: string }) =>
-        railwayAdmin<CozinhaUser>(`/api/admin/cozinha-users/${id}`, {
+        engineAdmin<CozinhaUser>(`/api/admin/cozinha-users/${id}`, {
           method: 'PUT',
           body: JSON.stringify({
             name: payload.name,
@@ -1030,14 +1030,14 @@ const remoteApi = {
             active: payload.active,
           }),
         }),
-      delete: (id: string) => railwayAdmin<void>(`/api/admin/cozinha-users/${id}`, { method: 'DELETE' }),
+      delete: (id: string) => engineAdmin<void>(`/api/admin/cozinha-users/${id}`, { method: 'DELETE' }),
     },
     /** Preferências de funcionário — os dados moram na PLATAFORMA
      * (subscribers); o backend da loja só faz proxy autenticado. */
     employeeConfig: {
-      get: () => railwayAdmin<EmployeeConfig>('/api/admin/employee-config'),
+      get: () => engineAdmin<EmployeeConfig>('/api/admin/employee-config'),
       update: (payload: EmployeeConfig) =>
-        railwayAdmin<EmployeeConfig>('/api/admin/employee-config', {
+        engineAdmin<EmployeeConfig>('/api/admin/employee-config', {
           method: 'PUT',
           body: JSON.stringify(payload),
         }),
@@ -1047,35 +1047,35 @@ const remoteApi = {
      * `consultationOtp`/`customerAuth`. */
     employeeInvites: {
       create: (payload: { role: 'motoboy' | 'vendedor'; name: string; target_phone: string; auto_enviar: boolean }) =>
-        railwayAdmin<{ token: string; code: string; invite_url: string; whatsapp_message: string; enviado: boolean }>(
+        engineAdmin<{ token: string; code: string; invite_url: string; whatsapp_message: string; enviado: boolean }>(
           '/api/admin/employee-invites',
           { method: 'POST', body: JSON.stringify(payload) }
         ),
     },
     employeeNotifications: () =>
-      railwayAdmin<{ id: string; message: string; created_at: string }[]>('/api/admin/employee-notifications'),
+      engineAdmin<{ id: string; message: string; created_at: string }[]>('/api/admin/employee-notifications'),
     /** Cadastro de mesas (Parte 3, usa_mesas) -- abrir/fechar comanda numa
      * mesa é ação de PDV (ver `pdv.restaurantTables.openComanda` abaixo). */
     restaurantTables: {
-      list: () => railwayAdmin<RestaurantTable[]>('/api/admin/restaurant-tables'),
+      list: () => engineAdmin<RestaurantTable[]>('/api/admin/restaurant-tables'),
       create: (numero: string) =>
-        railwayAdmin<RestaurantTable>('/api/admin/restaurant-tables', { method: 'POST', body: JSON.stringify({ numero }) }),
+        engineAdmin<RestaurantTable>('/api/admin/restaurant-tables', { method: 'POST', body: JSON.stringify({ numero }) }),
       update: (id: string, numero: string) =>
-        railwayAdmin<RestaurantTable>(`/api/admin/restaurant-tables/${id}`, {
+        engineAdmin<RestaurantTable>(`/api/admin/restaurant-tables/${id}`, {
           method: 'PUT',
           body: JSON.stringify({ numero }),
         }),
-      delete: (id: string) => railwayAdmin<void>(`/api/admin/restaurant-tables/${id}`, { method: 'DELETE' }),
+      delete: (id: string) => engineAdmin<void>(`/api/admin/restaurant-tables/${id}`, { method: 'DELETE' }),
     },
     payroll: {
-      alerts: () => railwayAdmin<PayrollAlert[]>('/api/admin/payroll/alerts'),
+      alerts: () => engineAdmin<PayrollAlert[]>('/api/admin/payroll/alerts'),
       reportPayment: (employeeRole: 'motoboy' | 'vendedor', employeeId: string, paymentMethod: string) =>
-        railwayAdmin<PayrollPayment>('/api/admin/payroll/payments', {
+        engineAdmin<PayrollPayment>('/api/admin/payroll/payments', {
           method: 'POST',
           body: JSON.stringify({ employee_role: employeeRole, employee_id: employeeId, payment_method: paymentMethod }),
         }),
       history: (employeeRole?: string, employeeId?: string) =>
-        railwayAdmin<PayrollPayment[]>(
+        engineAdmin<PayrollPayment[]>(
           employeeRole && employeeId
             ? `/api/admin/payroll/history?employee_role=${employeeRole}&employee_id=${employeeId}`
             : '/api/admin/payroll/history',
@@ -1325,8 +1325,8 @@ const remoteApi = {
     },
     orders: {
       list: (status?: string) =>
-        isRailwayAdminJwt()
-          ? railwayAdmin<Order[]>(
+        isEngineAdminJwt()
+          ? engineAdmin<Order[]>(
               status ? `/api/admin/orders?status=${encodeURIComponent(status)}` : '/api/admin/orders'
             )
           : rpc<Order[]>('admin_list_orders', { p_token: adminToken(), p_status: status ?? null }),
@@ -1335,8 +1335,8 @@ const remoteApi = {
         customer_name?: string
         customer_whatsapp?: string
       }) =>
-        isRailwayAdminJwt()
-          ? railwayAdmin<Order>(`/api/admin/orders/${id}/status`, {
+        isEngineAdminJwt()
+          ? engineAdmin<Order>(`/api/admin/orders/${id}/status`, {
               method: 'PATCH',
               body: JSON.stringify({
                 status,
@@ -1352,9 +1352,9 @@ const remoteApi = {
               p_status: status,
               p_payment_confirmed: paymentConfirmed ?? null,
             }),
-      /** Cancel + optional MP refund — always via Railway (refund needs secrets). */
+      /** Cancel + optional MP refund — always via motor (refund needs secrets). */
       cancel: (id: string, reason: string, note?: string) =>
-        railwayAdmin<Order>(`/api/admin/orders/${id}/cancel`, {
+        engineAdmin<Order>(`/api/admin/orders/${id}/cancel`, {
           method: 'POST',
           body: JSON.stringify({ reason, note: note ?? null }),
         }),
@@ -1369,14 +1369,14 @@ const remoteApi = {
     },
     shippingSettings: {
       get: () =>
-        isRailwayAdminJwt()
-          ? railwayAdmin<ShippingSettings>('/api/admin/shipping-settings')
+        isEngineAdminJwt()
+          ? engineAdmin<ShippingSettings>('/api/admin/shipping-settings')
           : supabasePublicApi.shippingSettings.get(),
-      update: (pricePerKm: number, maxKm: number | null) =>
-        isRailwayAdminJwt()
-          ? railwayAdmin<ShippingSettings>('/api/admin/shipping-settings', {
+      update: (pricePerKm: number, maxKm: number | null, location?: { store_lat: number; store_lng: number }) =>
+        isEngineAdminJwt()
+          ? engineAdmin<ShippingSettings>('/api/admin/shipping-settings', {
               method: 'PUT',
-              body: JSON.stringify({ price_per_km: pricePerKm, max_km: maxKm }),
+              body: JSON.stringify({ price_per_km: pricePerKm, max_km: maxKm, ...location }),
             })
           : rpc<ShippingSettings>('admin_update_shipping_settings', {
               p_token: adminToken(),
@@ -1385,7 +1385,7 @@ const remoteApi = {
             }),
     },
     delivery: {
-      getSettings: () => railwayAdmin<DeliverySettings>('/api/admin/delivery/settings'),
+      getSettings: () => engineAdmin<DeliverySettings>('/api/admin/delivery/settings'),
       updateSettings: (payload: {
         mode: 'manual' | 'automatico'
         primary_provider: string | null
@@ -1394,41 +1394,41 @@ const remoteApi = {
         pickup_city?: string | null
         pickup_state?: string | null
       }) =>
-        railwayAdmin<DeliverySettings>('/api/admin/delivery/settings', {
+        engineAdmin<DeliverySettings>('/api/admin/delivery/settings', {
           method: 'PUT',
           body: JSON.stringify(payload),
         }),
       saveCredentials: (provider: string, credentials: Record<string, unknown>) =>
-        railwayAdmin<DeliveryProviderStatus>(`/api/admin/delivery/providers/${provider}/credentials`, {
+        engineAdmin<DeliveryProviderStatus>(`/api/admin/delivery/providers/${provider}/credentials`, {
           method: 'POST',
           body: JSON.stringify({ credentials }),
         }),
       testConnection: (provider: string) =>
-        railwayAdmin<{ ok: boolean }>(`/api/admin/delivery/providers/${provider}/test-connection`, {
+        engineAdmin<{ ok: boolean }>(`/api/admin/delivery/providers/${provider}/test-connection`, {
           method: 'POST',
         }),
       quote: (orderId: string) =>
-        railwayAdmin<DeliveryQuoteResult[]>(`/api/admin/orders/${orderId}/delivery/quote`, { method: 'POST' }),
+        engineAdmin<DeliveryQuoteResult[]>(`/api/admin/orders/${orderId}/delivery/quote`, { method: 'POST' }),
       dispatch: (orderId: string) =>
-        railwayAdmin<DeliveryDispatchResult>(`/api/admin/orders/${orderId}/delivery/dispatch`, { method: 'POST' }),
-      get: (orderId: string) => railwayAdmin<DeliveryStatus>(`/api/admin/orders/${orderId}/delivery`),
+        engineAdmin<DeliveryDispatchResult>(`/api/admin/orders/${orderId}/delivery/dispatch`, { method: 'POST' }),
+      get: (orderId: string) => engineAdmin<DeliveryStatus>(`/api/admin/orders/${orderId}/delivery`),
       cancel: (orderId: string) =>
-        railwayAdmin<{ ok: boolean }>(`/api/admin/orders/${orderId}/delivery/cancel`, { method: 'POST' }),
+        engineAdmin<{ ok: boolean }>(`/api/admin/orders/${orderId}/delivery/cancel`, { method: 'POST' }),
     },
     fiscal: {
       // Os 2 toggles reais ("emitir nota fiscal (produto)" / "...de
       // serviço") -- controla se a área fiscal correspondente aparece no
       // admin do ecommerce (cadastro de produto/serviço, PDV). Ligados na
       // plataforma (Meu Plano → Integrações), nunca aqui.
-      getStatus: () => railwayAdmin<{ emitir_produto: boolean; emitir_servico: boolean }>('/api/admin/fiscal/status'),
+      getStatus: () => engineAdmin<{ emitir_produto: boolean; emitir_servico: boolean }>('/api/admin/fiscal/status'),
       getServicoSettings: () =>
-        railwayAdmin<{
+        engineAdmin<{
           codigo_servico_municipal: string | null
           aliquota_iss: number | null
           regime_especial_tributacao: string | null
           enabled: boolean
         }>('/api/admin/fiscal/servico-settings'),
-      getSettings: () => railwayAdmin<FiscalSettings>('/api/admin/fiscal/settings'),
+      getSettings: () => engineAdmin<FiscalSettings>('/api/admin/fiscal/settings'),
       updateSettings: (payload: {
         jubilados_empresa_id?: string | null
         ambiente: 'homologacao' | 'producao'
@@ -1436,7 +1436,7 @@ const remoteApi = {
         auto_emitir: boolean
         enabled: boolean
       }) =>
-        railwayAdmin<FiscalSettings>('/api/admin/fiscal/settings', {
+        engineAdmin<FiscalSettings>('/api/admin/fiscal/settings', {
           method: 'PUT',
           body: JSON.stringify(payload),
         }),
@@ -1445,57 +1445,57 @@ const remoteApi = {
       // do Jubilados; só tipamos os campos usados na UI, o resto (reduções
       // de IBS/CBS, tipo de alíquota etc.) passa direto sem tipagem.
       classificacaoTributaria: () =>
-        railwayAdmin<{ fonte: string; total: number; itens: ClassificacaoTributariaItem[] }>(
+        engineAdmin<{ fonte: string; total: number; itens: ClassificacaoTributariaItem[] }>(
           '/api/admin/fiscal/classificacao-tributaria'
         ),
       cfops: {
-        list: () => railwayAdmin<TenantCfop[]>('/api/admin/fiscal/cfops'),
+        list: () => engineAdmin<TenantCfop[]>('/api/admin/fiscal/cfops'),
         search: (q: string) =>
-          railwayAdmin<CfopOption[]>(`/api/admin/fiscal/cfops/search?q=${encodeURIComponent(q)}`),
+          engineAdmin<CfopOption[]>(`/api/admin/fiscal/cfops/search?q=${encodeURIComponent(q)}`),
         add: (codigo: string) =>
-          railwayAdmin<TenantCfop[]>('/api/admin/fiscal/cfops', { method: 'POST', body: JSON.stringify({ codigo }) }),
+          engineAdmin<TenantCfop[]>('/api/admin/fiscal/cfops', { method: 'POST', body: JSON.stringify({ codigo }) }),
         remove: (codigo: string) =>
-          railwayAdmin<TenantCfop[]>(`/api/admin/fiscal/cfops/${encodeURIComponent(codigo)}`, { method: 'DELETE' }),
+          engineAdmin<TenantCfop[]>(`/api/admin/fiscal/cfops/${encodeURIComponent(codigo)}`, { method: 'DELETE' }),
         setDefault: (codigo: string) =>
-          railwayAdmin<TenantCfop[]>(`/api/admin/fiscal/cfops/${encodeURIComponent(codigo)}/default`, {
+          engineAdmin<TenantCfop[]>(`/api/admin/fiscal/cfops/${encodeURIComponent(codigo)}/default`, {
             method: 'PUT',
           }),
       },
       profiles: {
-        list: () => railwayAdmin<FiscalProfile[]>('/api/admin/fiscal/profiles'),
+        list: () => engineAdmin<FiscalProfile[]>('/api/admin/fiscal/profiles'),
         create: (payload: FiscalProfileUpsertPayload) =>
-          railwayAdmin<FiscalProfile[]>('/api/admin/fiscal/profiles', { method: 'POST', body: JSON.stringify(payload) }),
+          engineAdmin<FiscalProfile[]>('/api/admin/fiscal/profiles', { method: 'POST', body: JSON.stringify(payload) }),
         update: (id: string, payload: FiscalProfileUpsertPayload) =>
-          railwayAdmin<FiscalProfile[]>(`/api/admin/fiscal/profiles/${encodeURIComponent(id)}`, {
+          engineAdmin<FiscalProfile[]>(`/api/admin/fiscal/profiles/${encodeURIComponent(id)}`, {
             method: 'PUT',
             body: JSON.stringify(payload),
           }),
         remove: (id: string) =>
-          railwayAdmin<FiscalProfile[]>(`/api/admin/fiscal/profiles/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+          engineAdmin<FiscalProfile[]>(`/api/admin/fiscal/profiles/${encodeURIComponent(id)}`, { method: 'DELETE' }),
         setDefault: (id: string) =>
-          railwayAdmin<FiscalProfile[]>(`/api/admin/fiscal/profiles/${encodeURIComponent(id)}/default`, { method: 'PUT' }),
+          engineAdmin<FiscalProfile[]>(`/api/admin/fiscal/profiles/${encodeURIComponent(id)}/default`, { method: 'PUT' }),
       },
       emitir: (orderId: string) =>
-        railwayAdmin<FiscalDocument>(`/api/admin/orders/${orderId}/fiscal/emitir`, { method: 'POST' }),
-      get: (orderId: string) => railwayAdmin<FiscalDocument | null>(`/api/admin/orders/${orderId}/fiscal`),
-      listDocuments: () => railwayAdmin<FiscalDocumentListItem[]>('/api/admin/fiscal/documents'),
+        engineAdmin<FiscalDocument>(`/api/admin/orders/${orderId}/fiscal/emitir`, { method: 'POST' }),
+      get: (orderId: string) => engineAdmin<FiscalDocument | null>(`/api/admin/orders/${orderId}/fiscal`),
+      listDocuments: () => engineAdmin<FiscalDocumentListItem[]>('/api/admin/fiscal/documents'),
       cancel: (orderId: string) =>
-        railwayAdmin<{ ok: boolean }>(`/api/admin/orders/${orderId}/fiscal/cancelar`, { method: 'POST' }),
+        engineAdmin<{ ok: boolean }>(`/api/admin/orders/${orderId}/fiscal/cancelar`, { method: 'POST' }),
       inutilizar: (payload: { serie: string; numero_inicial: number; numero_final: number; justificativa: string }) =>
-        railwayAdmin<{ ok: boolean; protocolo: string | null }>('/api/admin/fiscal/inutilizar', {
+        engineAdmin<{ ok: boolean; protocolo: string | null }>('/api/admin/fiscal/inutilizar', {
           method: 'POST',
           body: JSON.stringify(payload),
         }),
       enviarCce: (payload: { nota_fiscal_id: string; correcao_texto: string }) =>
-        railwayAdmin<{ ok: boolean; protocolo: string | null }>('/api/admin/fiscal/cce', {
+        engineAdmin<{ ok: boolean; protocolo: string | null }>('/api/admin/fiscal/cce', {
           method: 'POST',
           body: JSON.stringify(payload),
         }),
       manifestar: (payload: { nota_fiscal_id: string; tipo_manifestacao: string; justificativa?: string }) =>
-        railwayAdmin<{ ok: boolean }>('/api/admin/fiscal/manifestar', { method: 'POST', body: JSON.stringify(payload) }),
-      consultarEntrada: () => railwayAdmin<unknown>('/api/admin/fiscal/entrada/consultar', { method: 'POST' }),
+        engineAdmin<{ ok: boolean }>('/api/admin/fiscal/manifestar', { method: 'POST', body: JSON.stringify(payload) }),
+      consultarEntrada: () => engineAdmin<unknown>('/api/admin/fiscal/entrada/consultar', { method: 'POST' }),
       cancelarNota: (notaFiscalId: string) =>
-        railwayAdmin<{ ok: boolean }>(`/api/admin/fiscal/notas/${notaFiscalId}/cancelar`, {
+        engineAdmin<{ ok: boolean }>(`/api/admin/fiscal/notas/${notaFiscalId}/cancelar`, {
           method: 'POST',
           body: JSON.stringify({}),
         }),
@@ -1504,7 +1504,7 @@ const remoteApi = {
         if (params?.tipo) qs.set('tipo', params.tipo)
         if (params?.status) qs.set('status', params.status)
         const suffix = qs.toString() ? `?${qs.toString()}` : ''
-        return railwayAdmin<NuvemFiscalResult>(`/api/admin/fiscal/notas${suffix}`)
+        return engineAdmin<NuvemFiscalResult>(`/api/admin/fiscal/notas${suffix}`)
       },
       // DANFE/XML exigem o JWT de admin (o Jubilados nunca fala direto com
       // o navegador) -- por isso não são links <a href> simples, precisam
@@ -1526,7 +1526,7 @@ const remoteApi = {
       },
     },
     point: {
-      listStores: () => railwayAdmin<PointStore[]>('/api/admin/point/stores'),
+      listStores: () => engineAdmin<PointStore[]>('/api/admin/point/stores'),
       syncStore: (payload: {
         name: string
         street_name: string
@@ -1534,22 +1534,22 @@ const remoteApi = {
         city_name: string
         state_name: string
         reference?: string
-      }) => railwayAdmin<PointStore>('/api/admin/point/stores', { method: 'POST', body: JSON.stringify(payload) }),
-      listPos: () => railwayAdmin<PointPos[]>('/api/admin/point/pos'),
+      }) => engineAdmin<PointStore>('/api/admin/point/stores', { method: 'POST', body: JSON.stringify(payload) }),
+      listPos: () => engineAdmin<PointPos[]>('/api/admin/point/pos'),
       createPos: (payload: { name: string; store_id: string }) =>
-        railwayAdmin<PointPos>('/api/admin/point/pos', { method: 'POST', body: JSON.stringify(payload) }),
-      deletePos: (id: string) => railwayAdmin<{ ok: boolean }>(`/api/admin/point/pos/${id}`, { method: 'DELETE' }),
-      listTerminals: () => railwayAdmin<PointTerminal[]>('/api/admin/point/terminals'),
-      syncTerminals: () => railwayAdmin<PointTerminal[]>('/api/admin/point/terminals/sync', { method: 'POST' }),
+        engineAdmin<PointPos>('/api/admin/point/pos', { method: 'POST', body: JSON.stringify(payload) }),
+      deletePos: (id: string) => engineAdmin<{ ok: boolean }>(`/api/admin/point/pos/${id}`, { method: 'DELETE' }),
+      listTerminals: () => engineAdmin<PointTerminal[]>('/api/admin/point/terminals'),
+      syncTerminals: () => engineAdmin<PointTerminal[]>('/api/admin/point/terminals/sync', { method: 'POST' }),
       getEmployeePos: (role: string, id: string) =>
-        railwayAdmin<PointEmployeePos[]>(`/api/admin/point/employees/${role}/${id}/pos`),
+        engineAdmin<PointEmployeePos[]>(`/api/admin/point/employees/${role}/${id}/pos`),
       setEmployeePos: (role: string, id: string, payload: { pos_ids: string[]; default_pos_id: string | null }) =>
-        railwayAdmin<{ ok: boolean }>(`/api/admin/point/employees/${role}/${id}/pos`, {
+        engineAdmin<{ ok: boolean }>(`/api/admin/point/employees/${role}/${id}/pos`, {
           method: 'PUT',
           body: JSON.stringify(payload),
         }),
       setVendedorPointTap: (vendedorId: string, payload: { enabled: boolean; invite_email?: string | null }) =>
-        railwayAdmin<{ ok: boolean }>(`/api/admin/point/vendedores/${vendedorId}/point-tap`, {
+        engineAdmin<{ ok: boolean }>(`/api/admin/point/vendedores/${vendedorId}/point-tap`, {
           method: 'PUT',
           body: JSON.stringify(payload),
         }),
@@ -1559,48 +1559,48 @@ const remoteApi = {
         comanda_id?: string | null
         order_id?: string | null
         idempotency_ref: string
-      }) => railwayAdmin<PointOrder>('/api/admin/point/orders', { method: 'POST', body: JSON.stringify(payload) }),
-      getOrder: (id: string) => railwayAdmin<PointOrder>(`/api/admin/point/orders/${id}`),
+      }) => engineAdmin<PointOrder>('/api/admin/point/orders', { method: 'POST', body: JSON.stringify(payload) }),
+      getOrder: (id: string) => engineAdmin<PointOrder>(`/api/admin/point/orders/${id}`),
       cancelOrder: (id: string) =>
-        railwayAdmin<{ ok: boolean }>(`/api/admin/point/orders/${id}/cancel`, { method: 'POST' }),
+        engineAdmin<{ ok: boolean }>(`/api/admin/point/orders/${id}/cancel`, { method: 'POST' }),
       // Escopado por pedido (order_id) -- usado em /admin/pedidos, mesmo
       // padrão de fiscal.get/emitir/cancelar por order_id.
-      getOrderCharge: (orderId: string) => railwayAdmin<PointOrder>(`/api/admin/orders/${orderId}/point`),
+      getOrderCharge: (orderId: string) => engineAdmin<PointOrder>(`/api/admin/orders/${orderId}/point`),
       chargeOrder: (orderId: string, posId: string) =>
-        railwayAdmin<PointOrder>(`/api/admin/orders/${orderId}/point/charge`, {
+        engineAdmin<PointOrder>(`/api/admin/orders/${orderId}/point/charge`, {
           method: 'POST',
           body: JSON.stringify({ pos_id: posId }),
         }),
       cancelOrderCharge: (orderId: string) =>
-        railwayAdmin<{ ok: boolean }>(`/api/admin/orders/${orderId}/point/cancel`, { method: 'POST' }),
+        engineAdmin<{ ok: boolean }>(`/api/admin/orders/${orderId}/point/cancel`, { method: 'POST' }),
     },
     messageTemplates: {
-      list: () => railwayAdmin<MessageTemplate[]>('/api/admin/message-templates'),
+      list: () => engineAdmin<MessageTemplate[]>('/api/admin/message-templates'),
       save: (key: string, payload: { body: string; enabled: boolean; trigger_delay_minutes: number }) =>
-        railwayAdmin<MessageTemplate>(`/api/admin/message-templates/${key}`, {
+        engineAdmin<MessageTemplate>(`/api/admin/message-templates/${key}`, {
           method: 'PUT',
           body: JSON.stringify(payload),
         }),
     },
     appointments: {
-      list: () => railwayAdmin<Appointment[]>('/api/admin/appointments'),
-      cancel: (id: string) => railwayAdmin<void>(`/api/admin/appointments/${id}/cancel`, { method: 'POST' }),
+      list: () => engineAdmin<Appointment[]>('/api/admin/appointments'),
+      cancel: (id: string) => engineAdmin<void>(`/api/admin/appointments/${id}/cancel`, { method: 'POST' }),
     },
     financeiro: {
       // Payload pesado (recent_orders/top_products/motoboys agregados) —
       // timeout maior que o padrão pra não abortar sozinho em loja com
-      // muito histórico ou cold start do Railway (relatório sempre falhava
+      // muito histórico ou cold start do motor (relatório sempre falhava
       // com "servidor demorou" mesmo quando a API respondia certo, só mais
       // devagar que os 15s do resto do app).
       get: () =>
-        isRailwayAdminJwt()
-          ? railwayAdmin<FinanceiroSummary>('/api/admin/financeiro', { timeoutMs: 40_000 })
+        isEngineAdminJwt()
+          ? engineAdmin<FinanceiroSummary>('/api/admin/financeiro', { timeoutMs: 40_000 })
           : rpc<FinanceiroSummary>('admin_financeiro', { p_token: adminToken() }),
       timeseries: (days?: number) =>
         rpc<FinanceiroTimeseriesPoint[]>('admin_financeiro_timeseries', { p_token: adminToken(), p_days: days ?? 30 }),
       lucro: async (from: string, to: string): Promise<LucroSummary> => {
-        if (isRailwayAdminJwt()) {
-          return railwayAdmin<LucroSummary>(
+        if (isEngineAdminJwt()) {
+          return engineAdmin<LucroSummary>(
             `/api/admin/financeiro/lucro?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
           )
         }
@@ -1645,32 +1645,32 @@ const remoteApi = {
         rpc<{ carousel_style: CarouselStyle }>('admin_update_carousel_style', { p_token: adminToken(), p_style: style }),
     },
     storeStatus: {
-      // Multi-tenant (JWT Railway) NUNCA cai no schema Supabase `ufersin`
+      // Multi-tenant (JWT motor) NUNCA cai no schema Supabase `ufersin`
       // — essa schema não existe no projeto atual e gerava
       // "Invalid schema: ufersin" / 404 em store_hours. Rotas no motor:
       // GET /api/admin/store-status, PUT store-hours, PUT store-manual-status.
       get: () => {
-        if (!isRailwayAdminJwt()) return supabasePublicApi.storeStatus.get()
-        return railwayAdmin<StoreStatus>('/api/admin/store-status')
+        if (!isEngineAdminJwt()) return supabasePublicApi.storeStatus.get()
+        return engineAdmin<StoreStatus>('/api/admin/store-status')
       },
       setHours: (hours: StoreHourDay[]) => {
-        if (!isRailwayAdminJwt()) {
+        if (!isEngineAdminJwt()) {
           return rpc<{ ok: boolean }>('admin_set_store_hours', { p_token: adminToken(), p_hours: hours })
         }
-        return railwayAdmin<{ ok: boolean }>('/api/admin/store-hours', {
+        return engineAdmin<{ ok: boolean }>('/api/admin/store-hours', {
           method: 'PUT',
           body: JSON.stringify({ hours }),
         })
       },
       setManualStatus: (manuallyClosed: boolean, reason?: string) => {
-        if (!isRailwayAdminJwt()) {
+        if (!isEngineAdminJwt()) {
           return rpc<{ ok: boolean }>('admin_set_store_manual_status', {
             p_token: adminToken(),
             p_manually_closed: manuallyClosed,
             p_reason: reason ?? null,
           })
         }
-        return railwayAdmin<{ ok: boolean }>('/api/admin/store-manual-status', {
+        return engineAdmin<{ ok: boolean }>('/api/admin/store-manual-status', {
           method: 'PUT',
           body: JSON.stringify({ manually_closed: manuallyClosed, reason: reason ?? null }),
         })
@@ -1925,14 +1925,14 @@ const remoteApi = {
         }),
       deactivateExtra: (id: string) => rpc<CrmCampanhaCoupon>('admin_deactivate_campanha_extra_coupon', { p_token: adminToken(), p_id: id }),
     },
-    // Único pedaço do admin que ainda fala com o backend Rust (Railway) em
-    // vez do Supabase — a chave da Evolution API precisa ficar fora do
+    // Único pedaço do admin que ainda fala com o backend Rust (motor) em
+    // vez do Supabase — a chave da WhatsApp precisa ficar fora do
     // navegador.
     whatsapp: {
-      status: () => request<EvolutionStatus>('/api/admin/whatsapp/status', { token: adminToken() }),
-      connect: () => request<EvolutionConnect>('/api/admin/whatsapp/connect', { token: adminToken() }),
+      status: () => request<WhatsAppStatus>('/api/admin/whatsapp/status', { token: adminToken() }),
+      connect: () => request<WhatsAppConnect>('/api/admin/whatsapp/connect', { token: adminToken() }),
       logout: () => request<void>('/api/admin/whatsapp/logout', { method: 'POST', token: adminToken() }),
-      // Mesmo motor Railway das demais rotas WhatsApp — AdminTenant no
+      // Mesmo motor motor das demais rotas WhatsApp — AdminTenant no
       // backend (JWT Resolutoo OU sessão sunset), igual status/connect.
       connectionEvents: () =>
         request<
@@ -1982,21 +1982,21 @@ const remoteApi = {
     },
     onboardingGate: {
       get: () =>
-        railwayAdmin<{ onboarding_hours_done: boolean }>('/api/admin/onboarding-gate'),
+        engineAdmin<{ onboarding_hours_done: boolean }>('/api/admin/onboarding-gate'),
     },
   },
-  // PDV — acessível por admin OU vendedor. JWT Railway → motor isolado por
+  // PDV — acessível por admin OU vendedor. JWT motor → motor isolado por
   // tenant (`/api/pdv/*`). Sessão Supabase (Sunset/ufersin) → RPCs. Nunca
   // misturar: JWT lendo schema público era a causa do PDV “não achar”
   // produto recém-criado no admin.
   pdv: {
     listProducts: () =>
-      isRailwayAdminJwt()
-        ? railwayAdmin<Product[]>('/api/pdv/products')
+      isEngineAdminJwt()
+        ? engineAdmin<Product[]>('/api/pdv/products')
         : supabasePublicApi.products.list(),
-    // Serviços no PDV só existem no motor Railway (schema `loja`) — lojas
+    // Serviços no PDV só existem no motor motor (schema `loja`) — lojas
     // ainda na Supabase legada não têm a feature, retorna lista vazia.
-    listServices: () => (isRailwayAdminJwt() ? railwayAdmin<PublicService[]>('/api/pdv/services') : Promise.resolve([])),
+    listServices: () => (isEngineAdminJwt() ? engineAdmin<PublicService[]>('/api/pdv/services') : Promise.resolve([])),
     createSale: (payload: {
       items: PdvSaleItemInput[]
       payment_method: PaymentMethod
@@ -2006,8 +2006,8 @@ const remoteApi = {
       discount_value?: number
       card_payment_mode?: 'nfc' | 'link' | 'transparente'
     }) =>
-      isRailwayAdminJwt()
-        ? railwayAdmin<Order>('/api/pdv/sales', {
+      isEngineAdminJwt()
+        ? engineAdmin<Order>('/api/pdv/sales', {
             method: 'POST',
             body: JSON.stringify({
               items: payload.items,
@@ -2041,7 +2041,7 @@ const remoteApi = {
         body: JSON.stringify({ order_id: orderId }),
       }),
     // Link de cobrança no cartão (link de pagamento / checkout transparente)
-    // — manda pela instância Evolution API JÁ CONECTADA da própria loja,
+    // — manda pela instância WhatsApp JÁ CONECTADA da própria loja,
     // nunca abrindo WhatsApp no aparelho do lojista.
     notifyCardCharge: (orderId: string, whatsapp: string, linkUrl?: string, checkoutUrl?: string) =>
       request<void>('/api/pdv/notify-card-charge', {
@@ -2049,31 +2049,31 @@ const remoteApi = {
         body: JSON.stringify({ order_id: orderId, whatsapp, link_url: linkUrl, checkout_url: checkoutUrl }),
       }),
     relatorio: () =>
-      isRailwayAdminJwt()
-        ? railwayAdmin<VendedorRelatorio>('/api/pdv/relatorio')
+      isEngineAdminJwt()
+        ? engineAdmin<VendedorRelatorio>('/api/pdv/relatorio')
         : rpc<VendedorRelatorio>('vendedor_relatorio', { p_token: adminToken() }),
     /** Só leitura -- usada pra decidir se mostra a grade de mesas
      * (`usa_mesas`) em `ComandasSection.tsx`. Escrita continua admin-only
      * em `admin.employeeConfig`. */
-    employeeConfig: () => railwayAdmin<EmployeeConfig>('/api/pdv/employee-config'),
+    employeeConfig: () => engineAdmin<EmployeeConfig>('/api/pdv/employee-config'),
     restaurantTables: {
-      list: () => railwayAdmin<RestaurantTable[]>('/api/pdv/restaurant-tables'),
+      list: () => engineAdmin<RestaurantTable[]>('/api/pdv/restaurant-tables'),
       openComanda: (id: string) =>
-        railwayAdmin<Comanda>(`/api/pdv/restaurant-tables/${id}/open-comanda`, { method: 'POST' }),
+        engineAdmin<Comanda>(`/api/pdv/restaurant-tables/${id}/open-comanda`, { method: 'POST' }),
     },
     comandas: {
-      list: () => railwayAdmin<Comanda[]>('/api/pdv/comandas'),
+      list: () => engineAdmin<Comanda[]>('/api/pdv/comandas'),
       create: (label: string) =>
-        railwayAdmin<Comanda>('/api/pdv/comandas', { method: 'POST', body: JSON.stringify({ label }) }),
-      get: (id: string) => railwayAdmin<Comanda>(`/api/pdv/comandas/${id}`),
+        engineAdmin<Comanda>('/api/pdv/comandas', { method: 'POST', body: JSON.stringify({ label }) }),
+      get: (id: string) => engineAdmin<Comanda>(`/api/pdv/comandas/${id}`),
       addItem: (id: string, productId: string, quantity: number, expectedVersion: number) =>
-        railwayAdmin<Comanda>(`/api/pdv/comandas/${id}/items`, {
+        engineAdmin<Comanda>(`/api/pdv/comandas/${id}/items`, {
           method: 'POST',
           body: JSON.stringify({ product_id: productId, quantity, expected_version: expectedVersion }),
         }),
       /** `reason` obrigatório e não-vazio -- backend recusa remoção sem justificativa. */
       removeItem: (id: string, itemId: string, reason: string, expectedVersion: number) =>
-        railwayAdmin<Comanda>(`/api/pdv/comandas/${id}/items/${itemId}`, {
+        engineAdmin<Comanda>(`/api/pdv/comandas/${id}/items/${itemId}`, {
           method: 'DELETE',
           body: JSON.stringify({ reason, expected_version: expectedVersion }),
         }),
@@ -2083,11 +2083,11 @@ const remoteApi = {
         itemId: string,
         payload: { new_product_id: string; new_quantity: number; reason: string; expected_version: number },
       ) =>
-        railwayAdmin<Comanda>(`/api/pdv/comandas/${id}/items/${itemId}/replace`, {
+        engineAdmin<Comanda>(`/api/pdv/comandas/${id}/items/${itemId}/replace`, {
           method: 'POST',
           body: JSON.stringify(payload),
         }),
-      history: (id: string) => railwayAdmin<ComandaHistoryEntry[]>(`/api/pdv/comandas/${id}/history`),
+      history: (id: string) => engineAdmin<ComandaHistoryEntry[]>(`/api/pdv/comandas/${id}/history`),
       pay: (
         id: string,
         payload: {
@@ -2097,13 +2097,13 @@ const remoteApi = {
           card_installments?: number
           expected_version: number
         },
-      ) => railwayAdmin<Order>(`/api/pdv/comandas/${id}/pay`, { method: 'POST', body: JSON.stringify(payload) }),
+      ) => engineAdmin<Order>(`/api/pdv/comandas/${id}/pay`, { method: 'POST', body: JSON.stringify(payload) }),
       /** Marca os itens ainda não enviados como enviados e devolve o cupom
        * formatado -- idempotente, não fecha a comanda. */
       printKitchenTicket: (id: string) =>
-        railwayAdmin<KitchenTicket>(`/api/pdv/comandas/${id}/print-kitchen-ticket`, { method: 'POST' }),
+        engineAdmin<KitchenTicket>(`/api/pdv/comandas/${id}/print-kitchen-ticket`, { method: 'POST' }),
       markKitchenReady: (id: string) =>
-        railwayAdmin<Comanda>(`/api/pdv/comandas/${id}/mark-kitchen-ready`, { method: 'POST' }),
+        engineAdmin<Comanda>(`/api/pdv/comandas/${id}/mark-kitchen-ready`, { method: 'POST' }),
       /** SSE real (Parte 5) -- EventSource não deixa mandar um header
        * Authorization customizado, então o token vai na query string (o
        * backend só aceita esse fallback nesse endpoint específico de
@@ -2111,7 +2111,7 @@ const remoteApi = {
       stream: () => new EventSource(`${API_BASE}/api/pdv/comandas/stream?token=${encodeURIComponent(adminToken() ?? '')}`),
     },
     kitchenComandas: {
-      list: () => railwayAdmin<Comanda[]>('/api/pdv/kitchen-comandas'),
+      list: () => engineAdmin<Comanda[]>('/api/pdv/kitchen-comandas'),
     },
   },
   // Autoatendimento de pagamento fixo (motoboy ou vendedor logado).
@@ -2146,11 +2146,11 @@ const remoteApi = {
       // motoboy autenticado de verdade. list_orders/counts já existem em
       // Rust (motoboy.rs), só faltava apontar pra lá.
       list: (status: string) =>
-        isRailwayAdminJwt(motoboyToken())
+        isEngineAdminJwt(motoboyToken())
           ? request<Order[]>(`/api/motoboy/orders?status=${encodeURIComponent(status)}`, { token: motoboyToken() })
           : rpc<Order[]>('motoboy_list_orders', { p_token: motoboyToken(), p_status: status }),
       counts: () =>
-        isRailwayAdminJwt(motoboyToken())
+        isEngineAdminJwt(motoboyToken())
           ? Promise.all(
               (['pedido_pronto', 'em_rota_de_entrega', 'concluido'] as const).map((status) =>
                 request<Order[]>(`/api/motoboy/orders?status=${status}`, { token: motoboyToken() }).then(
@@ -2212,8 +2212,8 @@ const remoteApi = {
     // Igual admin.whatsapp, mas na instância própria do motoboy
     // (backend Rust monta o nome "motoboy-<id>" sozinho).
     whatsapp: {
-      status: () => request<EvolutionStatus>('/api/motoboy/whatsapp/status', { token: motoboyToken() }),
-      connect: () => request<EvolutionConnect>('/api/motoboy/whatsapp/connect', { token: motoboyToken() }),
+      status: () => request<WhatsAppStatus>('/api/motoboy/whatsapp/status', { token: motoboyToken() }),
+      connect: () => request<WhatsAppConnect>('/api/motoboy/whatsapp/connect', { token: motoboyToken() }),
       logout: () => request<void>('/api/motoboy/whatsapp/logout', { method: 'POST', token: motoboyToken() }),
       // Chamado depois de motoboy_start_run (que só mexe no banco) — manda
       // a mensagem de verdade a partir do WhatsApp do próprio motoboy,

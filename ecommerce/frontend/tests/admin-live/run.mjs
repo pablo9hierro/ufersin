@@ -354,7 +354,7 @@ async function main() {
           res.status !== 405,
           'notify-pix-charge must not return 405',
         )
-        // 502/503 = Evolution down — still proves our route+payload; 200/204 = sent/queued
+        // 502/503 = WhatsApp down — still proves our route+payload; 200/204 = sent/queued
         assertStatus(res, [200, 204, 502, 503], 'notify-pix-charge')
       })
 
@@ -366,7 +366,7 @@ async function main() {
         assertStatus(res, [200, 204, 502, 503], 'notify-sale')
       })
     } else {
-      console.log('  · pdv WA notify skipped (set ADMIN_TEST_WA_PHONE to exercise Evolution send)')
+      console.log('  · pdv WA notify skipped (set ADMIN_TEST_WA_PHONE to exercise WhatsApp send)')
       if (pixOrderId) {
         await run('pdv: notify-sale marks Pix paid (no WA)', async () => {
           const res = await api.post('/api/pdv/notify-sale', { order_id: pixOrderId }, {

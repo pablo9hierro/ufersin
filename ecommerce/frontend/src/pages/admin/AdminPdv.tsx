@@ -189,7 +189,7 @@ export default function AdminPdv() {
     let cancelled = false
     const load = () => {
       setLoadingProducts(true)
-      // Mesma fonte do CRUD admin no Railway (JWT); catálogo público no
+      // Mesma fonte do CRUD admin no motor (JWT); catálogo público no
       // Supabase legado. Recarrega ao focar a aba pra produto recém-criado
       // aparecer sem F5.
       pdvService

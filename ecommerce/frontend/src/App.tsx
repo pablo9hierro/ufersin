@@ -54,6 +54,12 @@ const AdminSenha = lazyWithReload(() => import('./pages/admin/AdminSenha'))
 const AdminPromocoes = lazyWithReload(() => import('./pages/admin/AdminPromocoes'))
 const AdminLayoutCliente = lazyWithReload(() => import('./pages/admin/AdminLayoutCliente'))
 const AdminCrm = lazyWithReload(() => import('./pages/admin/AdminCrm'))
+const AdminIntegracoes = lazyWithReload(() => import('./pages/admin/AdminIntegracoes'))
+const AdminImportar = lazyWithReload(() => import('./pages/admin/AdminImportar'))
+const AdminMovimentos = lazyWithReload(() => import('./pages/admin/AdminMovimentos'))
+const AdminCampanhas = lazyWithReload(() => import('./pages/admin/AdminCampanhas'))
+const AdminImpressao = lazyWithReload(() => import('./pages/admin/AdminImpressao'))
+const AdminAssistenteMcp = lazyWithReload(() => import('./pages/admin/AdminAssistenteMcp'))
 const AdminChat = lazyWithReload(() => import('./pages/admin/AdminChat'))
 const MotoboyFila = lazyWithReload(() => import('./pages/motoboy/MotoboyFila'))
 const MotoboyCorrida = lazyWithReload(() => import('./pages/motoboy/MotoboyCorrida'))
@@ -400,6 +406,12 @@ export default function App() {
             <Route path="mercadopago-point" element={<AdminMercadoPagoPoint />} />
             <Route path="motoboys" element={<AdminMotoboys />} />
             <Route path="crm" element={<AdminCrm />} />
+            <Route path="integracoes" element={<AdminIntegracoes />} />
+            <Route path="importar" element={<AdminImportar />} />
+            <Route path="estoque-movimentos" element={<AdminMovimentos />} />
+            <Route path="campanhas" element={<AdminCampanhas />} />
+            <Route path="impressao" element={<AdminImpressao />} />
+            <Route path="assistente-mcp" element={<AdminAssistenteMcp />} />
             <Route path="chat" element={<AdminChat />} />
             <Route path="agendamentos" element={<EletronicaAdminAgenda />} />
             <Route path="template" element={<EletronicaAdminTemplates />} />

@@ -55,7 +55,7 @@ pub async fn get_settings(
     let (mode, primary_provider, fallback_provider, max_auto_diff, pickup_city, pickup_state) =
         settings.unwrap_or(("manual".to_string(), None, None, None, None, None));
 
-    let providers: Vec<ProviderStatusDto> = sqlx::query_as::<_, (String, String, Option<String>)>(
+    let mut providers: Vec<ProviderStatusDto> = sqlx::query_as::<_, (String, String, Option<String>)>(
         "SELECT provider, status, connected_at FROM delivery_provider_credentials WHERE tenant_id = $1",
     )
     .bind(&claims.tenant_id)
@@ -64,6 +64,10 @@ pub async fn get_settings(
     .into_iter()
     .map(|(provider, status, connected_at)| ProviderStatusDto { provider, status, connected_at })
     .collect();
+    // 99Entrega é configurada pelo Super Admin; aqui só informa disponibilidade.
+    if let Some(i) = crate::integrations::load(&state.pool, Some(&claims.tenant_id), "99entrega").await? {
+        providers.push(ProviderStatusDto { provider: "99entrega".to_string(), status: "conectado".to_string(), connected_at: Some(i.mode.as_str().to_string()) });
+    }
 
     Ok(Json(DeliverySettingsDto {
         mode,
@@ -368,6 +372,8 @@ pub struct DeliveryStatusDto {
     pub status: String,
     pub provider: Option<String>,
     pub attempts: Vec<serde_json::Value>,
+    pub courier: Option<serde_json::Value>,
+    pub history: serde_json::Value,
 }
 
 pub async fn get_delivery(
@@ -392,6 +398,11 @@ pub async fn get_delivery(
     .bind(&delivery_id)
     .fetch_all(&state.pool)
     .await?;
+    let (courier, history): (Option<serde_json::Value>, serde_json::Value) =
+        sqlx::query_as("SELECT courier, history FROM deliveries WHERE id = $1")
+            .bind(&delivery_id)
+            .fetch_one(&state.pool)
+            .await?;
     let last_provider = attempts.last().map(|a| a.1.clone());
     let attempts_json = attempts
         .into_iter()
@@ -402,7 +413,7 @@ pub async fn get_delivery(
             })
         })
         .collect();
-    Ok(Json(DeliveryStatusDto { delivery_id, status, provider: last_provider, attempts: attempts_json }))
+    Ok(Json(DeliveryStatusDto { delivery_id, status, provider: last_provider, attempts: attempts_json, courier, history }))
 }
 
 pub async fn cancel_delivery(

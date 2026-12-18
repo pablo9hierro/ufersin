@@ -1,7 +1,7 @@
-# Stack única pra VPS Hetzner — substitui os 6 serviços do Railway.
+# Stack única pra VPS.
 # Todos os bancos já estão no Supabase (nada de Postgres/Redis aqui).
 # Chamada serviço-a-serviço usa o nome do container na rede Docker
-# (http://ecommerce-api:8080) em vez do domínio público Railway — mais
+# (http://ecommerce-api:8080) em vez do domínio público — mais
 # rápido e sem sair da VPS. Ver README.md deste diretório antes de subir.
 
 services:
@@ -21,7 +21,6 @@ services:
       - jubilados-api
       - ouvir
       - assistant-ia
-      - evolution-go
 
   ufersin-api:
     build:
@@ -68,12 +67,6 @@ services:
     expose:
       - "8080"
 
-  evolution-go:
-    image: evoapicloud/evolution-go:latest
-    restart: unless-stopped
-    env_file: ./env/evolution-go.env
-    expose:
-      - "8080"
 
 volumes:
   caddy_data:

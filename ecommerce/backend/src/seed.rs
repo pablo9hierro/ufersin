@@ -31,8 +31,8 @@ pub async fn seed_if_empty(pool: &PgPool) -> anyhow::Result<()> {
         .await?;
 
     let tenant_id = Uuid::new_v4().to_string();
-    let evolution_instance =
-        std::env::var("SEED_EVOLUTION_INSTANCE").unwrap_or_else(|_| "resolutoo-demo".to_string());
+    let whatsapp_instance =
+        std::env::var("SEED_WHATSAPP_INSTANCE").unwrap_or_else(|_| "resolutoo-demo".to_string());
     let pickup_address = std::env::var("SEED_STORE_PICKUP_ADDRESS")
         .unwrap_or_else(|_| "combine o endereço pelo WhatsApp da loja".to_string());
     sqlx::query(
@@ -43,7 +43,7 @@ pub async fn seed_if_empty(pool: &PgPool) -> anyhow::Result<()> {
     .bind(&org_id)
     .bind("resolutoo-demo")
     .bind("Resolutoo Demo")
-    .bind(&evolution_instance)
+    .bind(&whatsapp_instance)
     .bind(&pickup_address)
     .execute(pool)
     .await?;
@@ -685,7 +685,7 @@ async fn seed_demo_eletronica(pool: &PgPool) -> anyhow::Result<()> {
     let mut device_type_ids = std::collections::HashMap::new();
     for (name, slug) in device_types {
         let id = Uuid::new_v4().to_string();
-        sqlx::query("INSERT INTO eletronicos.device_types (id, tenant_id, name, slug) VALUES ($1, $2, $3, $4)")
+        sqlx::query("INSERT INTO eletronicos.device_types (id, tenant_id, name, slug) VALUES ($1::uuid, $2, $3, $4)")
             .bind(&id)
             .bind(&tenant_id)
             .bind(name)
@@ -714,7 +714,7 @@ async fn seed_demo_eletronica(pool: &PgPool) -> anyhow::Result<()> {
         let id = Uuid::new_v4().to_string();
         sqlx::query(
             "INSERT INTO eletronicos.service_catalog_categories (id, tenant_id, name, slug, device_type) \
-             VALUES ($1, $2, $3, $4, $5)",
+             VALUES ($1::uuid, $2, $3, $4, $5)",
         )
         .bind(&id)
         .bind(&tenant_id)
@@ -740,7 +740,7 @@ async fn seed_demo_eletronica(pool: &PgPool) -> anyhow::Result<()> {
         ("IdeaPad 3", "demo-lenovo"),
     ];
     for (name, brand_slug) in models {
-        sqlx::query("INSERT INTO eletronicos.catalog_models (id, tenant_id, brand_id, name) VALUES ($1, $2, $3, $4)")
+        sqlx::query("INSERT INTO eletronicos.catalog_models (id, tenant_id, brand_id, name) VALUES ($1::uuid, $2, $3::uuid, $4)")
             .bind(Uuid::new_v4().to_string())
             .bind(&tenant_id)
             .bind(brand_id(brand_slug))

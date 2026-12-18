@@ -15,6 +15,7 @@ import {
   LogOut,
   Pencil,
   Percent,
+  Plug,
   Plus,
   Store,
   Tag,
@@ -37,8 +38,9 @@ import { contentMapFromItems, CONTENT_DEFAULTS } from '../lib/cms'
 import { isKnownPlatformAdminEmail } from '../lib/platformAdmin'
 import { fetchPlans, formatBRL, invalidatePlansCache } from '../lib/plans'
 import LayoutCmsEditor, { defaultPlansSeed } from '../components/cms/LayoutCmsEditor'
+import SuperIntegracoes from '../components/SuperIntegracoes'
 
-type Section = 'relatorios' | 'lojas' | 'layout' | 'cupons' | 'financeiro' | 'ia'
+type Section = 'relatorios' | 'lojas' | 'layout' | 'cupons' | 'financeiro' | 'ia' | 'integracoes'
 
 /** Rótulo humano do status de pagamento pro card de loja — distingue
  * "cancelado pelo lojista" (voluntário, tem `cancelled_at`) de "cancelado
@@ -76,6 +78,7 @@ const NAV: { id: Section; label: string; icon: typeof BarChart3; path: string }[
   { id: 'cupons', label: 'Cupons', icon: Tag, path: '/cupons' },
   { id: 'financeiro', label: 'Financeiro', icon: CreditCard, path: '/financeiro' },
   { id: 'ia', label: 'Motores de IA', icon: Bot, path: '/motores-ia' },
+  { id: 'integracoes', label: 'Integrações', icon: Plug, path: '/integracoes' },
 ]
 
 const PATH_TO_SECTION: Record<string, Section> = {
@@ -85,6 +88,7 @@ const PATH_TO_SECTION: Record<string, Section> = {
   '/cupons': 'cupons',
   '/financeiro': 'financeiro',
   '/motores-ia': 'ia',
+  '/integracoes': 'integracoes',
 }
 
 const SECTION_PATH: Record<Section, string> = {
@@ -94,6 +98,7 @@ const SECTION_PATH: Record<Section, string> = {
   cupons: '/cupons',
   financeiro: '/financeiro',
   ia: '/motores-ia',
+  integracoes: '/integracoes',
 }
 
 export default function Dashboard() {
@@ -289,6 +294,7 @@ export default function Dashboard() {
               : section === 'ia'
                 ? loadAiEngines
                 : loadCupons
+    if (section === 'integracoes') return
     load().catch((e) => setError(e instanceof ApiError ? e.message : 'Erro ao carregar dados.'))
   }, [guard, section, loadRelatorios, loadLojas, loadLayout, loadFinanceiro, loadAiEngines, loadCupons])
 
@@ -972,6 +978,8 @@ export default function Dashboard() {
               </section>
             </motion.div>
           )}
+
+          {section === 'integracoes' && <SuperIntegracoes />}
 
           {section === 'ia' && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">

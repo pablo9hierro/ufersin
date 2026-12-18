@@ -1,5 +1,5 @@
 // Vercel Edge Function — substitui o proxy de upload que vivia no backend
-// Rust (Railway). Recebe os bytes crus da imagem, confirma que quem está
+// Rust (motor). Recebe os bytes crus da imagem, confirma que quem está
 // mandando é um admin de verdade (via RPC sunset.admin_ping, mesma sessão
 // que o resto do app usa) e só então grava no Supabase Storage usando a
 // service_role key — que nunca sai daqui, o navegador nunca a vê.

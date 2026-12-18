@@ -1,6 +1,6 @@
 # Admin live tests (real API / DB / optional UI)
 
-**No mocks.** These scripts hit a real ecommerce-api (Railway or local), authenticate with a real admin JWT, exercise CRUD and PDV list, optionally verify Postgres rows, and optionally drive Playwright against a real `/loja` admin UI.
+**No mocks.** These scripts hit a real ecommerce-api (servidor or local), authenticate with a real admin JWT, exercise CRUD and PDV list, optionally verify Postgres rows, and optionally drive Playwright against a real `/loja` admin UI.
 
 Mock Vitest helpers under `src/__tests__/admin/` are **not** the default path — use `npm run test:admin:mock` only for offline unit math.
 

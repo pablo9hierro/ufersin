@@ -6,11 +6,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import pg from 'pg'
+// PG_MODULE permite reaproveitar o `pg` instalado em local/ (ver local/setup.mjs).
+const pg = (await import(process.env.PG_MODULE || 'pg')).default
 
 const [, , url, phase, ...flags] = process.argv
-if (!url || !['pre', 'post'].includes(phase)) {
-  console.error('uso: node apply.mjs "<DATABASE_URL>" pre|post [--local]')
+if (!url || !['pre', 'post', 'tenant'].includes(phase)) {
+  console.error('uso: node apply.mjs "<DATABASE_URL>" pre|post|tenant [--local]')
   process.exit(1)
 }
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -31,8 +32,34 @@ function withoutLegacyPixCron(sql) {
   return out
 }
 
+// Patches de login de cliente por loja (escritos quando o schema ainda se chamava `sunset`).
+const tenantPatch = (file) => [
+  `ecommerce/supabase/${file} (sunset -> loja)`,
+  () => read(path.join(repo, 'ecommerce/supabase', file)).replace(/\bsunset\./g, 'loja.'),
+]
+const tenantSteps = [
+  ['colunas de cliente', () => `ALTER TABLE resolutoo.customers ADD COLUMN IF NOT EXISTS tenant_id text;
+    -- reexecução: remove os envoltórios do passo 43 para os patches recriarem os originais
+    DROP FUNCTION IF EXISTS resolutoo.customer_verify_login_code(text, text, text);
+    DROP FUNCTION IF EXISTS resolutoo.customer_verify_reset_code(text, text, text);
+    DROP FUNCTION IF EXISTS resolutoo.customer_reset_password(text, text, text, text);
+    DROP FUNCTION IF EXISTS resolutoo._inner_verify_login_code(text, text, text);
+    DROP FUNCTION IF EXISTS resolutoo._inner_verify_reset_code(text, text, text);
+    DROP FUNCTION IF EXISTS resolutoo._inner_reset_password(text, text, text, text);`],
+  tenantPatch('resolutoo_customer_auth_tenant_scope.sql'),
+  tenantPatch('resolutoo_customer_register_birthdate_optional.sql'),
+  tenantPatch('resolutoo_customer_otp_login.sql'),
+  tenantPatch('resolutoo_track_orders_fuzzy_phone.sql'),
+  ['40_isolamento_camada_rpc.sql', () => read(path.join(here, '40_isolamento_camada_rpc.sql'))],
+  ['41_sincronia_plataforma.sql', () => read(path.join(here, '41_sincronia_plataforma.sql'))],
+  ['42_ajustes_funcoes.sql', () => read(path.join(here, '42_ajustes_funcoes.sql'))],
+  // Configuração pública da vitrine e preferências do lojista (tabela da plataforma).
+  ['backend/scripts/resolutoo_tenant_config_rpc.sql', () => read(path.join(repo, 'backend/scripts/resolutoo_tenant_config_rpc.sql'))],
+  ['43_codigos_de_cliente.sql', () => read(path.join(here, '43_codigos_de_cliente.sql'))],
+]
+
 const steps =
-  phase === 'pre'
+  phase === 'tenant' ? tenantSteps : phase === 'pre'
     ? [
         ['00_prepare.sql', () => read(path.join(here, '00_prepare.sql'))],
         ...(flags.includes('--local') ? [['local-test/supabase_stubs.sql', () => read(path.join(here, 'local-test/supabase_stubs.sql'))]] : []),

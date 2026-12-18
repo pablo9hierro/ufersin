@@ -42,70 +42,63 @@ Landing (/) -> Escolher plano (#planos) -> /cadastro?plano=X (conta + plano já 
   Rodoletas (o hash Argon2 é reaproveitado, a senha em si nunca trafega) —
   ver `backend/src/routes/onboarding.rs`.
 
-## Setup local
+## Rodar tudo local
 
-### 1. Banco — local por enquanto (Supabase vem depois)
-
-```bash
-cd backend
-docker compose up -d   # Postgres na porta 5434
-```
-
-O projeto Supabase dedicado do ufersin (`retmfoorwjwzuevaqlsr`) continua
-documentado em `backend/.env.example` pra quando a integração real
-acontecer — não usado agora, de propósito (mesma decisão já tomada pro
-motor de e-commerce).
-
-### 2. Rodar os 3 backends/frontends (portas diferentes de propósito)
+Precisa de Docker Desktop e Node 22+. Rust não precisa estar instalado.
 
 ```bash
-# 1. Motor de e-commerce (porta 8080) — ver ecommerce/README.md
-cd ecommerce/backend && docker compose up -d && cargo run
-
-# 2. Backend Rodoletas (porta 8081)
-cd backend && cargo run
-
-# 3. Frontend Rodoletas (porta 5174)
-cd frontend && npm install && npm run dev
+npm install --prefix local     # uma vez
+node local/setup.mjs           # sobe tudo (a primeira vez compila e demora)
+node local/setup.mjs status    # health checks
+node local/setup.mjs down      # para (os dados ficam nos volumes)
 ```
 
-Acesse `http://localhost:5174`. O frontend do motor de e-commerce
-(`ecommerce/frontend`, porta 5173) só é necessário se você for testar o
-"Entrar no painel da loja" depois do onboarding.
+| O quê | Endereço |
+| --- | --- |
+| Plataforma (landing, cadastro, painel do assinante) | http://localhost:5174 |
+| Super Admin (`superadmin@resolutoo.local` / `resolutoo123`) | http://localhost:5174/login |
+| Vitrine demo | http://localhost:5173/?tenant=resolutoo-demo |
+| Painel da loja demo (`admin@resolutoo-demo.com` / `admin123`) | http://localhost:5173/admin/login?tenant=resolutoo-demo |
+| Supabase Studio / e-mails locais | http://localhost:54323 / http://localhost:54324 |
+| APIs (Swagger) | http://localhost:4000/api/docs , http://localhost:4001/api/docs |
 
-### 3. Variáveis de ambiente
+Segredos locais são gerados em `local/.env` e `supabase/signing_keys.json` (fora do git).
+As credenciais acima são só para desenvolvimento.
 
-Copie `backend/.env.example` -> `backend/.env` e `frontend/.env.example` ->
-`frontend/.env`. `ECOMMERCE_INTERNAL_KEY` (aqui) precisa ser IGUAL a
-`INTERNAL_API_KEY` (em `ecommerce/backend/.env`) — é a chave que autoriza a
-chamada de provisionamento entre os dois backends.
+### Testes
 
-Login/cadastro do lojista usam o Auth nativo do Supabase (ver
-`ARQUITETURA.md` §6) — sem isso, nenhuma rota autenticada funciona:
+```bash
+node local/tests/rpc-contract.mjs        # frontend x funções do banco
+node local/tests/e2e.mjs --restart       # fluxo completo (cria lojas de teste)
+sh local/cargo.sh ecommerce/backend test # Rust, sem instalar Rust
+sh local/cargo.sh backend test
+(cd ecommerce/frontend && npx vitest run)
+```
 
-- `backend/.env`: `SUPABASE_URL` (ex: `https://<project-ref>.supabase.co`).
-  O backend usa isso só pra buscar o JWKS público do projeto (Dashboard ->
-  Settings -> API -> JWT Keys) e verificar os tokens — não precisa de
-  nenhum secret. Faz panic no boot se essa variável estiver vazia, de
-  propósito.
-- `frontend/.env`: `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` (mesmo
-  projeto). No Dashboard desse projeto, configure Authentication -> URL
-  Configuration com o Site URL/Redirect URLs cobrindo
-  `http://localhost:5174/**` (e o domínio de produção), e habilite
-  "Confirm email" em Authentication -> Settings.
+### Integrações
+
+Todas começam em **modo simulado**: o fluxo roda inteiro, fica gravado no banco e
+nada sai da máquina. O Super Admin troca para **real** em Integrações e informa as
+credenciais. Modo real **não foi validado** com credenciais de nenhum provedor.
+A 99Entrega não tem API pública: o modo real recusa até haver contrato.
+
+### MCP
+
+No painel da loja, **Ferramentas → Assistente (MCP)** cria um token com permissões.
+HTTP: `POST http://localhost:4000/mcp` com `Authorization: Bearer <token>`.
+stdio: `node mcp/stdio.mjs` com `RESOLUTOO_MCP_TOKEN` no ambiente.
+Conectar ao ChatGPT exige publicar o motor em HTTPS e um fluxo OAuth, ainda não feito.
 
 ## Deploy
 
-- **Frontend**: Vercel — `.github/workflows/deploy-vercel.yml` já faz deploy
-  automático em todo push pra `main` (precisa configurar os secrets
-  `VERCEL_TOKEN`/`VERCEL_ORG_ID`/`VERCEL_PROJECT_ID` no repo, ver comentário
-  no topo do workflow).
-- **Backend**: Rust não roda na Vercel (precisa de processo sempre-ativo) —
-  vai pro Railway, igual o motor de e-commerce. Ainda não configurado.
-- **CI**: `.github/workflows/ci.yml` roda `cargo check` + `tsc`/`vite build`
-  em todo push/PR pra `main`, antes do deploy.
+Os arquivos em `.github/workflows/`, `hetzner/` e `*/vercel.json` são do deploy
+anterior e não foram testados nesta recuperação.
 
 ## O que ainda falta
+
+- Variações de produto, adicionais, combos e produtos sob demanda (dias, limite diário, antecedência).
+- Melhor Envio, PagSeguro e Stripe no checkout da vitrine (hoje: painel da loja).
+- Validação das integrações em modo real e conexão pública do MCP.
 
 - Domínio próprio por loja (hoje é só `<slug>.rodoletas.app`, e nem isso
   está de fato roteado ainda — é só o texto mostrado no dashboard).

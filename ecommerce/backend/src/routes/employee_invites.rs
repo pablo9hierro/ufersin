@@ -64,7 +64,7 @@ fn build_invite_message(role: &str, name: &str, slug: &str, token: &str, code: &
 
 /// POST /api/admin/employee-invites -- lojista gera um convite pra motoboy ou
 /// vendedor. Telefone é obrigatório (funcionário sem WhatsApp não é um caso
-/// suportado). `auto_enviar` dispara a mensagem via Evolution API; o link e o
+/// suportado). `auto_enviar` dispara a mensagem via WhatsApp; o link e o
 /// código sempre voltam na resposta também, pro lojista copiar manualmente se
 /// preferir (ou se o envio automático falhar).
 pub async fn create_invite(
@@ -85,7 +85,7 @@ pub async fn create_invite(
     if phone.len() < 8 {
         return Err(AppError::BadRequest("telefone inválido".to_string()));
     }
-    // Evolution API espera DDI+DDD+número (ex: 5527999998888). Números
+    // WhatsApp espera DDI+DDD+número (ex: 5527999998888). Números
     // digitados sem o 55 (caso comum de copiar/colar local) precisam do
     // prefixo, senão o envio falha silenciosamente (whatsapp::notify é
     // fire-and-forget e só loga um warn, nunca propaga erro pra cá).

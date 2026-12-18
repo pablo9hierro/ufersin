@@ -8,6 +8,7 @@ import { adminService } from '../../services/adminService'
 export default function FreteSettingsCard({ className = 'p-4 mb-6' }: { className?: string }) {
   const [pricePerKm, setPricePerKm] = useState('')
   const [maxKm, setMaxKm] = useState('')
+  const [position, setPosition] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -22,6 +23,8 @@ export default function FreteSettingsCard({ className = 'p-4 mb-6' }: { classNam
         if (cancelled) return
         setPricePerKm(String(settings.price_per_km))
         setMaxKm(settings.max_km != null ? String(settings.max_km) : '')
+        const at = settings as { store_lat?: number; store_lng?: number }
+        setPosition(at.store_lat || at.store_lng ? `${at.store_lat}, ${at.store_lng}` : '')
       } catch (e) {
         if (cancelled) return
         setError(e instanceof ApiError ? e.message : 'Não foi possível carregar o frete.')
@@ -39,10 +42,19 @@ export default function FreteSettingsCard({ className = 'p-4 mb-6' }: { classNam
     if (Number.isNaN(value) || value < 0) return
     const maxValue = maxKm.trim() === '' ? null : Number(maxKm)
     if (maxValue != null && (Number.isNaN(maxValue) || maxValue <= 0)) return
+    let location: { store_lat: number; store_lng: number } | undefined
+    if (position.trim()) {
+      const [lat, lng] = position.split(/[;,\s]+/).filter(Boolean).map(Number)
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+        setError('Posição inválida. Use o formato: -7.1195, -34.8450')
+        return
+      }
+      location = { store_lat: lat, store_lng: lng }
+    }
     setError(null)
     setSaving(true)
     try {
-      const updated = await adminService.shippingSettings.update(value, maxValue)
+      const updated = await adminService.shippingSettings.update(value, maxValue, location)
       setPricePerKm(String(updated.price_per_km))
       setMaxKm(updated.max_km != null ? String(updated.max_km) : '')
       setSaved(true)
@@ -93,6 +105,22 @@ export default function FreteSettingsCard({ className = 'p-4 mb-6' }: { classNam
               onChange={(e) => setMaxKm(e.target.value)}
             />
           </div>
+          <div>
+            <label className="label">Posição da loja (latitude, longitude)</label>
+            <input aria-label="Posição da loja" className="input-field w-64 py-2 text-sm" placeholder="-7.1195, -34.8450" value={position} onChange={(e) => setPosition(e.target.value)} />
+          </div>
+          <button
+            type="button"
+            className="btn-secondary text-sm py-2 px-4"
+            onClick={() =>
+              navigator.geolocation?.getCurrentPosition(
+                (p) => setPosition(`${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`),
+                () => setError('Não foi possível obter sua localização.'),
+              )
+            }
+          >
+            Usar minha localização
+          </button>
           <button
             onClick={save}
             disabled={saving || pricePerKm === ''}

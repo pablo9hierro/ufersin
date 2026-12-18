@@ -201,7 +201,7 @@ const DEFAULT_CONFIG: TenantConfig = {
 const RODOLETAS_API_URL = import.meta.env.VITE_RODOLETAS_API_URL || 'http://localhost:8081'
 const ENV_TENANT_SLUG = (import.meta.env.VITE_TENANT_SLUG as string | undefined)?.trim() || ''
 
-/** Fallback quando o Railway ufersin-api está em binário antigo (sem layout_style).
+/** Fallback quando o motor ufersin-api está em binário antigo (sem layout_style).
  *  RPC em schema resolutoo — tabela real do assinante (public.subscribers é legado). */
 // Sem fallback hardcoded: o projeto Supabase antigo (migkkrwzykpztrakbfij)
 // foi pausado -- cair nele em silêncio quebrava tudo sem erro óbvio. Env

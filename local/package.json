@@ -1,0 +1,15 @@
+{
+  "name": "resolutoo-local",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "up": "node setup.mjs",
+    "down": "node setup.mjs down",
+    "status": "node setup.mjs status",
+    "test:e2e": "node tests/e2e.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.22.0",
+    "supabase": "2.75.0"
+  }
+}

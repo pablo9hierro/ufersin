@@ -50,7 +50,7 @@ export default function CompletarConta() {
 
   // Superadmin nunca completa conta de lojista — manda direto pro /dashboard.
   // Quem está em KNOWN_PLATFORM_ADMIN_EMAILS também vai pro dashboard mesmo
-  // se /api/superadmin/whoami estiver 404 (API antiga no Railway).
+  // se /api/superadmin/whoami estiver 404 (API antiga no motor).
   useEffect(() => {
     if (!ready || !isAuthenticated) {
       setCheckingAdmin(false)

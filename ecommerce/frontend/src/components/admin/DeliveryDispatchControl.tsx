@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Loader2, Send } from 'lucide-react'
 import { ApiError } from '../../lib/apiError'
+import { hub } from '../../lib/hubApi'
 
 /** Beta: só aparece pra tenants com Feature::EntregaTerceirizada liberada
  * (feature_flags) — 403 no GET inicial esconde o controle inteiro, 404
@@ -64,10 +65,32 @@ export default function DeliveryDispatchControl({
   return (
     <div className="mt-2 pt-2 border-t border-white/10">
       {status ? (
-        <p className="text-xs text-son-silver-dim flex items-center gap-1.5">
-          <Send className="w-3.5 h-3.5" />
-          Entrega ({status.provider ?? '—'}): {labelStatus(status.status)}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-son-silver-dim flex items-center gap-1.5">
+            <Send className="w-3.5 h-3.5" />
+            Entrega ({status.provider ?? '—'}): {labelStatus(status.status)}
+          </p>
+          {status.provider === '99entrega' && !['delivered', 'cancelled', 'failed'].includes(status.status) && (
+            <button
+              disabled={busy}
+              className="btn-secondary text-xs py-1 px-2"
+              onClick={async () => {
+                setBusy(true)
+                setError(null)
+                try {
+                  await hub(`/api/admin/orders/${resourceKey}/delivery/simulate-advance`, { method: 'POST' })
+                  setStatus(await get())
+                } catch (e) {
+                  setError(e instanceof ApiError ? e.message : 'Falha ao simular.')
+                } finally {
+                  setBusy(false)
+                }
+              }}
+            >
+              Simular próximo status
+            </button>
+          )}
+        </div>
       ) : (
         <button onClick={run} disabled={busy} className="btn-secondary w-full text-sm py-2">
           {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}

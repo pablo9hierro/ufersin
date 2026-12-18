@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { resolveTenantSlug } from './tenantConfig'
 
 const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim()
 const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim()
@@ -26,7 +27,7 @@ if (!supabaseConfigured) {
 // Só mude via VITE_SUPABASE_SCHEMA se precisar apontar deliberadamente pra
 // outro schema.
 //
-// Auth GoTrue DESLIGADA de propósito: staff da loja usa JWT Railway +
+// Auth GoTrue DESLIGADA de propósito: staff da loja usa JWT motor +
 // Zustand (`resolutoo_loja_admin_auth` etc.). Persistência Auth aqui
 // cruzava a sessão da plataforma Resolutoo (mesmo projeto Supabase /
 // mesma origin /loja) via `sb-*-auth-token` compartilhado.
@@ -44,6 +45,16 @@ export const supabase: SupabaseClient = createClient(
   anonKey || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder',
   {
     db: { schema: import.meta.env.VITE_SUPABASE_SCHEMA || 'resolutoo' },
+    // As funções públicas do banco (cupons, promoções, aparência) são isoladas
+    // por loja: o slug da vitrine vai em todo request.
+    global: {
+      fetch: (input, init) => {
+        const headers = new Headers(init?.headers)
+        const slug = resolveTenantSlug().trim()
+        if (slug) headers.set('x-tenant-slug', slug)
+        return fetch(input, { ...init, headers })
+      },
+    },
     auth: {
       persistSession: false,
       autoRefreshToken: false,

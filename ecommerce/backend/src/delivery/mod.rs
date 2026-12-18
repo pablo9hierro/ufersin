@@ -17,28 +17,32 @@ pub mod providers;
 use serde::{Deserialize, Serialize};
 
 use crate::error::AppError;
+use providers::entrega99::Entrega99Provider;
 use providers::uber_direct::UberDirectProvider;
 
 /// Bate com o CHECK constraint de `provider` nas tabelas
 /// `delivery_provider_credentials`/`deliveries`/`delivery_attempts`.
-/// 99Entrega foi abortado (sem credenciais/docs reais disponiveis) -- so
-/// Uber Direct por enquanto. Enum fica pronto pra uma proxima variante.
+/// Uber Direct (API oficial) e 99Entrega (ver providers/entrega99.rs).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ProviderCode {
     UberDirect,
+    #[serde(rename = "99entrega")]
+    Entrega99,
 }
 
 impl ProviderCode {
     pub fn as_str(self) -> &'static str {
         match self {
             ProviderCode::UberDirect => "uber_direct",
+            ProviderCode::Entrega99 => "99entrega",
         }
     }
 
     pub fn parse(s: &str) -> Option<Self> {
         match s {
             "uber_direct" => Some(ProviderCode::UberDirect),
+            "99entrega" => Some(ProviderCode::Entrega99),
             _ => None,
         }
     }
@@ -74,6 +78,13 @@ impl DeliveryStatus {
             DeliveryStatus::Cancelled => "cancelled",
             DeliveryStatus::Failed => "failed",
         }
+    }
+
+    pub fn parse(s: &str) -> Option<Self> {
+        use DeliveryStatus::*;
+        [QuoteRequested, Created, CourierAssigned, EnRouteToPickup, PickedUp, EnRouteToDropoff, Delivered, Cancelled, Failed]
+            .into_iter()
+            .find(|v| v.as_str() == s)
     }
 }
 
@@ -142,36 +153,42 @@ pub struct NormalizedDeliveryEvent {
 /// topo do arquivo sobre por que isso é um enum e não `dyn Trait`.
 pub enum Provider {
     UberDirect(UberDirectProvider),
+    Entrega99(Entrega99Provider),
 }
 
 impl Provider {
     pub fn code(&self) -> ProviderCode {
         match self {
             Provider::UberDirect(_) => ProviderCode::UberDirect,
+            Provider::Entrega99(_) => ProviderCode::Entrega99,
         }
     }
 
     pub async fn quote(&self, req: &DeliveryQuoteRequest) -> Result<DeliveryQuote, AppError> {
         match self {
             Provider::UberDirect(p) => p.quote(req).await,
+            Provider::Entrega99(p) => p.quote(req).await,
         }
     }
 
     pub async fn create(&self, req: &DeliveryCreateRequest) -> Result<DeliveryHandle, AppError> {
         match self {
             Provider::UberDirect(p) => p.create(req).await,
+            Provider::Entrega99(p) => p.create(req).await,
         }
     }
 
     pub async fn get(&self, external_id: &str) -> Result<DeliveryHandle, AppError> {
         match self {
             Provider::UberDirect(p) => p.get(external_id).await,
+            Provider::Entrega99(p) => p.get(external_id).await,
         }
     }
 
     pub async fn cancel(&self, external_id: &str) -> Result<(), AppError> {
         match self {
             Provider::UberDirect(p) => p.cancel(external_id).await,
+            Provider::Entrega99(p) => p.cancel(external_id).await,
         }
     }
 }
@@ -228,7 +245,7 @@ mod tests {
     #[test]
     fn provider_code_roundtrip() {
         assert_eq!(ProviderCode::parse("uber_direct"), Some(ProviderCode::UberDirect));
-        assert_eq!(ProviderCode::parse("99entrega"), None);
+        assert_eq!(ProviderCode::parse("99entrega"), Some(ProviderCode::Entrega99));
         assert_eq!(ProviderCode::parse("garbage"), None);
         assert_eq!(ProviderCode::UberDirect.as_str(), "uber_direct");
     }

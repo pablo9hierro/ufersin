@@ -50,9 +50,9 @@ pub struct AppState {
     /// `sandbox` | `production` | `` (auto via tokens). Ver PAYMENT_MODE.
     pub payment_mode: String,
     /// Public base URL of this API (no trailing slash), e.g.
-    /// `https://ufersin-api-production.up.railway.app`. Used as Mercado Pago
+    /// `http://localhost:4001`. Used as Mercado Pago
     /// `notification_url` so Pix/card approvals activate without the browser
-    /// staying open. From `PUBLIC_API_URL` or `https://{RAILWAY_PUBLIC_DOMAIN}`.
+    /// staying open. Vem de `PUBLIC_API_URL`.
     pub public_api_url: Arc<String>,
     /// Conexão OAuth da conta Mercado Pago do lojista (ver mercadopago_oauth.rs)
     /// — substitui colar Access Token manual em Onboarding/Meu Plano.

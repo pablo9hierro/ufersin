@@ -1,6 +1,6 @@
-// Cloudflare Worker — primeira rota do backend Rust (Railway) migrada pra
-// serverless. Só o que NÃO depende de WhatsApp/Evolution API (conexão
-// persistente, tem que continuar no Railway) é candidato a vir pra cá.
+// Cloudflare Worker — primeira rota do backend Rust (motor) migrada pra
+// serverless. Só o que NÃO depende de WhatsApp/WhatsApp (conexão
+// persistente, tem que continuar no motor) é candidato a vir pra cá.
 //
 // POST /api/route — mesmo contrato de backend/src/routes/public.rs
 // (compute_route) e backend/src/google_routes.rs (calcular_rota): recebe

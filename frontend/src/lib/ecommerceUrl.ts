@@ -72,7 +72,7 @@ function ecommerceApiUrl(): string {
   const configured = (import.meta.env.VITE_ECOMMERCE_API_URL as string | undefined)?.trim()
   if (configured) return configured.replace(/\/$/, '')
   const host = typeof window !== 'undefined' ? window.location.hostname : ''
-  if (!host || isLocalHost(host)) return 'http://localhost:8080'
+  if (!host || isLocalHost(host)) return 'http://localhost:4000'
   return window.location.origin
 }
 

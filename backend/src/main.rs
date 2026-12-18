@@ -97,7 +97,6 @@ async fn main() -> anyhow::Result<()> {
     // Assinantes Resolutoo vivem em schema `resolutoo` (pooler role resolutoo_svc).
     // `public.subscribers` é legado sem layout_style — sem search_path o GET
     // público omite o campo e a vitrine sempre cai em ufersin.
-    // Deploy bump: on-site Pix/card Assinar (no MP hosted redirect).
     let connect_options = PgConnectOptions::from_str(&database_url)?.options([("search_path", "resolutoo,public")]);
     let pool = PgPoolOptions::new().max_connections(5).connect_with(connect_options).await?;
 
@@ -146,22 +145,10 @@ async fn main() -> anyhow::Result<()> {
         tracing::info!("PAYMENT_MODE={payment_mode}");
     }
 
-    let public_api_url = {
-        let explicit = env_trimmed("PUBLIC_API_URL").trim_end_matches('/').to_string();
-        if !explicit.is_empty() {
-            explicit
-        } else {
-            let domain = env_trimmed("RAILWAY_PUBLIC_DOMAIN");
-            if domain.is_empty() {
-                String::new()
-            } else {
-                format!("https://{}", domain.trim_end_matches('/'))
-            }
-        }
-    };
+    let public_api_url = env_trimmed("PUBLIC_API_URL").trim_end_matches('/').to_string();
     if public_api_url.is_empty() {
         tracing::warn!(
-            "PUBLIC_API_URL / RAILWAY_PUBLIC_DOMAIN unset — Pix/card payments won't set \
+            "PUBLIC_API_URL unset — Pix/card payments won't set \
              Mercado Pago notification_url (activation will rely on browser poll + /api/me)"
         );
     } else {
@@ -291,6 +278,7 @@ async fn main() -> anyhow::Result<()> {
         )
         .route("/api/mercadopago/oauth/start", post(mercadopago_oauth::oauth_start))
         .route("/api/mercadopago/oauth/callback", get(mercadopago_oauth::oauth_callback))
+        .route("/api/mercadopago/oauth/simulado", get(mercadopago_oauth::oauth_simulated))
         .route("/api/mercadopago/oauth/disconnect", post(mercadopago_oauth::oauth_disconnect))
         .route("/api/superadmin/mercadopago/oauth/start", post(mercadopago_oauth::oauth_start_platform))
         .route("/api/superadmin/mercadopago/oauth/disconnect", post(mercadopago_oauth::oauth_disconnect_platform))
@@ -316,6 +304,11 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/public/coupons/preview", post(routes::plans::coupon_preview))
         .route("/api/public/loja/{slug}/fatura", get(routes::assinatura::fatura_por_slug))
         .route("/api/public/loja/{slug}/fatura/pagar", post(routes::assinatura::pagar_fatura_por_slug))
+        .route("/api/superadmin/integrations", get(routes::superadmin_integrations::list))
+        .route("/api/superadmin/integrations-logs", get(routes::superadmin_integrations::logs))
+        .route("/api/superadmin/integrations/{code}", put(routes::superadmin_integrations::update))
+        .route("/api/superadmin/integrations/{code}/test", post(routes::superadmin_integrations::test))
+        .route("/api/superadmin/integrations/{code}/tenants/{tenant_id}", put(routes::superadmin_integrations::set_tenant))
         .route("/api/superadmin/whoami", get(routes::superadmin::whoami))
         .route("/api/superadmin/overview", get(routes::superadmin::overview))
         .route("/api/superadmin/mercadopago/status", get(routes::superadmin::mercadopago_status))
@@ -355,13 +348,7 @@ async fn main() -> anyhow::Result<()> {
         .layer(cors)
         .layer(TraceLayer::new_for_http());
 
-    // Swagger em produção também — decisão explícita do dono da plataforma
-    // (antes era só local, via RAILWAY_ENVIRONMENT, justamente esperando essa
-    // decisão). Doc é só a superfície da API (paths/tags), nunca dado de
-    // tenant: as rotas com cadeado continuam exigindo o mesmo Bearer JWT, e
-    // publicar o contrato não afrouxa nenhuma autorização.
-    // SWAGGER_DISABLED=true desliga na hora pela env da Railway, sem esperar
-    // os ~45min de rebuild da imagem Docker deste serviço.
+    // Swagger em /api/docs; SWAGGER_DISABLED=true desliga.
     let swagger_off = std::env::var("SWAGGER_DISABLED")
         .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
         .unwrap_or(false);

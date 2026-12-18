@@ -83,6 +83,10 @@ pub fn short_id(id: &str) -> &str {
 /// several sequential queries — every call site already passes `&mut *tx`,
 /// which derefs fine to this type with zero call-site changes.
 pub async fn decrement_stock_for_order(tx: &mut PgConnection, tenant_id: &str, order_id: &str) -> Result<(), AppError> {
+    sqlx::query("SELECT set_config('app.stock_reason', $1, true)")
+        .bind(format!("venda do pedido #{}", short_id(order_id)))
+        .execute(&mut *tx)
+        .await?;
     sqlx::query(
         "UPDATE products p SET quantity = p.quantity - oi.quantity \
          FROM order_items oi \
@@ -107,6 +111,10 @@ pub async fn decrement_stock_for_order(tx: &mut PgConnection, tenant_id: &str, o
 /// actually decremented in the first place — an order cancelled while
 /// still unpaid never touched stock, so there's nothing to restore).
 pub async fn restock_order_items(tx: &mut PgConnection, tenant_id: &str, order_id: &str) -> Result<(), AppError> {
+    sqlx::query("SELECT set_config('app.stock_reason', $1, true)")
+        .bind(format!("estorno do pedido #{}", short_id(order_id)))
+        .execute(&mut *tx)
+        .await?;
     sqlx::query(
         "UPDATE products p SET quantity = p.quantity + oi.quantity \
          FROM order_items oi \

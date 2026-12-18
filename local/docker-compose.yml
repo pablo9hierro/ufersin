@@ -1,0 +1,107 @@
+# Resolutoo 100% local. O Supabase (Postgres/Auth/Storage/REST) sobe pelo CLI
+# (local/setup.mjs); aqui ficam as duas APIs e os dois frontends.
+# Variáveis vêm de local/.env (gerado pelo setup).
+name: resolutoo
+
+x-host: &host
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
+services:
+  engine-api:
+    <<: *host
+    image: resolutoo/engine-api
+    build:
+      context: ../ecommerce/backend
+      dockerfile: ../../local/docker/rust.Dockerfile
+      args: { BIN: sonset_backend }
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      DATABASE_URL: postgresql://postgres:postgres@host.docker.internal:54322/postgres
+      JWT_SECRET: ${ENGINE_JWT_SECRET}
+      INTERNAL_API_KEY: ${ENGINE_INTERNAL_KEY}
+      PLATFORM_INTERNAL_URL: http://platform-api:8080
+      PLATFORM_INTERNAL_KEY: ${PLATFORM_INTERNAL_KEY}
+      SUPABASE_URL: http://host.docker.internal:54321
+      SUPABASE_PUBLIC_URL: http://localhost:54321
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      CORS_ORIGINS: http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174
+      BACKEND_PUBLIC_URL: http://localhost:4000
+      FRONTEND_PUBLIC_URL: http://localhost:5173
+      APP_ENV: local
+    ports: ["127.0.0.1:4000:8080"]
+    volumes: ["engine_data:/data"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/internal/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+
+  platform-api:
+    <<: *host
+    image: resolutoo/platform-api
+    build:
+      context: ../backend
+      dockerfile: ../local/docker/rust.Dockerfile
+      args: { BIN: ufersin_backend }
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      DATABASE_URL: postgresql://postgres:postgres@host.docker.internal:54322/postgres
+      SUPABASE_URL: http://host.docker.internal:54321
+      SUPABASE_PUBLIC_URL: http://localhost:54321
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      PAYMENT_MODE: sandbox
+      MP_ACCESS_TOKEN: ""
+      BACK_URL: http://localhost:5174/obrigado
+      FRONTEND_URL: http://localhost:5174
+      PUBLIC_API_URL: http://localhost:4001
+      CORS_ORIGINS: http://localhost:5174,http://localhost:5173,http://127.0.0.1:5174,http://127.0.0.1:5173
+      ECOMMERCE_INTERNAL_URL: http://engine-api:8080
+      ECOMMERCE_INTERNAL_KEY: ${ENGINE_INTERNAL_KEY}
+      PLATFORM_INTERNAL_KEY: ${PLATFORM_INTERNAL_KEY}
+      APP_ENV: local
+    ports: ["127.0.0.1:4001:8080"]
+    depends_on:
+      engine-api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+
+  loja:
+    image: resolutoo/loja
+    build:
+      context: ../ecommerce/frontend
+      dockerfile: ../../local/docker/web.Dockerfile
+      additional_contexts: { nginxconf: ./docker }
+      args:
+        VITE_API_BASE_URL: http://localhost:4000
+        VITE_RODOLETAS_API_URL: http://localhost:4001
+        VITE_SUPABASE_URL: http://localhost:54321
+        VITE_SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+        VITE_SUPABASE_SCHEMA: resolutoo
+        VITE_SITE_URL: http://localhost:5174
+    restart: unless-stopped
+    ports: ["127.0.0.1:5173:80"]
+
+  web:
+    image: resolutoo/web
+    build:
+      context: ../frontend
+      dockerfile: ../local/docker/web.Dockerfile
+      additional_contexts: { nginxconf: ./docker }
+      args:
+        VITE_API_BASE_URL: http://localhost:4001
+        VITE_SUPABASE_URL: http://localhost:54321
+        VITE_SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+        VITE_SITE_URL: http://localhost:5174
+        VITE_ECOMMERCE_FRONTEND_URL: http://localhost:5173
+        VITE_ECOMMERCE_API_URL: http://localhost:4000
+    restart: unless-stopped
+    ports: ["127.0.0.1:5174:80"]
+
+volumes:
+  engine_data:

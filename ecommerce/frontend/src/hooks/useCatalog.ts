@@ -8,7 +8,7 @@ import { useAsync } from './useAsync'
 // produtos em promoção (categoria "Promo") e contagem de vendas
 // (usada só pra ordenar por "mais vendido").
 //
-// Promos/salesCounts podem falhar pra tenant Railway (RPC Supabase 406) —
+// Promos/salesCounts podem falhar pra tenant motor (RPC Supabase 406) —
 // nao podem derrubar o catalogo quando products.list ja retornou (uiux2/4).
 export function useCatalog() {
   return useAsync(async () => {

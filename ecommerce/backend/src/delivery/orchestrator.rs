@@ -7,6 +7,7 @@ use sqlx::PgPool;
 
 use crate::error::AppError;
 
+use super::providers::entrega99::Entrega99Provider;
 use super::providers::uber_direct::UberDirectProvider;
 use super::{DeliveryAddress, DeliveryCreateRequest, DeliveryHandle, DeliveryQuoteRequest, Provider, ProviderCode};
 
@@ -69,6 +70,12 @@ async fn build_provider(
             let (creds_json,) = row?;
             let creds = serde_json::from_value(creds_json).ok()?;
             Some(Provider::UberDirect(UberDirectProvider::new(http.clone(), creds)))
+        }
+        // Credencial/modo da 99Entrega são globais (Super Admin); a loja só
+        // precisa estar habilitada.
+        ProviderCode::Entrega99 => {
+            let integration = crate::integrations::load(pool, Some(tenant_id), "99entrega").await.ok()??;
+            Some(Provider::Entrega99(Entrega99Provider::new(pool.clone(), tenant_id, integration)))
         }
     }
 }
@@ -176,9 +183,12 @@ pub async fn dispatch(
         match provider.create(&create_req).await {
             Ok(handle) => {
                 record_success_attempt(pool, &attempt_id, &delivery_id, attempt_number, code, &quote, &handle).await?;
-                sqlx::query("UPDATE deliveries SET status = $1, updated_at = now()::text WHERE id = $2")
+                sqlx::query(
+                    "UPDATE deliveries SET status = $1, tracking_url = $3, updated_at = now()::text,                      history = history || jsonb_build_array(jsonb_build_object('status', $1::text, 'em', now())) WHERE id = $2",
+                )
                     .bind(handle.status.as_str())
                     .bind(&delivery_id)
+                    .bind(&handle.tracking_url)
                     .execute(pool)
                     .await?;
                 return Ok(DispatchOutcome {

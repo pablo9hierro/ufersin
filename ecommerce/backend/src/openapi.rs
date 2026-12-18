@@ -205,7 +205,7 @@ pub fn build() -> OpenApi {
         ("/api/motoboy/whatsapp/notify-en-route", Post, "Avisar que saiu pra entrega", "Motoboy", true, true),
         ("/api/webhooks/mercadopago", Get, "Webhook Mercado Pago (verificacao)", "Webhooks", false, false),
         ("/api/webhooks/mercadopago", Post, "Webhook Mercado Pago (evento)", "Webhooks", false, true),
-        ("/api/webhooks/evolution", Post, "Webhook Evolution API (WhatsApp recebido)", "Webhooks", false, true),
+        ("/api/webhooks/whatsapp", Post, "Webhook WhatsApp Business (Meta Cloud API)", "Webhooks", false, true),
         ("/api/webhooks/delivery/uber", Post, "Webhook Uber Direct (evento de entrega)", "Webhooks", false, true),
         ("/api/admin/delivery/settings", Get, "Config de entregas terceirizadas do tenant", "Delivery", true, false),
         ("/api/admin/delivery/settings", Put, "Atualizar config de entregas terceirizadas", "Delivery", true, true),
@@ -396,13 +396,13 @@ pub fn build() -> OpenApi {
                     "API da loja de cada tenant do Resolutoo: vitrine pública (catálogo, serviços, \
                      agendamento), checkout e pagamentos (Pix/cartão via Mercado Pago), painel do \
                      lojista (produtos, estoque/ERP, pedidos, PDV, financeiro, equipe), WhatsApp \
-                     (Evolution API) e Assistente IA. Rotas públicas resolvem o tenant pelo `slug` \
+                     (Meta Cloud API) e Assistente IA. Rotas públicas resolvem o tenant pelo `slug` \
                      da URL; as marcadas com cadeado exigem Bearer JWT do login de admin/motoboy.",
                 ))
                 .build(),
         )
         .servers(Some(vec![
-            Server::new("https://ecommerce-api-production-d447.up.railway.app"),
+            Server::new("http://localhost:4000"),
             Server::new("http://localhost:8080"),
         ]))
         .paths(paths)

@@ -204,7 +204,7 @@ export default function MeuPlano() {
       try {
         // Só `me` é essencial pra esta tela — CMS/planos são complementares
         // (usados só pro seletor de troca de plano). Buscar em paralelo mas
-        // sem Promise.all: uma falha em conteúdo/planos (ex.: API Railway
+        // sem Promise.all: uma falha em conteúdo/planos (ex.: API motor
         // ainda sem migração nova) não pode derrubar o hub inteiro atrás de
         // "database error" quando o /api/me em si funcionou.
         const [m, ctResult, plansResult] = await Promise.all([
@@ -261,7 +261,7 @@ export default function MeuPlano() {
             ? m.plataforma_credenciais_mask.trim()
             : null,
         )
-        // Preferências de venda: reconcile via RPC pública se a API Railway
+        // Preferências de venda: reconcile via RPC pública se a API motor
         // ainda não expõe flags novas no /api/me.
         if (m.slug) {
           try {

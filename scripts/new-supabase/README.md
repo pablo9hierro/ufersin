@@ -1,5 +1,10 @@
 # Recriar o banco num projeto Supabase novo (grátis)
 
+> **Ambiente local:** não faça nada disto à mão — `node local/setup.mjs` executa o kit.
+> **Fase `tenant`** (arquivos `40`–`43`): isola por loja a camada de RPCs, cria o
+> tenant_id nas tabelas compartilhadas e troca as tabelas legadas por visões.
+> Nunca foi aplicada num banco de produção: teste primeiro numa cópia.
+
 Testado em 20/09/2026 num Postgres 17 local vazio: os dois backends sobem, as migrations rodam do zero e o ciclo
 da corrida do motoboy (iniciar, ativa, posição, concluir) passa. Só **dados** não vêm (tenants, lojistas, pedidos).
 
@@ -15,7 +20,7 @@ da corrida do motoboy (iniciar, ativa, posição, concluir) passa. Só **dados**
 
        node scripts/new-supabase/apply.mjs "<DATABASE_URL>" pre
 
-5. Trocar `DATABASE_URL` (+ `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`) no Railway em `ecommerce-api` e `ufersin-api`
+5. Trocar `DATABASE_URL` (+ `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`) no servidor em `ecommerce-api` e `ufersin-api`
    (e no `ouvir`, se for continuar) e redeployar. Cada backend roda as próprias migrations no boot:
    `ecommerce-api` cria `loja.*` e `eletronicos.*`; `ufersin-api` cria as tabelas da plataforma em `resolutoo.*`.
 6. Depois que os dois subiram, aplicar patches + correções das RPCs do motoboy (precisam de `loja.orders`):

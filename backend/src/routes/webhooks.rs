@@ -20,7 +20,7 @@ pub struct MercadoPagoWebhookQuery {
 /// Mercado Pago notifications for on-site Pix/card (`POST /v1/payments`).
 ///
 /// **Configure in MP dashboard (Your integrations → Webhooks):**
-/// `https://ufersin-api-production.up.railway.app/api/webhooks/mercadopago`
+/// `http://localhost:4001/api/webhooks/mercadopago`
 /// Events: `payment` (created/updated). Also set per-payment via `notification_url`.
 ///
 /// Always re-fetches the payment with `MP_ACCESS_TOKEN` before activating —

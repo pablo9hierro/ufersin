@@ -1,6 +1,6 @@
 import { authStore } from './authStore'
 
-export const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+export const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4001'
 
 export class ApiError extends Error {
   status: number
@@ -787,4 +787,43 @@ export const api = {
         signed_at: string | null
       }>
     >('/api/contratos/me'),
+  superadminIntegrations: () => request<PlatformIntegrationsData>('/api/superadmin/integrations'),
+  superadminIntegrationUpdate: (code: string, body: { enabled: boolean; mode: string; config: Record<string, string>; secrets: Record<string, string> }) =>
+    request<PlatformIntegrationsData>(`/api/superadmin/integrations/${code}`, { method: 'PUT', body: JSON.stringify(body) }),
+  superadminIntegrationTest: (code: string) =>
+    request<{ ok: boolean; mode: string; message: string }>(`/api/superadmin/integrations/${code}/test`, { method: 'POST' }),
+  superadminIntegrationTenant: (code: string, tenantId: string, enabled: boolean) =>
+    request<PlatformIntegrationsData>(`/api/superadmin/integrations/${code}/tenants/${tenantId}`, { method: 'PUT', body: JSON.stringify({ enabled }) }),
+  superadminIntegrationLogs: (code: string) =>
+    request<PlatformIntegrationLog[]>(`/api/superadmin/integrations-logs?code=${encodeURIComponent(code)}`),
+}
+
+export interface PlatformIntegration {
+  code: string
+  name: string
+  category: string
+  enabled: boolean
+  mode: 'simulado' | 'real'
+  config: Record<string, string>
+  secrets_saved: string[]
+  last_status: string | null
+  last_message: string | null
+  last_checked_at: string | null
+}
+export interface PlatformIntegrationsData {
+  integrations: PlatformIntegration[]
+  tenants: { id: string; slug: string; name: string; status: string; integrations: Record<string, boolean> }[]
+}
+export interface PlatformIntegrationLog {
+  id: string
+  code: string
+  direction: string
+  operation: string
+  mode: string
+  ok: boolean
+  request: unknown
+  response: unknown
+  error: string | null
+  created_at: string
+  tenant_slug: string | null
 }

@@ -9,7 +9,7 @@
 //!
 //! A varredura é cross-tenant de propósito (um worker só pra todas as
 //! lojas), então usa o pool direto em vez de `tenant::tenant_tx` — mesmo
-//! caminho que `resolve_tenant_id` no webhook da Evolution já usa. O
+//! caminho que `resolve_tenant_id` no webhook do WhatsApp já usa. O
 //! `tenant_id` volta em cada linha e é ele que decide de qual instância do
 //! WhatsApp a mensagem sai, então uma loja nunca manda pela instância de
 //! outra.

@@ -1,6 +1,6 @@
 /** Cross-component signal for definitive WhatsApp connect/disconnect.
  *
- * Emit ONLY for definitive states (manual logout, Evolution `open` / `close`).
+ * Emit ONLY for definitive states (manual logout, WhatsApp `open` / `close`).
  * Never emit on `connecting`, unknown, or network errors — that flickered the gate.
  *
  * AdminLayout is the single source of truth for locked UI; events are hints

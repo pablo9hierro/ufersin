@@ -1,7 +1,7 @@
 /**
  * Stable WhatsApp gate helpers.
  *
- * Lock/unlock must only follow definitive Evolution states.
+ * Lock/unlock must only follow definitive WhatsApp states.
  * Transient readings (`connecting`, unknown, network errors) must NOT toggle the gate.
  */
 
@@ -10,7 +10,7 @@ export type WaVerdict = 'open' | 'closed' | 'pending'
 /** Consecutive identical definitive readings required before toggling (debounce). */
 export const WA_GATE_CONFIRM_STREAK = 2
 
-/** Poll while unlocked — slower than before to avoid fight with Evolution reconnect. */
+/** Poll while unlocked — slower than before to avoid fight with WhatsApp reconnect. */
 export const WA_GATE_POLL_MS = 12_000
 
 export function extractWaState(status: unknown): string {
@@ -20,7 +20,7 @@ export function extractWaState(status: unknown): string {
 }
 
 /**
- * Map Evolution (and our API) states to a gate verdict.
+ * Map WhatsApp (and our API) states to a gate verdict.
  * - open → connected
  * - close / closed / logout / refused / instance missing → disconnected
  * - connecting / qr / pairing / unknown → pending (ignore)

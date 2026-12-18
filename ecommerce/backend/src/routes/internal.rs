@@ -17,7 +17,7 @@ use crate::state::AppState;
 pub struct InternalAuth;
 
 impl InternalAuth {
-    fn check(headers: &HeaderMap, state: &AppState) -> Result<(), AppError> {
+    pub(crate) fn check(headers: &HeaderMap, state: &AppState) -> Result<(), AppError> {
         if state.internal_api_key.is_empty() {
             return Err(AppError::Internal("INTERNAL_API_KEY not configured on this backend".to_string()));
         }
@@ -178,7 +178,7 @@ pub struct TeardownWhatsappInput {
 }
 
 /// Rodoletas chama quando o lojista desmarca WhatsApp no Meu plano —
-/// derruba a sessão/instância Evolution da loja.
+/// derruba a sessão/instância WhatsApp da loja.
 pub async fn teardown_whatsapp(
     State(state): State<AppState>,
     headers: HeaderMap,

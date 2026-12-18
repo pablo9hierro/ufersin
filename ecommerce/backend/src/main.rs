@@ -8,6 +8,7 @@ mod fiscal;
 mod formulation;
 mod geocode;
 mod google_routes;
+mod integrations;
 mod mercadopago;
 mod mercadopago_link;
 mod models;
@@ -39,8 +40,7 @@ use tower_http::trace::TraceLayer;
 
 use state::AppState;
 
-/// Reads an env var and trims whitespace/newlines — Railway (and copy-paste
-/// in general) makes it easy to end up with a trailing "\n" on a pasted
+/// Reads an env var and trims whitespace/newlines — copy-paste makes it easy to end up with a trailing "\n" on a pasted
 /// secret, which silently breaks anything that puts the value in an HTTP
 /// header (reqwest fails with an opaque "builder error" and no indication
 /// it was a stray newline).
@@ -73,19 +73,6 @@ async fn main() -> anyhow::Result<()> {
         }
     };
 
-    // EVOLUTION_INSTANCE is no longer read here — which instance a request
-    // uses is per-tenant now (tenants.whatsapp_instance / "motoboy-<id>",
-    // see backend/src/tenant.rs), not a single global value. The server
-    // URL + management key stay global (one shared Evolution API
-    // deployment for every tenant's instances).
-    let evolution_api_url = env_trimmed("EVOLUTION_API_URL");
-    let evolution_api_key = env_trimmed("EVOLUTION_API_KEY");
-    if evolution_api_url.is_empty() || evolution_api_key.is_empty() {
-        tracing::warn!(
-            "EVOLUTION_API_URL/EVOLUTION_API_KEY not fully set — WhatsApp messages will only be logged, not sent"
-        );
-    }
-
     let google_routes_key = std::env::var("GOOGLE_ROUTES_API_KEY")
         .ok()
         .filter(|s| !s.trim().is_empty());
@@ -96,20 +83,11 @@ async fn main() -> anyhow::Result<()> {
         tracing::info!("GOOGLE_ROUTES_API_KEY set — using real Google Routes API");
     }
 
-    // STORE_PICKUP_ADDRESS is no longer read here either — it's per-tenant
-    // now (tenants.pickup_address). SEED_STORE_PICKUP_ADDRESS /
-    // SEED_EVOLUTION_INSTANCE (read directly in seed.rs) are their
-    // one-time-seed equivalents, used only the first time this database is
-    // populated.
-
-    // Registered as the Evolution API webhook target (see whatsapp::set_webhook)
-    // so incoming location messages reach /api/webhooks/evolution. Without it,
-    // instances still connect/send fine — only the "receive customer location"
-    // feature is disabled.
+    // URL pública desta API: webhooks de pagamento, etiquetas locais e MCP.
     let backend_public_url = env_trimmed("BACKEND_PUBLIC_URL");
     if backend_public_url.is_empty() {
         tracing::warn!(
-            "BACKEND_PUBLIC_URL not set — Evolution API webhooks won't be configured, so incoming WhatsApp location messages won't be captured"
+            "BACKEND_PUBLIC_URL not set — webhooks, etiquetas e MCP ficam sem URL pública"
         );
     }
 
@@ -220,7 +198,7 @@ async fn main() -> anyhow::Result<()> {
         tracing::error!("seed_demo_tenants falhou (seguindo sem dados de demo): {e:#}");
     }
 
-    // Sem timeout, uma chamada travada (Mercado Pago, Evolution API, Google
+    // Sem timeout, uma chamada travada (Mercado Pago, Meta, Google
     // Routes) prendia a requisição pra sempre — inclusive segurando uma
     // transação Postgres aberta o tempo todo nos handlers que chamam a MP
     // dentro de `tx` (create_card_link/create_card_payment). Client único
@@ -249,8 +227,6 @@ async fn main() -> anyhow::Result<()> {
         pool,
         jwt_secret: Arc::new(jwt_secret),
         http,
-        evolution_api_url: Arc::new(evolution_api_url),
-        evolution_api_key: Arc::new(evolution_api_key),
         google_routes_key: Arc::new(google_routes_key),
         backend_public_url: Arc::new(backend_public_url),
         frontend_public_url: Arc::new(frontend_public_url),
@@ -259,7 +235,6 @@ async fn main() -> anyhow::Result<()> {
         internal_api_key: Arc::new(internal_api_key),
         platform_internal_url: Arc::new(platform_internal_url),
         platform_internal_key: Arc::new(platform_internal_key),
-        whatsapp_connect_cache: Arc::new(tokio::sync::Mutex::new(std::collections::HashMap::new())),
         mercadopago_webhook_secret: Arc::new(mercadopago_webhook_secret),
         login_limiter: Arc::new(rate_limit::LoginAttemptLimiter::default()),
         jubilados_api_url: Arc::new(jubilados_api_url),
@@ -611,13 +586,13 @@ async fn main() -> anyhow::Result<()> {
         )
         .route("/api/pdv/employee-config", get(routes::employee_config::get_employee_config_pdv))
         // Cliente deslogado que esqueceu a senha — dispara o código de 3
-        // dígitos por WhatsApp (Evolution API só é alcançável daqui).
+        // dígitos por WhatsApp (WhatsApp só é alcançável daqui).
         .route(
             "/api/customer/request-password-reset",
             post(routes::public::request_customer_password_reset),
         )
         // Login único do cliente (nome+whatsapp+OTP) — mesmo motivo do
-        // reset acima, só o backend Rust alcança a Evolution API.
+        // reset acima, só o backend Rust alcança a WhatsApp.
         .route(
             "/api/customer/request-login-code",
             post(routes::public::request_customer_login_code),
@@ -1133,9 +1108,70 @@ async fn main() -> anyhow::Result<()> {
             "/api/motoboy/whatsapp/notify-en-route",
             post(routes::motoboy::notify_en_route),
         )
-        // Público de propósito: é a Evolution API chamando, não um usuário
-        // logado. Fica fora do CORS layer não importar (não é um browser).
-        .route("/api/webhooks/evolution", post(routes::webhooks::evolution_webhook))
+        // Webhooks públicos: cada um valida a assinatura do próprio provedor.
+        .route(
+            "/api/webhooks/whatsapp",
+            get(routes::webhooks::whatsapp_verify).post(routes::webhooks::whatsapp_webhook),
+        )
+        .route("/api/webhooks/99food", post(routes::integrations::food99_webhook))
+        .route("/api/webhooks/stripe", post(routes::integrations::stripe_webhook))
+        .route("/api/webhooks/pagseguro", post(routes::integrations::pagseguro_webhook))
+        // Integrações da loja
+        .route("/api/admin/integrations", get(routes::integrations::list))
+        .route("/api/admin/integrations/{code}", put(routes::integrations::update))
+        .route("/api/admin/integration-logs", get(routes::integrations::logs))
+        .route("/api/admin/whatsapp/messages", get(routes::integrations::whatsapp_messages))
+        .route("/api/admin/whatsapp/test", post(routes::integrations::whatsapp_test))
+        .route("/api/admin/99food/orders", get(routes::integrations::food99_orders))
+        .route("/api/admin/99food/simulate", post(routes::integrations::food99_simulate))
+        .route("/api/admin/99food/orders/{id}/{action}", post(routes::integrations::food99_action))
+        .route("/api/admin/orders/{id}/delivery/simulate-advance", post(routes::integrations::delivery_simulate_advance))
+        .route("/api/admin/shipping/quote", post(routes::integrations::shipping_quote))
+        .route(
+            "/api/admin/shipping/shipments",
+            get(routes::integrations::shipments).post(routes::integrations::create_shipment),
+        )
+        .route("/api/admin/shipping/shipments/{id}/{action}", post(routes::integrations::shipment_action))
+        .route("/api/public/shipments/{id}/label", get(routes::integrations::shipment_label))
+        .route("/api/public/catalog/{slug}/shipping-quote", post(routes::integrations::public_shipping_quote))
+        .route(
+            "/api/admin/payments",
+            get(routes::integrations::payment_list).post(routes::integrations::payment_create),
+        )
+        .route("/api/admin/payments/{id}/{action}", post(routes::integrations::payment_action))
+        // Estoque, CRM e impressão
+        .route("/api/admin/stock/report", get(routes::operations::stock_report))
+        .route("/api/admin/stock/movements", get(routes::operations::stock_movements))
+        .route("/api/admin/stock/adjust", post(routes::operations::stock_adjust))
+        .route("/api/admin/crm/insights", get(routes::operations::crm_insights))
+        .route("/api/admin/crm/consent", put(routes::operations::crm_consent))
+        .route(
+            "/api/admin/crm/campaigns",
+            get(routes::operations::campaigns).post(routes::operations::create_campaign),
+        )
+        .route(
+            "/api/admin/printers",
+            get(routes::operations::printers).post(routes::operations::create_printer),
+        )
+        .route("/api/admin/printers/{id}", axum::routing::delete(routes::operations::delete_printer))
+        .route("/api/admin/print", post(routes::operations::print))
+        .route("/api/admin/print/jobs", get(routes::operations::print_jobs))
+        // Cadastro inteligente
+        .route("/api/admin/imports/preview", post(routes::imports::preview))
+        .route("/api/admin/imports/commit", post(routes::imports::commit))
+        .route("/api/admin/imports", get(routes::imports::history))
+        .route("/api/admin/ai/product-suggestion", post(routes::imports::ai_product_suggestion))
+        // MCP
+        .route("/mcp", post(routes::mcp::endpoint))
+        .route("/api/admin/mcp/tokens", get(routes::mcp::list_tokens).post(routes::mcp::create_token))
+        .route("/api/admin/mcp/tokens/{id}", axum::routing::delete(routes::mcp::revoke_token))
+        .route("/api/admin/mcp/audit", get(routes::mcp::audit))
+        // Super Admin (via plataforma, chave interna)
+        .route("/internal/integrations", get(routes::internal_integrations::list))
+        .route("/internal/integrations-logs", get(routes::internal_integrations::logs))
+        .route("/internal/integrations/{code}", put(routes::internal_integrations::update))
+        .route("/internal/integrations/{code}/test", post(routes::internal_integrations::test))
+        .route("/internal/integrations/{code}/tenants/{tenant_id}", put(routes::internal_integrations::set_tenant))
         .route("/api/webhooks/mercadopago", post(routes::webhooks::mercadopago_webhook))
         .route("/api/webhooks/delivery/uber", post(routes::delivery_webhooks::uber_webhook))
         // Backend-a-backend só (plataforma Rodoletas -> este motor),
@@ -1237,8 +1273,7 @@ async fn main() -> anyhow::Result<()> {
         app.merge(SwaggerUi::new("/api/docs").url("/api/docs/openapi.json", openapi::build()))
     };
 
-    // Bind to 0.0.0.0 so this also works inside a container (Railway etc, which
-    // injects PORT); locally it's still reachable at http://localhost:<port>.
+    // Bind to 0.0.0.0 so this also works inside a container; locally it's still reachable at http://localhost:<port>.
     let port = std::env::var("PORT").unwrap_or_else(|_| "8080".to_string());
     let addr = format!("0.0.0.0:{port}");
     // Worker de disparo por atraso em agendamento (um tick por minuto,
@@ -1254,6 +1289,3 @@ async fn main() -> anyhow::Result<()> {
 
     Ok(())
 }
-// force-deploy 2026-08-01T17:21:26.3886384-03:00
-// force rebuild 1786268253
-// force rebuild 1787248127

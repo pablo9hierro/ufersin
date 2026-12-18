@@ -4,6 +4,9 @@ import { DecorElementTypeSchema, PageKeySchema } from './shared'
 export const ShippingSettingsSchema = z.object({
   price_per_km: z.number(),
   max_km: z.number().nullable(),
+  /** Só o painel recebe a posição da loja. */
+  store_lat: z.number().optional(),
+  store_lng: z.number().optional(),
 })
 export type ShippingSettings = z.infer<typeof ShippingSettingsSchema>
 
@@ -124,24 +127,17 @@ export const ShippingEstimateSchema = z.object({
 })
 export type ShippingEstimate = z.infer<typeof ShippingEstimateSchema>
 
-// Formato exato varia entre versões da Evolution API — os campos abaixo
-// cobrem as variações mais comuns; o componente que consome isso tenta
-// vários caminhos possíveis em vez de confiar em um só. .catchall(unknown)
-// deixa passar qualquer campo extra sem falhar a validação.
-export const EvolutionStatusSchema = z
+// Resposta do motor para o canal WhatsApp Business (Meta Cloud API).
+export const WhatsAppStatusSchema = z
   .object({
     instance: z.object({ instanceName: z.string().optional(), state: z.string().optional() }).optional(),
     state: z.string().optional(),
+    provider: z.string().optional(),
+    mode: z.string().nullable().optional(),
+    message: z.string().optional(),
   })
   .catchall(z.unknown())
-export type EvolutionStatus = z.infer<typeof EvolutionStatusSchema>
+export type WhatsAppStatus = z.infer<typeof WhatsAppStatusSchema>
 
-export const EvolutionConnectSchema = z
-  .object({
-    base64: z.string().optional(),
-    code: z.string().optional(),
-    pairingCode: z.string().optional(),
-    qrcode: z.object({ base64: z.string().optional(), code: z.string().optional(), pairingCode: z.string().optional() }).optional(),
-  })
-  .catchall(z.unknown())
-export type EvolutionConnect = z.infer<typeof EvolutionConnectSchema>
+export const WhatsAppConnectSchema = WhatsAppStatusSchema
+export type WhatsAppConnect = z.infer<typeof WhatsAppConnectSchema>

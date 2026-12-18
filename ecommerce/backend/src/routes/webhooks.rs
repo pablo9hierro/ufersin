@@ -13,71 +13,156 @@ use crate::state::AppState;
 use crate::tenant;
 use crate::whatsapp;
 
-/// Receives incoming-message events from every Evolution API instance
-/// (every tenant's store + every motoboy — whatsapp::set_webhook points
-/// them all here). Only cares about WhatsApp location shares: matches the
-/// sender's phone against an order that's waiting on a location and saves
-/// the coordinates.
-///
-/// Public on purpose (Evolution API calls this, not a logged-in browser) —
-/// always answers 200 so Evolution never retry-storms us over events we
-/// don't care about.
-pub async fn evolution_webhook(State(state): State<AppState>, Json(payload): Json<Value>) -> StatusCode {
-    if let Err(e) = handle(&state, &payload).await {
-        tracing::warn!("evolution webhook handling failed: {e:?}");
+// ---------------------------------------------------------------------
+// WhatsApp Business (Meta Cloud API) — mensagens recebidas e status.
+// ---------------------------------------------------------------------
+
+/// Verificação do webhook exigida pela Meta (`hub.challenge`).
+pub async fn whatsapp_verify(
+    State(state): State<AppState>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Result<String, StatusCode> {
+    let expected: Option<String> = sqlx::query_scalar(
+        "SELECT secrets->>'verify_token' FROM platform_integrations WHERE code = 'whatsapp'",
+    )
+    .fetch_optional(&state.pool)
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+    .flatten();
+    match (expected.filter(|t| !t.is_empty()), q.get("hub.verify_token")) {
+        (Some(t), Some(given)) if &t == given => Ok(q.get("hub.challenge").cloned().unwrap_or_default()),
+        _ => Err(StatusCode::FORBIDDEN),
+    }
+}
+
+fn meta_signature_ok(app_secret: &str, header: Option<&str>, body: &[u8]) -> bool {
+    let Some(sig) = header.and_then(|h| h.strip_prefix("sha256=")).and_then(|h| hex::decode(h).ok()) else {
+        return false;
+    };
+    let Ok(mut mac) = Hmac::<Sha256>::new_from_slice(app_secret.as_bytes()) else { return false };
+    mac.update(body);
+    mac.verify_slice(&sig).is_ok()
+}
+
+pub async fn whatsapp_webhook(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> StatusCode {
+    let global: Option<(String, Option<String>)> =
+        sqlx::query_as("SELECT mode, secrets->>'app_secret' FROM platform_integrations WHERE code = 'whatsapp' AND enabled")
+            .fetch_optional(&state.pool)
+            .await
+            .unwrap_or_default();
+    let Some((mode, app_secret)) = global else { return StatusCode::NOT_FOUND };
+    match app_secret.filter(|s| !s.is_empty()) {
+        Some(secret) => {
+            let header = headers.get("x-hub-signature-256").and_then(|v| v.to_str().ok());
+            if !meta_signature_ok(&secret, header, &body) {
+                return StatusCode::UNAUTHORIZED;
+            }
+        }
+        // Modo real nunca aceita evento sem assinatura verificável.
+        None if mode == "real" => return StatusCode::UNAUTHORIZED,
+        None => {}
+    }
+    let Ok(payload) = serde_json::from_slice::<Value>(&body) else { return StatusCode::BAD_REQUEST };
+    let mut changes: Vec<Value> = Vec::new();
+    if let Some(entries) = payload.get("entry").and_then(Value::as_array) {
+        for entry in entries {
+            if let Some(list) = entry.get("changes").and_then(Value::as_array) {
+                changes.extend(list.iter().map(|c| c.get("value").cloned().unwrap_or(Value::Null)));
+            }
+        }
+    }
+    for value in &changes {
+        if let Err(e) = handle_change(&state, value).await {
+            tracing::warn!("whatsapp webhook handling failed: {e:?}");
+        }
     }
     StatusCode::OK
 }
 
-/// Resolves which tenant the event's Evolution API instance belongs to.
-/// Store instances match `tenants.whatsapp_instance` directly; motoboy
-/// instances ("motoboy-<id>") belong to whichever tenant that motoboy is
-/// under. Every instance name is unique across the whole deployment (store
-/// instance names are unique per tenant row, motoboy ids are UUIDs), so
-/// there's no ambiguity even though one shared webhook URL serves everyone.
-async fn resolve_tenant_id(state: &AppState, instance: &str) -> anyhow::Result<Option<String>> {
-    if let Some(id) = instance.strip_prefix("motoboy-") {
-        let row: Option<(String,)> = sqlx::query_as("SELECT tenant_id FROM motoboys WHERE id = $1")
-            .bind(id)
-            .fetch_optional(&state.pool)
-            .await?;
-        return Ok(row.map(|(t,)| t));
-    }
-    let tenant = tenant::tenant_for_instance(&state.pool, instance)
-        .await
-        .map_err(|e| anyhow::anyhow!("{e:?}"))?;
-    Ok(tenant.map(|t| t.id))
+/// `phone_number_id` configurado na loja; no simulador aceita a própria instância.
+async fn resolve_store(state: &AppState, phone_number_id: &str) -> anyhow::Result<Option<(String, String)>> {
+    let row: Option<(String, String)> = sqlx::query_as(
+        "SELECT t.id, t.whatsapp_instance FROM tenants t \
+         LEFT JOIN tenant_integrations i ON i.tenant_id = t.id AND i.code = 'whatsapp' \
+         WHERE i.config->>'phone_number_id' = $1 OR t.whatsapp_instance = $1 \
+         ORDER BY (i.config->>'phone_number_id' = $1) DESC NULLS LAST LIMIT 1",
+    )
+    .bind(phone_number_id)
+    .fetch_optional(&state.pool)
+    .await?;
+    Ok(row)
 }
 
-async fn handle(state: &AppState, payload: &Value) -> anyhow::Result<()> {
-    // Evolution Go manda o nome/token da instância em `instanceToken` (o
-    // mesmo texto que escolhemos em whatsapp.rs::connect, `token == name`),
-    // NÃO em `instance` (esse campo nem existe mais) nem em `instanceId`
-    // (esse é o UUID gerado pelo servidor, sem relação com nossos ids).
-    let instance = payload.get("instanceToken").and_then(|v| v.as_str()).unwrap_or("?");
-    let event = payload.get("event").and_then(|v| v.as_str()).unwrap_or("?");
-    tracing::info!("evolution webhook: event={event} instance={instance}");
-    tracing::info!("evolution webhook payload: {payload}");
-
-    let Some(tenant_id) = resolve_tenant_id(state, instance).await? else {
-        tracing::warn!("evolution webhook: no tenant matches instance {instance}, ignoring");
+async fn handle_change(state: &AppState, value: &Value) -> anyhow::Result<()> {
+    let number = value.pointer("/metadata/phone_number_id").and_then(|v| v.as_str()).unwrap_or("");
+    let Some((tenant_id, instance)) = resolve_store(state, number).await? else {
+        tracing::warn!("whatsapp webhook: nenhuma loja para o número {number}");
         return Ok(());
     };
-
-    if event == "Presence" || event == "ChatPresence" {
-        forward_presence_to_assistant_ia(state, &tenant_id, payload.get("data").unwrap_or(&Value::Null));
-        return Ok(());
+    for status in value.get("statuses").and_then(|v| v.as_array()).into_iter().flatten() {
+        let (Some(id), Some(s)) = (status.get("id").and_then(|v| v.as_str()), status.get("status").and_then(|v| v.as_str())) else {
+            continue;
+        };
+        let local = match s {
+            "delivered" => "entregue",
+            "read" => "lida",
+            "failed" => "falhou",
+            _ => "enviada",
+        };
+        sqlx::query("UPDATE whatsapp_messages SET status = $1 WHERE tenant_id = $2 AND external_id = $3")
+            .bind(local)
+            .bind(&tenant_id)
+            .bind(id)
+            .execute(&state.pool)
+            .await?;
     }
-    if event != "Message" {
-        // Connected/QRCode/LoggedOut/Receipt/etc -- nada a processar aqui
-        // hoje (status de conexão é consultado sob demanda via
-        // whatsapp::connection_status, não reagimos a evento).
-        return Ok(());
+    let name = value.pointer("/contacts/0/profile/name").and_then(|v| v.as_str()).unwrap_or("");
+    for msg in value.get("messages").and_then(|v| v.as_array()).into_iter().flatten() {
+        let from = msg.get("from").and_then(|v| v.as_str()).unwrap_or("");
+        let text = msg.pointer("/text/body").and_then(|v| v.as_str());
+        let mut message = serde_json::json!({});
+        if let Some(t) = text {
+            message["conversation"] = Value::String(t.to_string());
+        }
+        if let Some(loc) = msg.get("location") {
+            message["locationMessage"] = serde_json::json!({
+                "degreesLatitude": loc.get("latitude"), "degreesLongitude": loc.get("longitude") });
+        }
+        if let Some(media_id) = msg.pointer("/audio/id").and_then(|v| v.as_str()) {
+            if let Ok(Some(i)) = crate::integrations::load(&state.pool, Some(&tenant_id), "whatsapp").await {
+                match whatsapp::download_media(state, &i, media_id).await {
+                    Ok((b64, mime)) => {
+                        message["audioMessage"] = serde_json::json!({ "mimetype": mime });
+                        message["base64"] = Value::String(b64);
+                    }
+                    Err(e) => tracing::warn!("whatsapp: áudio não baixado: {}", e.message()),
+                }
+            }
+        }
+        sqlx::query(
+            "INSERT INTO whatsapp_messages (tenant_id, instance, direction, phone, body, status, mode, external_id) \
+             VALUES ($1, $2, 'in', $3, $4, 'recebida', \
+                     COALESCE((SELECT mode FROM platform_integrations WHERE code = 'whatsapp'), 'simulado'), $5)",
+        )
+        .bind(&tenant_id)
+        .bind(&instance)
+        .bind(from)
+        .bind(text.map(str::to_string).unwrap_or_else(|| format!("[{}]", msg.get("type").and_then(|v| v.as_str()).unwrap_or("mídia"))))
+        .bind(msg.get("id").and_then(|v| v.as_str()))
+        .execute(&state.pool)
+        .await?;
+        let info = serde_json::json!({ "Chat": format!("{from}@s.whatsapp.net"), "PushName": name, "IsFromMe": false, "IsGroup": false });
+        handle(state, &tenant_id, &instance, &info, &message).await?;
     }
+    Ok(())
+}
 
-    let data = payload.get("data").unwrap_or(&Value::Null);
-    let info = data.get("Info").unwrap_or(&Value::Null);
-    let message = data.get("Message").unwrap_or(&Value::Null);
+async fn handle(state: &AppState, tenant_id: &str, instance: &str, info: &Value, message: &Value) -> anyhow::Result<()> {
+    let tenant_id = tenant_id.to_string();
 
     // O modulo assistant-ia identifica lojas pelo slug (o mesmo usado nas
     // URLs do painel/vitrine), nao pelo id interno (UUID) — busca aqui em
@@ -94,7 +179,7 @@ async fn handle(state: &AppState, payload: &Value) -> anyhow::Result<()> {
     // WhatsApp has two distinct share types: a fixed pin ("locationMessage")
     // and a live/moving share ("liveLocationMessage") — both carry the same
     // lat/lng field names (mesmo formato de protocolo do WhatsApp, não muda
-    // entre Baileys/whatsmeow — confirmado na doc oficial do Evolution Go).
+    // entre Baileys/whatsmeow — confirmado na doc oficial do WhatsApp).
     let location = message
         .get("locationMessage")
         .or_else(|| message.get("liveLocationMessage"));
@@ -434,7 +519,7 @@ pub async fn send_to_assistant_ia(
     };
     let resp = state
         .http
-        .post(format!("{}/webhook/evolution", assistant_ia_url.trim_end_matches('/')))
+        .post(format!("{}/webhook/whatsapp", assistant_ia_url.trim_end_matches('/')))
         .timeout(std::time::Duration::from_secs(20))
         .json(&serde_json::json!({
             "tenant_slug": tenant_slug,
@@ -456,85 +541,13 @@ pub async fn send_to_assistant_ia(
     Ok(())
 }
 
-/// Encaminha mensagens de texto (ou áudio) recebidas pra o módulo isolado
-/// de Assistente IA (repositório separado `a-vrtek-gente`), quando
-/// `ASSISTANT_IA_URL` estiver configurada — sem alterar em nada o
-/// processamento normal do webhook da Evolution acima. Fire-and-forget:
-/// nunca bloqueia nem falha esse handler, só loga+ignora qualquer erro.
-/// Mensagem enviada pela PRÓPRIA loja (fromMe) também é encaminhada, com
-/// `from_lojista: true` — o assistant-ia grava no histórico como
-/// `sender_type=humano` SEM acionar a IA. Isso mantém o contexto da
-/// conversa completo mesmo quando o lojista assume o atendimento na mão
-/// (checkbox "interromper IA" em /admin/chat, ou simplesmente respondendo
-/// pelo WhatsApp dele): se a IA for reativada depois, ela enxerga tudo que
-/// foi combinado nesse meio-tempo. Mensagens sem texto/áudio (imagem,
-/// sticker, documento) continuam ignoradas.
-/// Cliente digitando/gravando áudio no WhatsApp -- repassa pro assistant-ia
-/// pra ele segurar a resposta da IA até a folga de tolerância acabar (ver
-/// `message_batch_window_seconds`), mesma ideia de `forward_to_assistant_ia`
-/// mas sem nada de mensagem/texto envolvido. Fire-and-forget, mesmo padrão.
-fn forward_presence_to_assistant_ia(state: &AppState, tenant_id: &str, data: &Value) {
-    if std::env::var("ASSISTANT_IA_URL").is_err() {
-        return;
-    }
-    // Shape exato do evento "Presence" do Evolution Go não está documentado
-    // publicamente (confirmado na doc oficial) -- tenta os nomes de campo
-    // mais prováveis dado o padrão PascalCase do resto da API (Chat/From) e
-    // cai fora silenciosamente se nenhum bater, em vez de chutar errado.
-    let remote_jid = data
-        .get("Chat")
-        .or_else(|| data.get("From"))
-        .or_else(|| data.get("id"))
-        .and_then(|v| v.as_str())
-        .unwrap_or("");
-    let phone: String = remote_jid.chars().take_while(char::is_ascii_digit).collect();
-    if phone.is_empty() {
-        return;
-    }
-    let presence = data
-        .get("Presence")
-        .or_else(|| data.get("presence"))
-        .and_then(|v| v.as_str())
-        .unwrap_or("")
-        .to_lowercase();
-    if presence != "composing" && presence != "recording" {
-        return;
-    }
-
-    let state = state.clone();
-    let tenant_id = tenant_id.to_string();
-    tokio::spawn(async move {
-        let Ok(assistant_ia_url) = std::env::var("ASSISTANT_IA_URL") else { return };
-        if !crate::features::has_feature(&state.pool, &tenant_id, crate::features::Feature::AssistenteIa)
-            .await
-            .unwrap_or(false)
-        {
-            return;
-        }
-        let Ok(Some((slug,))) = sqlx::query_as::<_, (String,)>("SELECT slug FROM tenants WHERE id = $1")
-            .bind(&tenant_id)
-            .fetch_optional(&state.pool)
-            .await
-        else {
-            return;
-        };
-        let _ = state
-            .http
-            .post(format!("{}/webhook/presence", assistant_ia_url.trim_end_matches('/')))
-            .timeout(std::time::Duration::from_secs(10))
-            .json(&serde_json::json!({ "tenant_slug": slug, "phone": phone, "presence": presence }))
-            .send()
-            .await;
-    });
-}
-
 fn forward_to_assistant_ia(state: &AppState, tenant_id: &str, instance: &str, info: &Value, message: &Value) {
     if std::env::var("ASSISTANT_IA_URL").is_err() {
         tracing::info!("assistant-ia forward: ASSISTANT_IA_URL not set, skipping");
         return;
     }
     let from_lojista = info.get("IsFromMe").and_then(|v| v.as_bool()).unwrap_or(false);
-    // Evolution Go já manda um booleano pronto (Info.IsGroup) -- não precisa
+    // WhatsApp já manda um booleano pronto (Info.IsGroup) -- não precisa
     // mais inferir pelo sufixo do JID como no Node.
     let is_group = info.get("IsGroup").and_then(|v| v.as_bool()).unwrap_or(false);
     if is_group {
@@ -559,7 +572,7 @@ fn forward_to_assistant_ia(state: &AppState, tenant_id: &str, instance: &str, in
         .or_else(|| message.get("conversation").and_then(|v| v.as_str()))
         .or_else(|| message.get("extendedTextMessage").and_then(|m| m.get("text")).and_then(|v| v.as_str()));
 
-    // Mensagem de voz ("ptt") ou áudio comum — Evolution Go já manda o
+    // Mensagem de voz ("ptt") ou áudio comum — WhatsApp já manda o
     // conteúdo em base64 DIRETO no payload (`Message.base64`,
     // WEBHOOK_FILES=true por padrão), diferente do Node que exigia uma
     // chamada extra pra baixar. Áudio do PRÓPRIO lojista não é transcrito:

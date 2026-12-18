@@ -75,7 +75,7 @@ export function requireLiveEnv() {
     password,
     tenant,
     // Only ADMIN_TEST_DATABASE_URL — never inherit backend DATABASE_URL
-    // (often a private Railway host unreachable from this machine).
+    // (often a private servidor host unreachable from this machine).
     databaseUrl: (process.env.ADMIN_TEST_DATABASE_URL || '').trim() || null,
     uiUrl: (process.env.ADMIN_TEST_UI_URL || '').trim().replace(/\/$/, '') || null,
     allowPdvSale: process.env.ADMIN_TEST_ALLOW_PDV_SALE === '1',

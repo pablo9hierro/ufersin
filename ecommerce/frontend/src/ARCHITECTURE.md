@@ -10,7 +10,7 @@ futuro vendido a um tenant) sem tocar em nenhuma regra de negócio.
 ```
 Página/Componente → hooks/useX() ou services/xService → api/endpoints/x.ts
   (valida a resposta com Zod) → lib/api.ts (ApiClient existente,
-  Proxy demo/produção) → Backend (Supabase RPC / Rust-Railway / Vercel Edge)
+  Proxy demo/produção) → Backend (Supabase RPC / Rust / Vercel Edge)
 ```
 
 - **`api/endpoints/*`** — único lugar autorizado a importar `lib/api`. Um
@@ -27,7 +27,7 @@ Página/Componente → hooks/useX() ou services/xService → api/endpoints/x.ts
   `hooks/useAsync.ts`, o primitivo genérico que substituiu o bloco
   `useState+useEffect+.then+.finally` repetido em quase toda tela.
 - **`lib/api.ts`** — o ApiClient em si (mantido onde estava): já resolvia
-  sozinho entre Supabase direto, backend Rust/Railway e o modo demo
+  sozinho entre Supabase direto, backend Rust e o modo demo
   (`localApi.ts`, via Proxy) — esse mecanismo não mudou, só passou a ser
   chamado só por `api/endpoints/*`, nunca mais por uma página.
 - **`store/*`** (Zustand) — é a camada de `providers/` desta stack: estado

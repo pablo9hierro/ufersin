@@ -27,7 +27,7 @@ const payerEmail = (process.env.MP_TEST_EMAIL || 'test_user_mp@testuser.com').tr
 const skipPreapproval = process.env.MP_SKIP_PREAPPROVAL === '1'
 
 if (!token) {
-  console.error('Missing MP_ACCESS_TOKEN. Set it in the env (Railway / local .env), then re-run.')
+  console.error('Missing MP_ACCESS_TOKEN. Set it in the env (servidor / local .env), then re-run.')
   console.error('Example: MP_ACCESS_TOKEN=TEST-... node scripts/test-mp-subscription.mjs')
   process.exit(1)
 }

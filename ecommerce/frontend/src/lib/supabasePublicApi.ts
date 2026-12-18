@@ -10,7 +10,7 @@ function unwrap<T>(result: { data: T | null; error: { message: string } | null }
 
 // Fluxo público (catálogo, checkout, consulta de pedido) falando direto com
 // o Supabase via RLS + RPCs (ver supabase/sunset_public_rls_and_rpc.sql),
-// sem passar pelo backend Rust no Railway.
+// sem passar pelo backend Rust no motor.
 export const supabasePublicApi = {
   categories: {
     list: async () =>
@@ -245,7 +245,7 @@ export const supabasePublicApi = {
   },
   // Login de cliente (whatsapp + senha de 4 dígitos) — tudo RPC direto no
   // Supabase, menos o envio do código de recuperação por WhatsApp (esse
-  // precisa da Evolution API, só alcançável pelo backend Rust — ver
+  // precisa da WhatsApp, só alcançável pelo backend Rust — ver
   // api.ts's customerAuth.requestPasswordReset).
   customerAuth: {
     // resolutoo.customers tem tenant_id (loja dona da conta) -- sem isso,

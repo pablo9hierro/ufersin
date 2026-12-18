@@ -102,8 +102,8 @@ async function main() {
     assert(Array.isArray(res.data), 'esperava array de conversas')
   })
 
-  // ---- BUG-001: whatsapp connect/logout nunca devolvem erro cru do Evolution API ----
-  await run('BUG-001: whatsapp status não quebra com erro cru do Evolution API', async () => {
+  // ---- BUG-001: whatsapp connect/logout nunca devolvem erro cru do WhatsApp ----
+  await run('BUG-001: whatsapp status não quebra com erro cru do WhatsApp', async () => {
     let res
     try {
       res = await api.get('/api/admin/whatsapp/status')
@@ -111,7 +111,7 @@ async function main() {
       if (err instanceof HttpError) {
         assert(
           !/evolution api returned 500/i.test(JSON.stringify(err.body)),
-          `status vazou erro cru do Evolution API: ${err.message}`,
+          `status vazou erro cru do WhatsApp: ${err.message}`,
         )
         return // outro tipo de erro (ex: feature desabilitada) não é o que este teste guarda
       }

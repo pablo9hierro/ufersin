@@ -17,7 +17,7 @@
  */
 
 const FRONTEND_URL = (process.env.FRONTEND_URL || 'https://resolutoo.com').replace(/\/$/, '')
-const API_URL = (process.env.API_URL || 'https://ufersin-api-production.up.railway.app').replace(/\/$/, '')
+const API_URL = (process.env.API_URL || 'http://localhost:4001').replace(/\/$/, '')
 const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://migkkrwzykpztrakbfij.supabase.co').replace(/\/$/, '')
 const SUPABASE_ANON_KEY =
   process.env.SUPABASE_ANON_KEY ||

@@ -2339,7 +2339,7 @@ async function pdvCreateSale(payload: {
   discount_value?: number
 }): Promise<Order> {
   if (!payload.items.length) throw new ApiError(400, 'sale must have at least one item')
-  // Serviços não existem no modo demonstração (banco local) — só na loja real via Railway.
+  // Serviços não existem no modo demonstração (banco local) — só na loja real via motor.
   if (payload.items.some((i) => i.service_id)) {
     throw new ApiError(400, 'Venda de serviços não está disponível no modo demonstração.')
   }
@@ -3381,7 +3381,7 @@ export const localApi = {
       pay: payMotoboy,
       workDays: async () => [],
     },
-    // Parte 1 -- feature nova, Railway-only, sem simulação no modo demo.
+    // Parte 1 -- feature nova, só no motor, sem simulação no modo demo.
     motoboyPayrollConfig: {
       get: async () => ({
         payment_model: 'comissao' as const,
@@ -3420,7 +3420,7 @@ export const localApi = {
       }),
       update: async () => { throw new ApiError(400, 'Preferências de funcionário não estão disponíveis no modo demo.') },
     },
-    // Mesas (Parte 3) -- feature Railway-only, sem simulação no modo demo.
+    // Mesas (Parte 3) -- feature só no motor, sem simulação no modo demo.
     restaurantTables: {
       list: async () => [],
       create: async () => { throw new ApiError(400, 'Mesas não estão disponíveis no modo demo.') },

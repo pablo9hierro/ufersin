@@ -3,7 +3,7 @@
 // de bater direto no OSRM ou na Google — o Worker decide qual das duas usar
 // (Google Routes quando GOOGLE_ROUTES_API_KEY estiver configurada, OSRM
 // como fallback gratuito enquanto isso não acontece) sem expor nenhuma
-// chave no navegador. Primeira rota migrada do backend Rust (Railway) pra
+// chave no navegador. Primeira rota migrada do backend Rust (motor) pra
 // serverless — ver worker/src/index.ts.
 import type { Ponto, Rota } from './tipos'
 

@@ -2,6 +2,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   Ban,
+  Bot,
   Boxes,
   Calendar,
   ChefHat,
@@ -10,6 +11,7 @@ import {
   Cloud,
   FileEdit,
   FileText,
+  History,
   Loader2,
   LogOut,
   MailCheck,
@@ -18,11 +20,14 @@ import {
   MessageSquareText,
   MessageCircle,
   Package,
+  Plug,
+  Printer,
   Send,
   Settings,
   ShoppingCart,
   Store,
   Truck,
+  Upload,
   Users,
   Wallet,
   Wrench,
@@ -102,6 +107,12 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/admin/crm', label: 'CRM', icon: Users, requiredPlan: 'premium' },
   { href: '/admin/promocoes', label: 'Promoções', icon: Megaphone, requiredPlan: 'management' },
   { href: '/admin/relatorios', label: 'Relatórios', icon: Wallet, requiredPlan: 'starter' },
+  { href: '/admin/integracoes', label: 'Integrações', icon: Plug, requiredPlan: 'essential' },
+  { href: '/admin/importar', label: 'Cadastro inteligente', icon: Upload, requiredPlan: 'starter' },
+  { href: '/admin/estoque-movimentos', label: 'Movimentos de estoque', icon: History, requiredPlan: 'starter' },
+  { href: '/admin/impressao', label: 'Impressão', icon: Printer, requiredPlan: 'starter' },
+  { href: '/admin/campanhas', label: 'Campanhas', icon: Send, requiredPlan: 'premium' },
+  { href: '/admin/assistente-mcp', label: 'Assistente (MCP)', icon: Bot, requiredPlan: 'essential' },
   { href: '/admin/conta', label: 'Configurações', icon: Settings, requiredPlan: 'starter' },
 ]
 
@@ -109,6 +120,12 @@ const NAV_ITEMS: NavItem[] = [
  * a sidebar — os demais itens ficam soltos no menu normal. */
 const NAV_GROUPS: Record<string, { id: string; label: string }> = {
   '/admin/pedidos': { id: 'solicitacoes', label: 'Solicitações' },
+  '/admin/integracoes': { id: 'ferramentas', label: 'Ferramentas' },
+  '/admin/importar': { id: 'ferramentas', label: 'Ferramentas' },
+  '/admin/estoque-movimentos': { id: 'ferramentas', label: 'Ferramentas' },
+  '/admin/impressao': { id: 'ferramentas', label: 'Ferramentas' },
+  '/admin/campanhas': { id: 'ferramentas', label: 'Ferramentas' },
+  '/admin/assistente-mcp': { id: 'ferramentas', label: 'Ferramentas' },
   '/admin/cozinha': { id: 'solicitacoes', label: 'Solicitações' },
   '/admin/agendamentos': { id: 'solicitacoes', label: 'Solicitações' },
   '/admin/produtos': { id: 'cadastros', label: 'Cadastros' },
@@ -303,7 +320,7 @@ export default function AdminLayout() {
         Date.now() - gateSession.at < GATE_SESSION_TTL_MS &&
         gateLockedRef.current !== null
       ) {
-        // Fresh session cache — skip Railway round-trip on StrictMode remount / soft refresh.
+        // Fresh session cache — skip motor round-trip on StrictMode remount / soft refresh.
         return
       }
 

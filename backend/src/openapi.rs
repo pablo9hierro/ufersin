@@ -186,8 +186,8 @@ pub fn build() -> OpenApi {
         ("/loja/eletronica-loja/api/consultar", Get, "[Eletrônicos] Consultar status de solicitações por telefone (link público)", "Eletrônicos — Solicitações", false, false),
         ("/loja/eletronica-admin/api/whatsapp/notify", Post, "[Eletrônicos] Disparar notificação de mudança de status ao cliente (fila Redis, prioridade alta em pagamento/conclusão)", "Eletrônicos — WhatsApp", true, true),
         ("/loja/eletronica-loja/api/whatsapp/notify-store-order", Post, "[Eletrônicos] Notificar novo pedido da vitrine (dono + cliente, fila Redis)", "Eletrônicos — WhatsApp", false, true),
-        ("/loja/eletronica-admin/api/whatsapp/connect", Post, "[Eletrônicos] Gerar QR code de conexão da instância Evolution API", "Eletrônicos — WhatsApp", true, false),
-        ("/loja/eletronica-loja/api/whatsapp/webhook", Post, "[Eletrônicos] Webhook de eventos da Evolution API (mensagens, status de conexão)", "Eletrônicos — WhatsApp", false, true),
+        ("/loja/eletronica-admin/api/whatsapp/connect", Post, "[Eletrônicos] Gerar QR code de conexão (serviço externo de assistência)", "Eletrônicos — WhatsApp", true, false),
+        ("/loja/eletronica-loja/api/whatsapp/webhook", Post, "[Eletrônicos] Webhook de eventos do WhatsApp (serviço externo de assistência)", "Eletrônicos — WhatsApp", false, true),
     ];
 
     for (path, method, summary, tag, auth, body) in routes {
@@ -227,7 +227,7 @@ pub fn build() -> OpenApi {
                 .build(),
         )
         .servers(Some(vec![
-            Server::new("https://ufersin-api-production.up.railway.app"),
+            Server::new("http://localhost:4001"),
             Server::new("http://localhost:8081"),
             // Único server que serve as rotas "Eletrônicos — *" abaixo — são
             // proxiadas (Vercel rewrite) por trás do domínio da plataforma,

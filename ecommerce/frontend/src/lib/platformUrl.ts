@@ -16,8 +16,7 @@ export function platformOrigin(): string {
 export function platformApiUrl(): string {
   const fromEnv = (import.meta.env.VITE_RODOLETAS_API_URL as string | undefined)?.trim()
   if (fromEnv) return fromEnv.replace(/\/$/, '')
-  if (import.meta.env.PROD) return 'https://ufersin-api-production.up.railway.app'
-  return 'http://localhost:8081'
+  return 'http://localhost:4001'
 }
 
 export type PlatformPoliticaSlug =

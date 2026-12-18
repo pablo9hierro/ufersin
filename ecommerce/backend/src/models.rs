@@ -928,7 +928,7 @@ pub struct FinanceiroSummary {
     pub pdv_total_sales: f64,
     pub pdv_total_count: i64,
     /// Campos extras que o frontend espera (RPC Supabase); no caminho
-    /// Railway devolvemos zero/lista vazia pra não crashar a UI.
+    /// motor devolvemos zero/lista vazia pra não crashar a UI.
     #[serde(default)]
     pub total_discount_given: f64,
     #[serde(default)]

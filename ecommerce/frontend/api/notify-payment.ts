@@ -1,8 +1,8 @@
 // Vercel Edge Function — chamada pelo trigger sunset_pix_paid_notify
 // (pg_net) NA HORA que um pedido Pix vira 'pago', ou pela própria
 // pix-check.ts como reforço. Só aciona o WhatsApp — que continua no
-// Rust/Railway via Evolution API, de propósito (só isso fica lá).
-// Best-effort: se o Railway estiver fora do ar, não derruba a confirmação
+// Rust/Railway via WhatsApp, de propósito (só isso fica lá).
+// Best-effort: se o motor estiver fora do ar, não derruba a confirmação
 // de pagamento em si (que já aconteceu no Supabase antes disso ser chamado).
 export const config = { runtime: 'edge' }
 
@@ -28,8 +28,8 @@ export default async function handler(req: Request): Promise<Response> {
     await fetch(`${apiBase}/api/orders/${orderId}/notify-payment-received`, { method: 'POST' })
   } catch (err) {
     // best-effort: pagamento já está confirmado no Supabase de qualquer
-    // forma, só o aviso de WhatsApp que pode ter falhado (ex: Railway fora do ar).
-    return json({ ok: false, warning: `Railway indisponível: ${String(err)}` }, 200)
+    // forma, só o aviso de WhatsApp que pode ter falhado (ex: motor fora do ar).
+    return json({ ok: false, warning: `motor indisponível: ${String(err)}` }, 200)
   }
 
   return json({ ok: true }, 200)

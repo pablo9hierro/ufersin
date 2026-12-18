@@ -8,3 +8,4 @@ pub mod onboarding;
 pub mod plans;
 pub mod superadmin;
 pub mod webhooks;
+pub mod superadmin_integrations;

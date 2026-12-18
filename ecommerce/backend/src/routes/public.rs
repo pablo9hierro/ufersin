@@ -120,7 +120,7 @@ pub struct PublicOrderStatusDto {
 /// módulo Assistente IA pra responder "cadê meu pedido" sem inventar. Sem
 /// login (mesmo modelo de autorização das outras rotas públicas deste
 /// arquivo: conhecer o telefone já é o limite razoável aqui, e é o mesmo
-/// telefone que a Evolution API confirma dono da conversa do WhatsApp).
+/// telefone que a WhatsApp confirma dono da conversa do WhatsApp).
 pub async fn list_public_orders_by_phone(
     State(state): State<AppState>,
     Path((slug, phone)): Path<(String, String)>,
@@ -901,7 +901,7 @@ pub async fn create_pix_payment(
                 &order.id,
             )
             .await?;
-            (pix, "mercado_pago")
+            (pix, if mercadopago::is_simulated_token(token) { "mock" } else { "mercado_pago" })
         }
         _ => {
             return Err(AppError::BadRequest(
@@ -1176,7 +1176,7 @@ pub async fn estimate_delivery(
 //
 // Sem login, mesmo modelo de autorização de list_public_orders_by_phone
 // acima (conhecer o telefone já é o limite razoável — é o mesmo telefone
-// que a Evolution API confirma dono da conversa). Usado pelas tools
+// que a WhatsApp confirma dono da conversa). Usado pelas tools
 // agendar_horario/desmarcar_horario/editar_horario/consultar_agendamentos
 // do Assistente IA (a-vrtek-gente).
 
@@ -1505,7 +1505,7 @@ pub struct NotifyPdvCardChargeInput {
 
 /// PDV — "Enviar link de cobrança" / "Enviar checkout": manda o link de
 /// pagamento com cartão pro WhatsApp do CLIENTE através da instância
-/// Evolution API já conectada da própria loja (mesmo mecanismo que já
+/// WhatsApp já conectada da própria loja (mesmo mecanismo que já
 /// manda confirmação de venda/Pix), nunca abrindo o WhatsApp no aparelho
 /// do lojista.
 pub async fn notify_pdv_card_charge(
@@ -1559,8 +1559,8 @@ pub async fn notify_pdv_card_charge(
 
 /// Só manda o WhatsApp de "pagamento confirmado" pra esse pedido — chamada
 /// pela Vercel Edge Function depois que ELA já confirmou o pagamento no
-/// Supabase (o Pix em si saiu do Rust/Railway, mas o envio de WhatsApp via
-/// Evolution API continua aqui, de propósito).
+/// Supabase (o Pix em si saiu do Rust, mas o envio de WhatsApp via
+/// WhatsApp continua aqui, de propósito).
 pub async fn notify_payment_received(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -1726,7 +1726,8 @@ pub async fn simulate_pix_paid(
     // gateway online real conectado (senão daria pra marcar qualquer pedido
     // pendente como pago sem pagar nada).
     let payment = tenant::load_tenant_payment(&state.pool, &store.id).await?;
-    if payment.online_provider().is_some() {
+    let simulated = payment.mp_access_token().map(mercadopago::is_simulated_token).unwrap_or(false);
+    if payment.online_provider().is_some() && !simulated {
         return Err(AppError::Forbidden(
             "esta loja tem um gateway de pagamento real conectado; simular pagamento está desabilitado".to_string(),
         ));
@@ -1773,14 +1774,14 @@ pub struct RequestPasswordResetInput {
 /// `resolutoo` — mesma base de `customer_register`/`customer_login`/
 /// `customer_verify_reset_code`/`customer_reset_password`, ver
 /// ecommerce/frontend/src/lib/supabasePublicApi.ts) e manda por WhatsApp
-/// (só o backend Rust alcança a Evolution API, por isso esse passo não é
+/// (só o backend Rust alcança a WhatsApp, por isso esse passo não é
 /// uma RPC pura chamada direto do navegador como as outras). Sempre
 /// responde 204, mesmo se o whatsapp não tiver cadastro (a função RAISE
 /// EXCEPTION nesse caso — tratado como silêncio de propósito) — não revela
 /// quais números têm conta.
 ///
 /// Bug corrigido: essa rota chamava `sunset._create_customer_reset_code`
-/// via `state.pool` (o Postgres do Railway) — mas essa função nunca
+/// via `state.pool` (o Postgres do motor) — mas essa função nunca
 /// existiu ali, só no Supabase (schema `resolutoo`, renomeado a partir do
 /// antigo `sunset`/`ufersin`), então TODO pedido de recuperação falhava
 /// silenciosamente (erro engolido por padrão, pra não revelar contas) e
@@ -1885,7 +1886,7 @@ pub struct RequestLoginCodeInput {
 /// whatsapp + código OTP mandado pelo WhatsApp da loja. Espelha
 /// `request_customer_password_reset` — RPC `resolutoo._create_customer_login_code`
 /// (SECURITY DEFINER, só service_role) cria o cliente se não existir e gera
-/// o código de 6 dígitos; aqui é o único lugar que alcança a Evolution API
+/// o código de 6 dígitos; aqui é o único lugar que alcança a WhatsApp
 /// pra mandar de verdade. Sempre 204 (mesmo se a loja não tiver WhatsApp
 /// configurado) -- nunca revela detalhe de erro pro cliente.
 pub async fn request_customer_login_code(
