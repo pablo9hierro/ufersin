@@ -2,7 +2,7 @@
 -- pro Jubilados (empresa) e pro ecommerce-api (tenant_fiscal_settings) via
 -- sync_fiscal_config. jubilados_empresa_id fica salvo aqui pra saber, numa
 -- próxima edição, se é POST (criar) ou PUT (atualizar) no Jubilados.
-ALTER TABLE IF EXISTS resolutoo.subscribers
+ALTER TABLE IF EXISTS servitrine.subscribers
   ADD COLUMN IF NOT EXISTS jubilados_empresa_id UUID,
   ADD COLUMN IF NOT EXISTS fiscal_cnpj TEXT,
   ADD COLUMN IF NOT EXISTS fiscal_razao_social TEXT,

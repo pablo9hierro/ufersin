@@ -1,12 +1,12 @@
 -- =====================================================================
 -- Rodoletas (plataforma SaaS) — tabelas de assinantes, no MESMO schema
--- `resolutoo` do motor, mas com prefixo claro pra não colidir com
+-- `servitrine` do motor, mas com prefixo claro pra não colidir com
 -- products/orders/admins do e-commerce.
 -- Espelho das migrations backend/migrations/0001..0005.
--- Rode DEPOIS de 0001_bootstrap_resolutoo_schema.sql.
+-- Rode DEPOIS de 0001_bootstrap_servitrine_schema.sql.
 -- =====================================================================
 
-SET search_path TO resolutoo, public, extensions;
+SET search_path TO servitrine, public, extensions;
 
 CREATE TABLE IF NOT EXISTS rodoletas_subscribers (
   id text PRIMARY KEY,

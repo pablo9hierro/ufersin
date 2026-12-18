@@ -3,7 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 
 // Sessão da cozinha 100% separada da sessão admin (useAdminAuth) — chave
 // própria no localStorage, mesmo padrão já usado pro vendedor/motoboy.
-export const LOJA_COZINHA_AUTH_KEY = 'resolutoo_loja_cozinha_auth'
+export const LOJA_COZINHA_AUTH_KEY = 'servitrine_loja_cozinha_auth'
 
 interface CozinhaAuthState {
   token: string | null

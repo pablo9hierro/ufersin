@@ -265,7 +265,7 @@ export default function MeuPlano() {
         // ainda não expõe flags novas no /api/me.
         if (m.slug) {
           try {
-            const { data: pub } = await supabase.schema('resolutoo').rpc('get_public_tenant_config', {
+            const { data: pub } = await supabase.schema('servitrine').rpc('get_public_tenant_config', {
               p_slug: m.slug,
             })
             if (pub && typeof pub === 'object') {
@@ -386,7 +386,7 @@ export default function MeuPlano() {
     } finally {
       // Sinaliza pra Landing não jogar de volta pro painel mesmo se uma
       // sessão "ressuscitada" aparecer no primeiro instante após o reload.
-      sessionStorage.setItem('resolutoo_just_logged_out', '1')
+      sessionStorage.setItem('servitrine_just_logged_out', '1')
       // Reload completo (não navigate client-side) — no navegador mobile,
       // a troca de rota "por dentro" podia deixar a página anterior
       // renderizada por trás do cache de navegação, dando a impressão de
@@ -561,7 +561,7 @@ export default function MeuPlano() {
       // pública nunca refletindo a mudança, sem aviso nenhum na tela.
       let syncWarning: string | null = null
       if (fields.layout_style) {
-        const { error: layoutErr } = await supabase.schema('resolutoo').rpc('set_my_layout_style', {
+        const { error: layoutErr } = await supabase.schema('servitrine').rpc('set_my_layout_style', {
           p_style: fields.layout_style,
         })
         if (layoutErr) syncWarning = `Não foi possível sincronizar o layout com a vitrine: ${layoutErr.message}`
@@ -577,7 +577,7 @@ export default function MeuPlano() {
         fields.entrega_reparado_gratis != null ||
         fields.atende_domicilio != null
       ) {
-        const { error: prefsErr } = await supabase.schema('resolutoo').rpc('set_my_sale_prefs', {
+        const { error: prefsErr } = await supabase.schema('servitrine').rpc('set_my_sale_prefs', {
           p_apenas_retirada: fields.apenas_retirada ?? null,
           p_vende_mais_18: fields.vende_mais_18 ?? null,
           p_vender_externamente: fields.vender_externamente ?? null,
@@ -821,7 +821,7 @@ export default function MeuPlano() {
       <header className="border-b border-white/5 px-5 py-4 relative z-10">
         <div className="uf-container flex items-center justify-between">
           <Link to="/" className="text-lg font-black uf-text">
-            Resolutoo
+            Servitrine
           </Link>
           <div className="flex items-center gap-3">
             <Link to="/trocar-senha" className="btn-ghost text-sm hidden sm:inline-flex">

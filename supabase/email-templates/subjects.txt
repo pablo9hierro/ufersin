@@ -1,19 +1,19 @@
 # Cole no campo Subject de cada template no Supabase → Authentication → Emails → Templates
 
 Confirm sign up:
-  Confirme seu e-mail — Resolutoo
+  Confirme seu e-mail — Servitrine
 
 Invite user:
-  Você foi convidado pra Resolutoo
+  Você foi convidado pra Servitrine
 
 Magic link:
-  Seu link de acesso — Resolutoo
+  Seu link de acesso — Servitrine
 
 Change email address:
-  Confirme seu novo e-mail — Resolutoo
+  Confirme seu novo e-mail — Servitrine
 
 Reset password:
-  Redefina sua senha — Resolutoo
+  Redefina sua senha — Servitrine
 
 Reauthentication:
-  Seu código de verificação — Resolutoo
+  Seu código de verificação — Servitrine

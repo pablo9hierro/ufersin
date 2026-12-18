@@ -49,7 +49,7 @@ async function http(url, { method, token, body, headers = {}, form, expect } = {
 const rpc = (fn, args, slug) =>
   http(`${SB}/rest/v1/rpc/${fn}`, {
     body: args,
-    headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`, 'Content-Profile': 'resolutoo', ...(slug ? { 'x-tenant-slug': slug } : {}) },
+    headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`, 'Content-Profile': 'servitrine', ...(slug ? { 'x-tenant-slug': slug } : {}) },
   })
 
 function ok(cond, message) {
@@ -69,7 +69,7 @@ async function check(name, fn) {
 
 /** Cria lojista -> assina -> paga (simulado) -> onboarding -> painel da loja. */
 async function createStore(label, plan = 'premium') {
-  const email = `${label}-${run}@e2e.resolutoo.local`
+  const email = `${label}-${run}@e2e.servitrine.local`
   const password = 'senha-e2e-123'
   const signup = await http(`${SB}/auth/v1/signup`, { headers: { apikey: env.SUPABASE_ANON_KEY }, body: { email, password } })
   const token = signup.access_token
@@ -100,7 +100,7 @@ async function finishStore(s) {
 const A = (p, opts = {}) => http(`${ENGINE}${p}`, { token: ctx.a.admin, ...opts })
 const pub = (p, opts) => http(`${ENGINE}/api/public/catalog/${ctx.a.slug}${p}`, opts)
 
-console.log('\nResolutoo — teste ponta a ponta local\n')
+console.log('\nServitrine — teste ponta a ponta local\n')
 
 await check('01 inicialização: APIs, frontends e Supabase respondem', async () => {
   for (const u of [`${ENGINE}/internal/health`, `${PLATFORM}/health`, 'http://localhost:5173/', 'http://localhost:5174/']) await http(u)
@@ -325,7 +325,7 @@ await check('20 CRM: indicadores, consentimento (LGPD) e campanha', async () => 
 })
 
 await check('21 Super Admin: configura integrações e controla por loja', async () => {
-  const login = await http(`${SB}/auth/v1/token?grant_type=password`, { headers: { apikey: env.SUPABASE_ANON_KEY }, body: { email: 'superadmin@resolutoo.local', password: 'resolutoo123' } })
+  const login = await http(`${SB}/auth/v1/token?grant_type=password`, { headers: { apikey: env.SUPABASE_ANON_KEY }, body: { email: 'superadmin@servitrine.local', password: 'servitrine123' } })
   ctx.super = login.access_token
   await http(`${PLATFORM}/api/superadmin/integrations`, { token: ctx.a.token, expect: 403 })
   const d = await http(`${PLATFORM}/api/superadmin/integrations`, { token: ctx.super })
@@ -410,7 +410,7 @@ await check('27 MCP: ferramentas reais, escopos, confirmação, auditoria e revo
   const { token } = await A('/api/admin/mcp/tokens', { body: { name: 'e2e', authorized_person: 'Dono', scopes: ['loja:ler', 'pedidos:ler', 'produtos:ler', 'estoque:ler', 'estoque:escrever'], expires_in_days: 1 } })
   const call = async (method, params, t = token) => http(`${ENGINE}/mcp`, { token: t, body: { jsonrpc: '2.0', id: 1, method, params } })
   const init = await call('initialize', { protocolVersion: '2025-06-18' })
-  ok(init.result.serverInfo.name === 'resolutoo', 'initialize')
+  ok(init.result.serverInfo.name === 'servitrine', 'initialize')
   const tools = (await call('tools/list')).result.tools.map((t) => t.name)
   ok(tools.includes('listar_pedidos') && !tools.includes('criar_produto'), tools.join(','))
   const text = async (name, args) => JSON.parse((await call('tools/call', { name, arguments: args })).result.content[0].text)
@@ -424,7 +424,7 @@ await check('27 MCP: ferramentas reais, escopos, confirmação, auditoria e revo
   ok((await A(`/api/admin/products/${ctx.suco.id}`)).quantity === 40, 'confirmação não executou')
   ok((await call('tools/call', { name: 'confirmar_operacao', arguments: { confirmacao_id: pending.confirmacao_id } })).result.isError, 'confirmação reutilizada')
   // ponte stdio
-  const child = spawn('node', [path.join(root, 'mcp/stdio.mjs')], { env: { ...process.env, RESOLUTOO_MCP_TOKEN: token } })
+  const child = spawn('node', [path.join(root, 'mcp/stdio.mjs')], { env: { ...process.env, SERVITRINE_MCP_TOKEN: token } })
   const line = await new Promise((resolve, reject) => {
     let buf = ''
     child.stdout.on('data', (d) => { buf += d; if (buf.includes('\n')) resolve(buf.split('\n')[0]) })
@@ -452,7 +452,7 @@ await check('28 isolamento entre lojas (API, banco/RPC e vitrine)', async () => 
   ok((await rpc('admin_crm_customers', { p_token: ctx.b.admin }, ctx.a.slug)).length === 0, 'loja B vê clientes de A')
   const v = await rpc('validate_coupon', { p_code: 'E2E10', p_promotion_id: null, p_customer_birthdate: null, p_customer_whatsapp: null }, ctx.b.slug).then(() => 'aceito', () => 'recusado')
   ok(v === 'recusado', 'cupom de A vale na loja B')
-  const direct = await fetch(`${SB}/rest/v1/products?select=*`, { headers: { apikey: env.SUPABASE_ANON_KEY, 'Accept-Profile': 'resolutoo' } })
+  const direct = await fetch(`${SB}/rest/v1/products?select=*`, { headers: { apikey: env.SUPABASE_ANON_KEY, 'Accept-Profile': 'servitrine' } })
   ok(!direct.ok || (await direct.json()).length === 0, 'anon lê produtos direto no banco')
 })
 
@@ -501,7 +501,7 @@ await check('15c OTP: código por WhatsApp (simulado) autentica o cliente', asyn
 await check('06 CMS: aparência da vitrine por loja', async () => {
   await rpc('admin_update_carousel_style', { p_token: ctx.a.admin, p_style: 'atual' }, ctx.a.slug)
   await rpc('admin_update_hero_image', { p_token: ctx.a.admin, p_image_url: 'http://localhost:54321/hero-a.png' }, ctx.a.slug)
-  const read = async (slug) => (await fetch(`${SB}/rest/v1/site_settings?select=hero_image_url`, { headers: { apikey: env.SUPABASE_ANON_KEY, 'Accept-Profile': 'resolutoo', 'x-tenant-slug': slug } })).json()
+  const read = async (slug) => (await fetch(`${SB}/rest/v1/site_settings?select=hero_image_url`, { headers: { apikey: env.SUPABASE_ANON_KEY, 'Accept-Profile': 'servitrine', 'x-tenant-slug': slug } })).json()
   ok((await read(ctx.a.slug))[0]?.hero_image_url.endsWith('hero-a.png'), 'não salvou')
   ok(!JSON.stringify(await read(ctx.b.slug)).includes('hero-a'), 'aparência vazou para outra loja')
 })
@@ -534,7 +534,7 @@ await check('29 impressão: comanda de cozinha e comprovante sem impressora fís
 })
 
 await check('19b vitrine pública por slug e demo seedada', async () => {
-  const demo = await http(`${ENGINE}/api/public/catalog/resolutoo-demo/products`)
+  const demo = await http(`${ENGINE}/api/public/catalog/servitrine-demo/products`)
   ok(demo.length > 0, 'demo sem produtos')
   const vit = await http(`${ENGINE}/api/public/tenant-vertical/demo-eletronica`)
   ok(JSON.stringify(vit).includes('eletronicos'), 'demo de assistência técnica não seedada')

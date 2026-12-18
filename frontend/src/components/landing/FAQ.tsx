@@ -7,7 +7,7 @@ const QUESTIONS = [
   {
     key: 'faq.q1',
     q: 'Preciso saber programar ou ter equipe de tecnologia?',
-    a: 'Não. A Resolutoo já entrega sua loja pronta — catálogo, checkout, Pix e WhatsApp configurados. Você só cuida do seu negócio.',
+    a: 'Não. A Servitrine já entrega sua loja pronta — catálogo, checkout, Pix e WhatsApp configurados. Você só cuida do seu negócio.',
   },
   {
     key: 'faq.q2',
@@ -22,7 +22,7 @@ const QUESTIONS = [
   {
     key: 'faq.q4',
     q: 'Minha loja fica no meu próprio domínio?',
-    a: 'Sua loja recebe um subdomínio Resolutoo automaticamente (ex: sualoja.resolutoo.com). Domínio próprio é um recurso que estamos preparando.',
+    a: 'Sua loja recebe um subdomínio Servitrine automaticamente (ex: sualoja.servitrine.pages.dev). Domínio próprio é um recurso que estamos preparando.',
   },
   {
     key: 'faq.q5',
@@ -31,12 +31,12 @@ const QUESTIONS = [
   },
   {
     key: 'faq.q6',
-    q: 'A Resolutoo cobra comissão em cima das minhas vendas?',
+    q: 'A Servitrine cobra comissão em cima das minhas vendas?',
     a: 'Não. Você paga só a mensalidade, e ela não sobe conforme você vende mais. A única taxa por fora é a do Mercado Pago (Pix/cartão) — é uma taxa do Mercado Pago, não nossa.',
   },
   {
     key: 'faq.q8',
-    q: 'Emito nota fiscal pela Resolutoo?',
+    q: 'Emito nota fiscal pela Servitrine?',
     a: 'Sim, NF-e e NFC-e são emitidas automaticamente assim que o pagamento é confirmado, sem precisar de outro sistema.',
   },
   {

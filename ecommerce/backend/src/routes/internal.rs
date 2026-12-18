@@ -206,7 +206,7 @@ pub struct SyncPickupAddressInput {
     pub pickup_address: String,
 }
 
-/// Resolutoo (ufersin/backend) chama sempre que o lojista edita
+/// Servitrine (ufersin/backend) chama sempre que o lojista edita
 /// endereço/número em /meu-plano/layout — antes só sincronizava no
 /// onboarding inicial, então editar depois nunca atualizava o
 /// `pickup_address` real usado pela vitrine/Assistente IA. Também
@@ -264,7 +264,7 @@ pub struct SyncFeatureFlagsInput {
     pub needs_funcionarios: bool,
 }
 
-/// Resolutoo (ufersin/backend) chama sempre que o lojista salva as
+/// Servitrine (ufersin/backend) chama sempre que o lojista salva as
 /// preferências de venda em /meu-plano — as features "motoboy" e
 /// "funcionarios" (por padrão só no plano management+) passam a ser
 /// liberadas por necessidade operacional (checkboxes), não só por plano.
@@ -321,7 +321,7 @@ pub struct SyncDeliverySettingsInput {
     pub primary_provider: Option<String>,
 }
 
-/// Resolutoo (ufersin/backend) chama quando o lojista escolhe, em
+/// Servitrine (ufersin/backend) chama quando o lojista escolhe, em
 /// /meu-plano, como despacha entrega terceirizada (Uber Direct automático
 /// vs ele mesmo chamando motoboy/99pop manual). Grava
 /// `tenant_delivery_settings` e liga a feature `entrega_terceirizada` junto
@@ -399,7 +399,7 @@ pub struct SyncFiscalConfigInput {
     pub regime_especial_tributacao: Option<String>,
 }
 
-/// Resolutoo (ufersin/backend) chama depois de garantir a `Empresa` no
+/// Servitrine (ufersin/backend) chama depois de garantir a `Empresa` no
 /// Jubilados (criar/atualizar CNPJ/certificado etc.) -- aqui só guardamos o
 /// `jubilados_empresa_id` resultante, o ambiente e os 2 toggles reais de
 /// emissão (produto/serviço), pra este backend saber pra quem/como emitir.
@@ -567,7 +567,7 @@ pub struct SyncDeliveryCredentialsInput {
     pub pickup_state: Option<String>,
 }
 
-/// Resolutoo (ufersin/backend) chama quando o lojista conecta o Uber
+/// Servitrine (ufersin/backend) chama quando o lojista conecta o Uber
 /// Direct em Meu Plano → Integrações -- o navegador nunca fala direto com
 /// este backend nem manda a credencial pro lado errado; a plataforma só
 /// repassa. Mesmo destino de dado que `routes/delivery.rs::save_credentials`
@@ -1081,7 +1081,7 @@ pub struct SyncPaymentCredentialsInput {
     pub plataforma_credenciais: Option<serde_json::Value>,
 }
 
-/// Resolutoo pushes payment gateway settings after onboarding / Meu plano
+/// Servitrine pushes payment gateway settings after onboarding / Meu plano
 /// so ecommerce-api can create & refund Mercado Pago Pix with the store token.
 pub async fn sync_payment_credentials(
     State(state): State<AppState>,
@@ -1209,7 +1209,7 @@ pub async fn set_tenant_status(
 pub struct SyncAdminPasswordInput {
     pub tenant_slug: String,
     pub admin_email: String,
-    /// Argon2 hash already produced by Resolutoo — plaintext never crosses this hop.
+    /// Argon2 hash already produced by Servitrine — plaintext never crosses this hop.
     pub admin_password_hash: String,
     #[serde(default)]
     pub admin_name: Option<String>,
@@ -1221,7 +1221,7 @@ pub struct SyncAdminPasswordOutput {
     pub updated: bool,
 }
 
-/// Resolutoo calls this whenever a lojista changes their platform password
+/// Servitrine calls this whenever a lojista changes their platform password
 /// (Trocar senha / redefinir senha) so the same credentials open
 /// `/loja/admin/login`. Creates the admin row if provision left it missing.
 pub async fn sync_admin_password(

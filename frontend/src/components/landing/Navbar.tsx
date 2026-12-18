@@ -44,7 +44,7 @@ export default function Navbar() {
     >
       <nav className="uf-container flex items-center justify-between px-5 py-4">
         <Link to="/" className="text-xl font-black tracking-tight" onClick={() => setMenuOpen(false)}>
-          <span className="uf-text">Resolutoo</span>
+          <span className="uf-text">Servitrine</span>
         </Link>
 
         <div className="hidden md:flex items-center gap-7">

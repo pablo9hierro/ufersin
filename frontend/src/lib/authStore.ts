@@ -12,7 +12,7 @@ import {
 // Duas sessões independentes — lojista e superadmin NÃO compartilham
 // storage. Logout/login de um nunca apaga o outro (salvo se o mesmo
 // user_id tiver caído no slot errado após o sign-in).
-// Também nunca toca keys do ecommerce (`resolutoo_loja_*` / `sonset_*`).
+// Também nunca toca keys do ecommerce (`servitrine_loja_*` / `sonset_*`).
 
 let lojistaSession: Session | null = null
 let superadminSession: Session | null = null

@@ -1,7 +1,7 @@
-# Resolutoo 100% local. O Supabase (Postgres/Auth/Storage/REST) sobe pelo CLI
+# Servitrine 100% local. O Supabase (Postgres/Auth/Storage/REST) sobe pelo CLI
 # (local/setup.mjs); aqui ficam as duas APIs e os dois frontends.
 # Variáveis vêm de local/.env (gerado pelo setup).
-name: resolutoo
+name: servitrine
 
 x-host: &host
   extra_hosts:
@@ -10,7 +10,7 @@ x-host: &host
 services:
   engine-api:
     <<: *host
-    image: resolutoo/engine-api
+    image: servitrine/engine-api
     build:
       context: ../ecommerce/backend
       dockerfile: ../../local/docker/rust.Dockerfile
@@ -40,7 +40,7 @@ services:
 
   platform-api:
     <<: *host
-    image: resolutoo/platform-api
+    image: servitrine/platform-api
     build:
       context: ../backend
       dockerfile: ../local/docker/rust.Dockerfile
@@ -72,7 +72,7 @@ services:
       retries: 60
 
   loja:
-    image: resolutoo/loja
+    image: servitrine/loja
     build:
       context: ../ecommerce/frontend
       dockerfile: ../../local/docker/web.Dockerfile
@@ -82,13 +82,13 @@ services:
         VITE_RODOLETAS_API_URL: http://localhost:4001
         VITE_SUPABASE_URL: http://localhost:54321
         VITE_SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
-        VITE_SUPABASE_SCHEMA: resolutoo
+        VITE_SUPABASE_SCHEMA: servitrine
         VITE_SITE_URL: http://localhost:5174
     restart: unless-stopped
     ports: ["127.0.0.1:5173:80"]
 
   web:
-    image: resolutoo/web
+    image: servitrine/web
     build:
       context: ../frontend
       dockerfile: ../local/docker/web.Dockerfile

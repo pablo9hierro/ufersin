@@ -1,4 +1,4 @@
-# Arquitetura atual — Resolutoo (ex-Rodoletas/Ufersin)
+# Arquitetura atual — Servitrine (ex-Rodoletas/Ufersin)
 
 Documento técnico de handoff (escrito pra dar contexto a outra ferramenta/IA
 trabalhando neste repo, ex. Cursor). Reflete o estado real do código nesta
@@ -6,7 +6,7 @@ data — não é aspiracional. Onde alguma coisa está pela metade ou é uma
 decisão consciente de deixar pra depois, isso está marcado explicitamente.
 
 **Nota de versão (2026-09):** o produto foi rebrandado de "Rodoletas" pra
-**Resolutoo** (domínio `resolutoo.com`) — os nomes internos de pasta
+**Servitrine** (domínio `servitrine.pages.dev`) — os nomes internos de pasta
 (`ufersin/`, `backend`, schema `ufersin` num bootstrap SQL antigo) **não
 foram renomeados** e continuam usados como identificador técnico do
 monorepo; não confundir com o nome comercial atual. Este documento também
@@ -18,7 +18,7 @@ das decisões, mas o código já reflete isso.
 
 ## 1. O que é isto
 
-**Resolutoo** é o SaaS multi-tenant (nome de código interno do monorepo:
+**Servitrine** é o SaaS multi-tenant (nome de código interno do monorepo:
 `ufersin`) que engloba duas coisas:
 
 1. A própria **plataforma** (`backend`/`frontend` na raiz do monorepo) —
@@ -35,7 +35,7 @@ diferentes, faladas por pessoas diferentes:
 
 ```
 ufersin/
-├── backend/     Rust+Axum+SQLx — plataforma (Resolutoo, cód. interno
+├── backend/     Rust+Axum+SQLx — plataforma (Servitrine, cód. interno
 │                "Rodoletas"): cadastro, login, cobrança, dashboard do
 │                assinante, onboarding. Porta 8081/8080.
 ├── frontend/    Vite+React+TS — landing, cadastro, dashboard do assinante
@@ -53,7 +53,7 @@ ufersin/
 │                não está em uso confirmado em produção — ver §2b.
 ```
 
-Quem NÃO é lojista Resolutoo nunca vê `ufersin/frontend` — só existe pra
+Quem NÃO é lojista Servitrine nunca vê `ufersin/frontend` — só existe pra
 vender e gerenciar a assinatura. Depois que a loja está provisionada, o
 lojista passa a operar em `ecommerce/frontend/admin` no dia a dia.
 
@@ -72,10 +72,10 @@ Isto é a fonte de confusão mais comum neste projeto, então fica explícito:
   JWT de Auth (JWKS público) e pra alguns proxies/consultas fiscais (§9),
   nunca guarda `subscribers` lá.
 
-### 2b. Supabase do motor de e-commerce (projeto "resolutoo", ref `migkkrwzykpztrakbfij`) — corrigido nesta revisão
+### 2b. Supabase do motor de e-commerce (projeto "servitrine", ref `migkkrwzykpztrakbfij`) — corrigido nesta revisão
 
 Confirmado direto pelo `SET search_path` das funções SQL reais em
-`ecommerce/supabase/*.sql` (ex. `resolutoo_create_order_tenant_fix.sql`),
+`ecommerce/supabase/*.sql` (ex. `servitrine_create_order_tenant_fix.sql`),
 não por suposição. Isolamento é feito por **schema**, não por projeto:
 
 - **`sunset`** — schema onde o motor multi-tenant de e-commerce
@@ -88,19 +88,19 @@ não por suposição. Isolamento é feito por **schema**, não por projeto:
   Supabase/Railway, não é hardcoded no SQL nem no Rust (`sqlx::query`
   também nunca qualifica schema). **Não confundir com o Sunset original**
   (`C:\Users\pablo\Documents\juite`) — é só o nome do schema herdado dele.
-- **`resolutoo`** — schema mais novo, usado por funções RPC PL/pgSQL
+- **`servitrine`** — schema mais novo, usado por funções RPC PL/pgSQL
   chamadas direto do navegador (`ecommerce/frontend` via
   `supabasePublicApi.ts`, `supabase.rpc(...)`) para fluxos que não passam
-  pelo backend Rust: `resolutoo.customers` (conta de LOGIN do cliente
+  pelo backend Rust: `servitrine.customers` (conta de LOGIN do cliente
   final, diferente de `sunset.customers`, que é registro leve de CRM sem
-  senha), `resolutoo.coupons`/`promotions`/`coupon_grants`/
+  senha), `servitrine.coupons`/`promotions`/`coupon_grants`/
   `coupon_product_discounts`/`promotion_product_discounts`. Havia
-  originalmente `resolutoo.products`/`orders`/`order_items`/
+  originalmente `servitrine.products`/`orders`/`order_items`/
   `shipping_settings` também neste schema, mas **nunca tiveram dado real**
   — o checkout público sempre deveria ter apontado pra `sunset.*` (bug
-  raiz corrigido em `resolutoo_create_order_tenant_fix.sql`, que já
+  raiz corrigido em `servitrine_create_order_tenant_fix.sql`, que já
   redireciona `create_order` pra ler/escrever em `sunset.*` via
-  `p_tenant_slug`); essas tabelas vazias em `resolutoo` ficaram como
+  `p_tenant_slug`); essas tabelas vazias em `servitrine` ficaram como
   resíduo, não confiar nelas.
 - **Schema `ufersin`** (citado em versões antigas deste documento,
   bootstrap em `ecommerce/supabase-ufersin/0000_bootstrap_ufersin_schema.sql`,
@@ -108,7 +108,7 @@ não por suposição. Isolamento é feito por **schema**, não por projeto:
   query em produção referencia esse schema** (confirmado por busca em
   `ecommerce/supabase/*.sql`, que é onde ficam as funções realmente
   publicadas) — aparenta ser um bootstrap alternativo abandonado/
-  superseded pelo par `sunset`+`resolutoo` acima. Verificar direto no
+  superseded pelo par `sunset`+`servitrine` acima. Verificar direto no
   Supabase (schemas existentes) antes de assumir que está morto ou de
   apagar o arquivo.
 - `auth.users` (nativo do Supabase, mesmo projeto `migkkrwzykpztrakbfij`)
@@ -118,7 +118,7 @@ não por suposição. Isolamento é feito por **schema**, não por projeto:
   (`sunset_admin_auth.sql`), de propósito, pra não misturar identidade
   entre plataforma e motor.
 
-**Ou seja:** hoje, a conta do *assinante* Resolutoo (`subscribers`, banco
+**Ou seja:** hoje, a conta do *assinante* Servitrine (`subscribers`, banco
 5434) e a conta do *admin da loja dele* (`sunset.admins`, Supabase) são
 **duas linhas em dois bancos diferentes**, sincronizadas manualmente por
 `POST /internal/provision-tenant` no fim do onboarding (copia nome/email/
@@ -129,9 +129,9 @@ sincronização contínua depois disso).
 
 | Quem | Onde mora a conta | Como autentica hoje |
 |---|---|---|
-| Lojista *assinante* (plataforma Resolutoo) | `subscribers` (Postgres local 5434) + `auth.users` (Supabase, projeto-global) | **Auth nativo do Supabase** (e-mail+senha com confirmação real por link) — o backend Rust só VERIFICA o JWT que o Supabase emite, contra o JWKS público do projeto (`SUPABASE_URL`, chave assimétrica ES256), nunca autentica ninguém sozinho. Ver §6. |
+| Lojista *assinante* (plataforma Servitrine) | `subscribers` (Postgres local 5434) + `auth.users` (Supabase, projeto-global) | **Auth nativo do Supabase** (e-mail+senha com confirmação real por link) — o backend Rust só VERIFICA o JWT que o Supabase emite, contra o JWKS público do projeto (`SUPABASE_URL`, chave assimétrica ES256), nunca autentica ninguém sozinho. Ver §6. |
 | Admin/motoboy/vendedor da loja (motor) | `sunset.admins`/`motoboys`/etc (Supabase, projeto `migkkrwzykpztrakbfij`) | Tokens opaquos em tabela `sessions` própria + `crypt()`/bcrypt via pgcrypto (`sunset_admin_auth.sql`) — **não usa `auth.users` do Supabase de propósito** |
-| Cliente final da loja (motor) | `sunset.customers` (CRM leve) + `resolutoo.customers` (conta com senha, se o cliente criou login) | Mesmo padrão de sessão própria, código de recuperação por WhatsApp — ver §2b pra distinção entre as duas tabelas de customers |
+| Cliente final da loja (motor) | `sunset.customers` (CRM leve) + `servitrine.customers` (conta com senha, se o cliente criou login) | Mesmo padrão de sessão própria, código de recuperação por WhatsApp — ver §2b pra distinção entre as duas tabelas de customers |
 
 O admin da loja "herda" e-mail+senha do subscriber na hora do provisionamento
 (`onboarding.rs` manda `admin_password_hash` = o mesmo hash Argon2 já

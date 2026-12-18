@@ -165,7 +165,7 @@ export function estimateShippingLocal(lat: number, lng: number, pricePerKm: numb
   }
 }
 
-export const ADMIN_CREDENTIALS = { email: 'pablo2@gmail.com', password: '123456', name: 'Admin Resolutoo Demo' }
+export const ADMIN_CREDENTIALS = { email: 'pablo2@gmail.com', password: '123456', name: 'Admin Servitrine Demo' }
 export const FAKE_MOTOBOY_ID = 'local-motoboy-seed'
 
 // Fora do modo demo, sempre a mesma chave de sempre (não muda nada do

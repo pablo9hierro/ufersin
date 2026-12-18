@@ -1,9 +1,9 @@
--- Run against the Resolutoo Supabase project (schema resolutoo).
+-- Run against the Servitrine Supabase project (schema servitrine).
 -- Storefront reads layout_style via PostgREST:
 --   POST /rest/v1/rpc/get_public_tenant_config
---   Headers: Accept-Profile / Content-Profile: resolutoo
+--   Headers: Accept-Profile / Content-Profile: servitrine
 
-ALTER TABLE IF EXISTS resolutoo.subscribers
+ALTER TABLE IF EXISTS servitrine.subscribers
   ADD COLUMN IF NOT EXISTS instagram text,
   ADD COLUMN IF NOT EXISTS endereco_numero text,
   ADD COLUMN IF NOT EXISTS facebook text,
@@ -28,12 +28,12 @@ ALTER TABLE IF EXISTS resolutoo.subscribers
   ADD COLUMN IF NOT EXISTS cart_fab_animate boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS atende_domicilio boolean NOT NULL DEFAULT false;
 
-CREATE OR REPLACE FUNCTION resolutoo.get_public_tenant_config(p_slug text)
+CREATE OR REPLACE FUNCTION servitrine.get_public_tenant_config(p_slug text)
 RETURNS json
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = resolutoo, public
+SET search_path = servitrine, public
 AS $$
   SELECT json_build_object(
     'slug', slug,
@@ -78,18 +78,18 @@ AS $$
     -- Só faz sentido atender a domicílio pra quem oferece serviço.
     'atende_domicilio', coalesce(oferece_servicos, false) AND coalesce(atende_domicilio, false)
   )
-  FROM resolutoo.subscribers
+  FROM servitrine.subscribers
   WHERE lower(slug) = lower(p_slug)
     AND status = 'ativo'
   LIMIT 1;
 $$;
 
 -- Espelha auth.uid() sem depender de USAGE na schema `auth` -- o dono das
--- funções SECURITY DEFINER abaixo (resolutoo_svc) não tem esse privilégio
+-- funções SECURITY DEFINER abaixo (servitrine_svc) não tem esse privilégio
 -- (não é dono/superuser do projeto Supabase, GRANT USAGE ON SCHEMA auth
 -- falha "permission denied for schema auth"). auth.uid() é só isso por
 -- baixo dos panos: lê o claim "sub" do JWT decodificado pelo PostgREST.
-CREATE OR REPLACE FUNCTION resolutoo.current_uid()
+CREATE OR REPLACE FUNCTION servitrine.current_uid()
 RETURNS uuid
 LANGUAGE sql
 STABLE
@@ -97,25 +97,25 @@ AS $$
   SELECT nullif(current_setting('request.jwt.claims', true)::json->>'sub', '')::uuid
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo.set_my_layout_style(p_style text)
+CREATE OR REPLACE FUNCTION servitrine.set_my_layout_style(p_style text)
 RETURNS json
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = resolutoo, public
+SET search_path = servitrine, public
 AS $$
 DECLARE
   v_slug text;
   v_style text;
 BEGIN
-  IF resolutoo.current_uid() IS NULL THEN
+  IF servitrine.current_uid() IS NULL THEN
     RAISE EXCEPTION 'não autenticado';
   END IF;
   IF p_style IS NULL OR p_style NOT IN ('ufersin', 'burgerbite', 'burgerhouse') THEN
     RAISE EXCEPTION 'layout_style inválido';
   END IF;
-  UPDATE resolutoo.subscribers
+  UPDATE servitrine.subscribers
   SET layout_style = p_style, updated_at = now()
-  WHERE id = resolutoo.current_uid()::text
+  WHERE id = servitrine.current_uid()::text
   RETURNING slug, layout_style INTO v_slug, v_style;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'assinante não encontrado';
@@ -124,7 +124,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo.set_my_sale_prefs(
+CREATE OR REPLACE FUNCTION servitrine.set_my_sale_prefs(
   p_apenas_retirada boolean DEFAULT NULL,
   p_vende_mais_18 boolean DEFAULT NULL,
   p_vender_externamente boolean DEFAULT NULL,
@@ -138,7 +138,7 @@ CREATE OR REPLACE FUNCTION resolutoo.set_my_sale_prefs(
 RETURNS json
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = resolutoo, public
+SET search_path = servitrine, public
 AS $$
 DECLARE
   v_slug text;
@@ -152,10 +152,10 @@ DECLARE
   v_entrega_gratis boolean;
   v_domicilio boolean;
 BEGIN
-  IF resolutoo.current_uid() IS NULL THEN
+  IF servitrine.current_uid() IS NULL THEN
     RAISE EXCEPTION 'não autenticado';
   END IF;
-  UPDATE resolutoo.subscribers
+  UPDATE servitrine.subscribers
   SET
     apenas_retirada = COALESCE(p_apenas_retirada, apenas_retirada),
     vende_mais_18 = COALESCE(p_vende_mais_18, vende_mais_18),
@@ -171,7 +171,7 @@ BEGIN
       THEN false ELSE COALESCE(p_entrega_reparado_gratis, entrega_reparado_gratis) END,
     atende_domicilio = COALESCE(p_atende_domicilio, atende_domicilio),
     updated_at = now()
-  WHERE id = resolutoo.current_uid()::text
+  WHERE id = servitrine.current_uid()::text
   RETURNING slug, apenas_retirada, vende_mais_18, vender_externamente, pagamento_na_retirada,
             entrega_somente_pix, pagamento_manual, coleta_gratis, entrega_reparado_gratis, atende_domicilio
     INTO v_slug, v_apenas, v_mais18, v_ext, v_pag_ret, v_ent_pix, v_pag_man,
@@ -196,15 +196,15 @@ BEGIN
 END;
 $$;
 
-GRANT USAGE ON SCHEMA resolutoo TO anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION resolutoo.current_uid() TO anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION resolutoo.get_public_tenant_config(text) TO anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION resolutoo.set_my_layout_style(text) TO authenticated, service_role;
+GRANT USAGE ON SCHEMA servitrine TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION servitrine.current_uid() TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION servitrine.get_public_tenant_config(text) TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION servitrine.set_my_layout_style(text) TO authenticated, service_role;
 -- Drop prior overloads, then grant current signature.
-DROP FUNCTION IF EXISTS resolutoo.set_my_sale_prefs(boolean, boolean, boolean);
-DROP FUNCTION IF EXISTS resolutoo.set_my_sale_prefs(boolean, boolean, boolean, boolean);
-DROP FUNCTION IF EXISTS resolutoo.set_my_sale_prefs(boolean, boolean, boolean, boolean, boolean);
-DROP FUNCTION IF EXISTS resolutoo.set_my_sale_prefs(boolean, boolean, boolean, boolean, boolean, boolean);
-DROP FUNCTION IF EXISTS resolutoo.set_my_sale_prefs(boolean, boolean, boolean, boolean, boolean, boolean, boolean);
-DROP FUNCTION IF EXISTS resolutoo.set_my_sale_prefs(boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean);
-GRANT EXECUTE ON FUNCTION resolutoo.set_my_sale_prefs(boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean) TO authenticated, service_role;
+DROP FUNCTION IF EXISTS servitrine.set_my_sale_prefs(boolean, boolean, boolean);
+DROP FUNCTION IF EXISTS servitrine.set_my_sale_prefs(boolean, boolean, boolean, boolean);
+DROP FUNCTION IF EXISTS servitrine.set_my_sale_prefs(boolean, boolean, boolean, boolean, boolean);
+DROP FUNCTION IF EXISTS servitrine.set_my_sale_prefs(boolean, boolean, boolean, boolean, boolean, boolean);
+DROP FUNCTION IF EXISTS servitrine.set_my_sale_prefs(boolean, boolean, boolean, boolean, boolean, boolean, boolean);
+DROP FUNCTION IF EXISTS servitrine.set_my_sale_prefs(boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean);
+GRANT EXECUTE ON FUNCTION servitrine.set_my_sale_prefs(boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean) TO authenticated, service_role;

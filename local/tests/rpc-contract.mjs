@@ -1,6 +1,6 @@
 // Contrato frontend <-> banco: toda chamada supabase.rpc()/rpc() precisa de uma
-// função em `resolutoo` que aceite aqueles nomes de argumento. Também aponta
-// funções ainda presas às tabelas legadas (vazias) do schema `resolutoo`.
+// função em `servitrine` que aceite aqueles nomes de argumento. Também aponta
+// funções ainda presas às tabelas legadas (vazias) do schema `servitrine`.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -44,7 +44,7 @@ const client = new pg.Client('postgresql://postgres:postgres@127.0.0.1:54322/pos
 await client.connect()
 const { rows } = await client.query(`
   SELECT p.proname AS name, coalesce(p.proargnames, '{}') AS argnames, p.pronargs AS n, p.pronargdefaults AS d, p.prosrc AS src
-  FROM pg_proc p WHERE p.pronamespace = 'resolutoo'::regnamespace`)
+  FROM pg_proc p WHERE p.pronamespace = 'servitrine'::regnamespace`)
 await client.end()
 
 const missing = []
@@ -67,7 +67,7 @@ const real = missing.filter((m) => !unreachable.test(m))
 // Nenhuma tabela legada pode continuar sendo tabela: tem de ser visão sobre loja.*
 const c2 = new pg.Client('postgresql://postgres:postgres@127.0.0.1:54322/postgres')
 await c2.connect()
-const legacy = await c2.query(`SELECT relname FROM pg_class WHERE relnamespace = 'resolutoo'::regnamespace AND relkind = 'r'
+const legacy = await c2.query(`SELECT relname FROM pg_class WHERE relnamespace = 'servitrine'::regnamespace AND relkind = 'r'
   AND relname IN ('admins','categories','motoboys','order_items','orders','products','vendedores','shipping_settings','store_hours','store_status')`)
 await c2.end()
 

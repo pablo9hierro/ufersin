@@ -1,6 +1,6 @@
 import { lazy, type ComponentType } from 'react'
 
-const RELOAD_FLAG = 'resolutoo_chunk_reloaded_at'
+const RELOAD_FLAG = 'servitrine_chunk_reloaded_at'
 // Janela curta: se o reload não resolveu, é erro real (rede/CDN fora), não
 // deploy novo -- não pode entrar em loop de reload infinito.
 const RELOAD_COOLDOWN_MS = 15_000

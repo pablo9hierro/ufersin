@@ -1,6 +1,6 @@
 -- Módulo isolado "eletronicos" — ordem de serviço (checklist/garantia/
 -- diagnóstico) e peças de estoque com garantia. Dentro da MESMA infra do
--- Resolutoo (mesmo Postgres do ecommerce-api), mas em schema próprio,
+-- Servitrine (mesmo Postgres do ecommerce-api), mas em schema próprio,
 -- separado do schema público (produtos/serviços/pedidos compartilhados) —
 -- só tenants com vertical='eletronicos' usam essas tabelas. Toda linha
 -- carrega tenant_id (mesmo isolamento por RLS já usado no resto do banco);

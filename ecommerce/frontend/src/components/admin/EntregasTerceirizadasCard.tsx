@@ -115,7 +115,7 @@ export default function EntregasTerceirizadasCard({ className = 'p-4 mb-6' }: { 
             {!uberConnected && (
               <p className="text-xs text-son-silver-dim bg-black/20 border border-white/5 rounded-xl p-3 mb-2">
                 A conexão com o Uber Direct (Client ID/Secret/Customer ID) é feita em{' '}
-                <b>Meu Plano → Integrações</b>, no painel de assinatura da Resolutoo — não aqui. Depois de conectar
+                <b>Meu Plano → Integrações</b>, no painel de assinatura da Servitrine — não aqui. Depois de conectar
                 lá, ela aparece como "conectado" nesta tela.
               </p>
             )}

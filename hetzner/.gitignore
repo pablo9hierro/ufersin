@@ -1,3 +1,0 @@
-# Segredos reais — nunca commitar. env/*.env.example fica versionado, o resto não.
-env/*.env
-!env/*.env.example

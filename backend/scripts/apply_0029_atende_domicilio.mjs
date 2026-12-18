@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const sqlPath = path.join(__dirname, '../migrations/0029_atende_domicilio.sql')
-const rpcPath = path.join(__dirname, 'resolutoo_tenant_config_rpc.sql')
+const rpcPath = path.join(__dirname, 'servitrine_tenant_config_rpc.sql')
 
 const url = process.env.DATABASE_URL
 if (!url) {
@@ -19,7 +19,7 @@ await client.connect()
 try {
   await client.query(fs.readFileSync(sqlPath, 'utf8'))
   await client.query(fs.readFileSync(rpcPath, 'utf8'))
-  const r = await client.query(`SELECT resolutoo.get_public_tenant_config($1) AS j`, ['resusu'])
+  const r = await client.query(`SELECT servitrine.get_public_tenant_config($1) AS j`, ['resusu'])
   console.log('RPC ok: atende_domicilio=', r.rows[0]?.j?.atende_domicilio ?? null)
 } finally {
   await client.end()

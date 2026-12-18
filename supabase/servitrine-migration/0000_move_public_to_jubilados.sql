@@ -1,9 +1,9 @@
 -- =====================================================================
 -- Isola o app Jubilados NF-e (já existente neste projeto Supabase) no
--- schema `jubilados`, fora do schema `resolutoo` (motor Ufersin).
--- Projeto: resolutoo / migkkrwzykpzrakbfij
+-- schema `jubilados`, fora do schema `servitrine` (motor Ufersin).
+-- Projeto: servitrine / migkkrwzykpzrakbfij
 --
--- Rode ANTES do 0001_bootstrap_resolutoo_schema.sql.
+-- Rode ANTES do 0001_bootstrap_servitrine_schema.sql.
 -- Não mexe em auth/storage/realtime/extensions — só objetos em `public`
 -- que pertencem ao app NF-e.
 -- =====================================================================

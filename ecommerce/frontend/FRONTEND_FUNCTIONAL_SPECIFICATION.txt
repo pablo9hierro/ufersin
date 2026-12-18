@@ -2435,7 +2435,7 @@ ETAPA 9 — CONTRATO TÉCNICO CONSOLIDADO (invariantes de rota, RPC e regra de n
 ETAPA 10 — CMS DO LOJISTA (/meu-plano/layout) → VITRINE
 ================================================================================
 
-Fonte de verdade dos campos de vitrine editáveis pelo lojista (Resolutoo
+Fonte de verdade dos campos de vitrine editáveis pelo lojista (Servitrine
 plataforma), refletidos na landing/cliente via tenant-config:
 
   - nome_loja, endereco, endereco_numero, cor_principal, layout_style

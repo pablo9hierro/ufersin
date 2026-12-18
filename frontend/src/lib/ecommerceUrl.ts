@@ -32,7 +32,7 @@ export function demoLojaUrl(): string {
 }
 
 /**
- * URL pública canônica da demo (barra de endereço Resolutoo).
+ * URL pública canônica da demo (barra de endereço Servitrine).
  * Ex.: `/demo/admin/essential`, `/demo/vitrine/premium`
  */
 export function demoExperiencePath(role: DemoRole, plano: string): string {

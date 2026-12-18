@@ -69,7 +69,7 @@ impl FromRequestParts<AppState> for AuthSubscriber {
     }
 }
 
-/// Dono da plataforma Resolutoo.
+/// Dono da plataforma Servitrine.
 ///
 /// Gate único do `/dashboard`: JWT Supabase válido **e** membership em
 /// `platform_admins`. Independente de assinatura/plano/`subscribers`.

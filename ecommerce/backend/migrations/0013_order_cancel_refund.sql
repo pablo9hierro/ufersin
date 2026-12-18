@@ -1,6 +1,6 @@
 -- Order cancellation + online Pix refund metadata.
 -- `cancelado` is a terminal status (customer/admin cancel).
--- Tenant payment credentials are synced from Resolutoo platform so
+-- Tenant payment credentials are synced from Servitrine platform so
 -- ecommerce-api can create/refund Mercado Pago Pix without calling the
 -- platform DB on every request.
 

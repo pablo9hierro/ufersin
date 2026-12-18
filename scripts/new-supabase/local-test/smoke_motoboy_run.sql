@@ -11,21 +11,21 @@ BEGIN
   INSERT INTO loja.customers (id, tenant_id, name, whatsapp) VALUES (c, t, 'SMOKE Cliente', '5511988887777');
   INSERT INTO loja.orders (id, tenant_id, customer_id, customer_name, customer_whatsapp, delivery_type, status, payment_method, payment_status, shipping_price, total, customer_lat, customer_lng, created_at, updated_at)
     VALUES (o, t, c, 'SMOKE Cliente', '5511988887777', 'entrega', 'pedido_pronto', 'dinheiro', 'pendente', 5, 25, -7.18, -34.86, now()::text, now()::text);
-  INSERT INTO resolutoo.sessions (token, role, subject_id) VALUES (tok, 'motoboy', m);
+  INSERT INTO servitrine.sessions (token, role, subject_id) VALUES (tok, 'motoboy', m);
 
-  r := resolutoo.motoboy_start_run(tok, ARRAY[o]);
+  r := servitrine.motoboy_start_run(tok, ARRAY[o]);
   RAISE NOTICE '1 start_run  -> run=% pedidos=%', r->>'status', jsonb_array_length(r->'orders');
-  r := resolutoo.motoboy_active_run(tok);
+  r := servitrine.motoboy_active_run(tok);
   RAISE NOTICE '2 active_run -> pedido=%', r->'orders'->0->>'customer_name';
-  PERFORM resolutoo.motoboy_update_run_position(tok, -7.175, -34.857, 90);
+  PERFORM servitrine.motoboy_update_run_position(tok, -7.175, -34.857, 90);
   RAISE NOTICE '3 update_pos -> ok';
-  r := resolutoo.motoboy_complete_current_delivery(tok, true);
+  r := servitrine.motoboy_complete_current_delivery(tok, true);
   RAISE NOTICE '4 complete   -> run=%', r->>'status';
   RAISE NOTICE '5 loja.orders -> %', (SELECT status || ' / ' || payment_status FROM loja.orders WHERE id = o);
 
-  DELETE FROM resolutoo.motoboy_runs WHERE motoboy_id = m;
+  DELETE FROM servitrine.motoboy_runs WHERE motoboy_id = m;
   DELETE FROM loja.orders WHERE id = o;
   DELETE FROM loja.customers WHERE id = c;
-  DELETE FROM resolutoo.sessions WHERE token = tok;
+  DELETE FROM servitrine.sessions WHERE token = tok;
   DELETE FROM loja.motoboys WHERE id = m;
 END $$;

@@ -45,7 +45,7 @@ export default function App() {
       <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/demo" element={<Demo />} />
-      {/* Experiências mock — URL canônica na barra de endereço Resolutoo */}
+      {/* Experiências mock — URL canônica na barra de endereço Servitrine */}
       <Route path="/demo/vitrine" element={<DemoExperience />} />
       <Route path="/demo/vitrine/:plano" element={<DemoExperience />} />
       <Route path="/demo/admin" element={<DemoExperience />} />

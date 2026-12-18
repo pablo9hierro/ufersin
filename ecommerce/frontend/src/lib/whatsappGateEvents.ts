@@ -7,7 +7,7 @@
  * (disconnect → immediate lock; connect → confirm with a live status read).
  */
 
-export const WA_GATE_EVENT = 'resolutoo:whatsapp-gate'
+export const WA_GATE_EVENT = 'servitrine:whatsapp-gate'
 
 export type WaGateDetail = { connected: boolean }
 

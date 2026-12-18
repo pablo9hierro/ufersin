@@ -42,14 +42,14 @@ pub(crate) async fn mirror_legacy_session(
     {
         tracing::warn!("mirror_legacy_session failed (role={role}): {e:?}");
     }
-    // Bridge pra funções RPC legadas que ainda vivem no schema `resolutoo`
+    // Bridge pra funções RPC legadas que ainda vivem no schema `servitrine`
     // (motoboy_start_run, motoboy_active_run etc.) -- elas leem de
-    // `resolutoo.sessions`, uma tabela DIFERENTE de `loja.sessions` (sem
+    // `servitrine.sessions`, uma tabela DIFERENTE de `loja.sessions` (sem
     // tenant_id, schema próprio). Sem esse segundo insert, todo RPC legado
     // falhava com "unauthorized" mesmo com o token certo, porque o bridge
     // só escrevia no lugar que o Rust novo lê, não onde a RPC antiga lê.
     if let Err(e) = sqlx::query(
-        "INSERT INTO resolutoo.sessions (token, role, subject_id) VALUES ($1, $2, $3) \
+        "INSERT INTO servitrine.sessions (token, role, subject_id) VALUES ($1, $2, $3) \
          ON CONFLICT (token) DO NOTHING",
     )
     .bind(token)
@@ -58,7 +58,7 @@ pub(crate) async fn mirror_legacy_session(
     .execute(pool)
     .await
     {
-        tracing::warn!("mirror_legacy_session (resolutoo.sessions) failed (role={role}): {e:?}");
+        tracing::warn!("mirror_legacy_session (servitrine.sessions) failed (role={role}): {e:?}");
     }
 }
 
@@ -169,7 +169,7 @@ pub async fn admin_login(
             }))
         }
         _ => Err(AppError::Unauthorized(
-            "mais de uma loja para este e-mail — use o link do painel Resolutoo".to_string(),
+            "mais de uma loja para este e-mail — use o link do painel Servitrine".to_string(),
         )),
     }
 }
@@ -224,8 +224,8 @@ pub async fn motoboy_login(
     }))
 }
 
-/// BUG-020: o frontend chamava a RPC legada `resolutoo.vendedor_login`
-/// (schema antigo, single-tenant, tabela `resolutoo.vendedores` -- nada a
+/// BUG-020: o frontend chamava a RPC legada `servitrine.vendedor_login`
+/// (schema antigo, single-tenant, tabela `servitrine.vendedores` -- nada a
 /// ver com a `vendedores` tenant-scoped de verdade) -- login de vendedor
 /// nunca bateu com o cadastro real. Mesmo padrão de motoboy_login acima.
 pub async fn vendedor_login(

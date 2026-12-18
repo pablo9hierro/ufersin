@@ -14,7 +14,7 @@ da corrida do motoboy (iniciar, ativa, posição, concluir) passa. Só **dados**
 ## Passo a passo
 
 1. Criar o projeto (região `sa-east-1`). Guardar: senha do banco, `Project URL`, `anon key`, `service_role key`, JWT secret.
-2. Dashboard > Settings > API > **Exposed schemas**: adicionar `resolutoo` (o frontend chama RPC com `Accept-Profile: resolutoo`).
+2. Dashboard > Settings > API > **Exposed schemas**: adicionar `servitrine` (o frontend chama RPC com `Accept-Profile: servitrine`).
 3. Usar a connection string do **owner** (`postgres`), modo *session* (porta 5432 do pooler).
 4. Preparar schemas + camada legada de RPC (sem o job de Pix por minuto, que é lixo antigo):
 
@@ -22,7 +22,7 @@ da corrida do motoboy (iniciar, ativa, posição, concluir) passa. Só **dados**
 
 5. Trocar `DATABASE_URL` (+ `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`) no servidor em `ecommerce-api` e `ufersin-api`
    (e no `ouvir`, se for continuar) e redeployar. Cada backend roda as próprias migrations no boot:
-   `ecommerce-api` cria `loja.*` e `eletronicos.*`; `ufersin-api` cria as tabelas da plataforma em `resolutoo.*`.
+   `ecommerce-api` cria `loja.*` e `eletronicos.*`; `ufersin-api` cria as tabelas da plataforma em `servitrine.*`.
 6. Depois que os dois subiram, aplicar patches + correções das RPCs do motoboy (precisam de `loja.orders`):
 
        node scripts/new-supabase/apply.mjs "<DATABASE_URL>" post

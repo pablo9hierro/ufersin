@@ -217,7 +217,7 @@ export default function Cadastro() {
       >
         <div className="text-center mb-8">
           <Link to="/" className="text-2xl font-black uf-text">
-            Resolutoo
+            Servitrine
           </Link>
           <p className="text-uf-silver-dim text-sm mt-2">
             {plano ? 'Crie sua conta pra assinar o plano abaixo.' : 'Sua loja online completa, pronta em dias — não em meses.'}

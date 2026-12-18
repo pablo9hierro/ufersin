@@ -12,13 +12,13 @@ import { resolveTenantSlug } from '../lib/tenantConfig'
 // entre abas/telas). Com 3 chaves distintas, nenhuma sessão pisa mais
 // na de outro papel.
 //
-// Namespace `resolutoo_loja_*` — isolado da plataforma Resolutoo
-// (`resolutoo_platform_*`). Logout do /dashboard NÃO pode limpar isto.
+// Namespace `servitrine_loja_*` — isolado da plataforma Servitrine
+// (`servitrine_platform_*`). Logout do /dashboard NÃO pode limpar isto.
 //
 // `tenantSlug` vem do login multi-tenant (`?tenant=` do dashboard
-// Resolutoo) e alimenta tenantConfig.ts / gating de plano+onboarding.
+// Servitrine) e alimenta tenantConfig.ts / gating de plano+onboarding.
 
-export const LOJA_ADMIN_AUTH_KEY = 'resolutoo_loja_admin_auth'
+export const LOJA_ADMIN_AUTH_KEY = 'servitrine_loja_admin_auth'
 const LEGACY_ADMIN_AUTH_KEY = 'sonset_admin_auth'
 
 migrateLocalStorageKey(LEGACY_ADMIN_AUTH_KEY, LOJA_ADMIN_AUTH_KEY)

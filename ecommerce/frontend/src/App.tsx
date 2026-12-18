@@ -169,7 +169,7 @@ function TenantBootstrap() {
   return null
 }
 
-// ÚNICOS estilos de vitrine Resolutoo: ufersin | burgerbite | burgerhouse
+// ÚNICOS estilos de vitrine Servitrine: ufersin | burgerbite | burgerhouse
 // (os 3 botões do DemoPaletteSwitcher). Padrão = ufersin (1º botão).
 // Layout Sunset / pôr-do-sol foi REMOVIDO — não é fallback.
 function DemoBrandScope() {
@@ -218,7 +218,7 @@ function LojaSemTenant() {
       <div className="max-w-md">
         <p className="text-6xl font-black text-white/10 mb-3">Loja</p>
         <p className="text-son-silver-dim text-sm mb-2">
-          Abra a vitrine com o link do seu painel Resolutoo, no formato:
+          Abra a vitrine com o link do seu painel Servitrine, no formato:
         </p>
         <p className="font-mono text-sm text-white/80 mb-4">
           /loja/?tenant=seu-slug
@@ -310,7 +310,7 @@ function StyleAware({
   // /loja/eletronica-loja no vercel.json — ver AdminLayout.tsx pro mesmo
   // padrão do lado do painel) — nunca os 3 temas de ecommerce daqui: são
   // identidade visual de e-commerce, misturar com o ramo eletrônica é
-  // exatamente o que não pode acontecer entre ramos hospedados na Resolutoo.
+  // exatamente o que não pode acontecer entre ramos hospedados na Servitrine.
   if (tenantConfig.vertical === 'eletronicos') {
     if (!eletronica) return <EletronicaStorefrontRedirect slug={slug} />
     const Eletronica = eletronica

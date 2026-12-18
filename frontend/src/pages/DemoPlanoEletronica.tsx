@@ -7,7 +7,7 @@ import { fetchDemoAdminAutoLoginUrl, storePublicUrl } from '../lib/ecommerceUrl'
 
 const PLAN_ORDER: PlanoCode[] = ['essential', 'management', 'premium', 'eletronica']
 
-// Demo do ramo eletrônica roda 100% dentro do Resolutoo, nativa (mesmo
+// Demo do ramo eletrônica roda 100% dentro do Servitrine, nativa (mesmo
 // motor Rust + o frontend do /loja) -- nunca mais um domínio externo
 // (vrtech-jp.vercel.app foi descontinuado). Usava o tenant real "vrtech"
 // (dono: pablohierro01@gmail.com) como vitrine/dados de demonstração --

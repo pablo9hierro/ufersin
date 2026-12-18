@@ -110,7 +110,7 @@ export default function BillingGate({
           <h1 className="text-xl font-black">Assinatura cancelada por falta de pagamento</h1>
           <p className="text-sm text-son-silver-dim">
             A janela de 3 dias úteis de tolerância pra pagar a mensalidade venceu, e qualquer cupom de desconto
-            associado à sua loja foi perdido. Pra reativar, entre no painel de assinatura no site da Resolutoo —
+            associado à sua loja foi perdido. Pra reativar, entre no painel de assinatura no site da Servitrine —
             a mensalidade vai ser cobrada pelo valor de tabela atual, sem desconto.
           </p>
           <a
@@ -119,7 +119,7 @@ export default function BillingGate({
             rel="noopener noreferrer"
             className="inline-block mt-2 px-5 py-3 rounded-xl bg-son-pink text-white text-sm font-semibold hover:opacity-90"
           >
-            Reativar assinatura no Resolutoo →
+            Reativar assinatura no Servitrine →
           </a>
         </div>
       </div>

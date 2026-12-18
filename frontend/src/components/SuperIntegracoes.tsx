@@ -21,10 +21,10 @@ const SPECS: Record<string, Spec> = {
   },
   melhorenvio: {
     about: 'API v2 do Melhor Envio. Exige User-Agent com um contato.',
-    config: [SANDBOX, { key: 'user_agent', label: 'User-Agent', placeholder: 'Resolutoo (contato@suaempresa.com)' }],
+    config: [SANDBOX, { key: 'user_agent', label: 'User-Agent', placeholder: 'Servitrine (contato@suaempresa.com)' }],
     secrets: [{ key: 'access_token', label: 'Token padrão (lojas podem ter o próprio)' }],
   },
-  mercadopago: { about: 'Cobranças das lojas pelo hub de pagamentos. A conta de assinaturas da Resolutoo fica em Financeiro.', config: [], secrets: [{ key: 'access_token', label: 'Access token padrão' }] },
+  mercadopago: { about: 'Cobranças das lojas pelo hub de pagamentos. A conta de assinaturas da Servitrine fica em Financeiro.', config: [], secrets: [{ key: 'access_token', label: 'Access token padrão' }] },
   pagseguro: { about: 'PagBank Orders e Checkout.', config: [SANDBOX], secrets: [{ key: 'token', label: 'Token padrão' }], webhook: '/api/webhooks/pagseguro' },
   stripe: { about: 'Stripe Checkout.', config: [], secrets: [{ key: 'secret_key', label: 'Secret key padrão' }, { key: 'webhook_secret', label: 'Webhook signing secret' }], webhook: '/api/webhooks/stripe' },
   whatsapp: {

@@ -15,16 +15,16 @@ if (!supabaseConfigured) {
 
 export type AuthRole = 'lojista' | 'superadmin'
 
-/** Namespace da plataforma Resolutoo — NUNCA reutilizar no ecommerce /loja. */
+/** Namespace da plataforma Servitrine — NUNCA reutilizar no ecommerce /loja. */
 export const AUTH_STORAGE_KEYS = {
-  lojista: 'resolutoo_platform_auth_lojista',
-  superadmin: 'resolutoo_platform_auth_superadmin',
+  lojista: 'servitrine_platform_auth_lojista',
+  superadmin: 'servitrine_platform_auth_superadmin',
 } as const
 
 /** Chaves legadas (pré-namespace) — migradas uma vez no boot. */
 const LEGACY_AUTH_STORAGE_KEYS = {
-  lojista: 'resolutoo-auth-lojista',
-  superadmin: 'resolutoo-auth-superadmin',
+  lojista: 'servitrine-auth-lojista',
+  superadmin: 'servitrine-auth-superadmin',
 } as const
 
 const placeholderUrl = url || 'https://placeholder.supabase.co'
@@ -81,8 +81,8 @@ function moveKey(from: string, to: string) {
 
 /**
  * Migra keys antigas (localStorage, compartilhado entre abas) → namespace
- * `resolutoo_platform_*` em sessionStorage (isolado por aba).
- * Nunca toca `resolutoo_loja_*` / `sonset_*` (sessão do ecommerce).
+ * `servitrine_platform_*` em sessionStorage (isolado por aba).
+ * Nunca toca `servitrine_loja_*` / `sonset_*` (sessão do ecommerce).
  */
 export function migrateLegacyAuthStorage() {
   if (typeof window === 'undefined' || !url) return

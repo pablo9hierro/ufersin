@@ -13,7 +13,7 @@ pub struct Tenant {
     pub pickup_address: String,
 }
 
-/// Payment gateway flags + token synced from Resolutoo platform
+/// Payment gateway flags + token synced from Servitrine platform
 /// (`POST /internal/sync-payment-credentials`). Token never leaves the server.
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct TenantPayment {
@@ -73,10 +73,10 @@ pub async fn load_tenant(pool: &PgPool, tenant_id: &str) -> Result<Tenant, AppEr
     .ok_or_else(|| AppError::Internal("tenant not found".to_string()))
 }
 
-/// Reject staff JWTs / sessions when Resolutoo marked the store offline
+/// Reject staff JWTs / sessions when Servitrine marked the store offline
 /// (`suspenso` / `cancelado` via `/internal/set-tenant-status`).
 pub const LOJA_OFFLINE_MSG: &str =
-    "loja offline — assine novamente no Resolutoo pra reativar o painel";
+    "loja offline — assine novamente no Servitrine pra reativar o painel";
 
 /// Tenants seedados por `seed::seed_demo_tenants`, expostos sem senha em
 /// `routes::demo::demo_tokens` pra qualquer visitante ver o painel. O
@@ -209,7 +209,7 @@ pub async fn tenant_for_order(pool: &PgPool, order_id: &str) -> Result<Tenant, A
     .ok_or_else(|| AppError::NotFound("order not found".to_string()))
 }
 
-/// E-mail cadastrado pelo lojista no onboarding Resolutoo (`organizations.email`).
+/// E-mail cadastrado pelo lojista no onboarding Servitrine (`organizations.email`).
 /// Usado como `payer.email` do Pix Mercado Pago: essa API (transparente, sem
 /// redirecionar o cliente pro Mercado Pago) nunca envia nada pro endereço —
 /// é só um campo que a Mercado Pago exige em formato de e-mail real pra

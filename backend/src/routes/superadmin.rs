@@ -1,4 +1,4 @@
-//! Painel do dono da Resolutoo — exige `platform_admins`.
+//! Painel do dono da Servitrine — exige `platform_admins`.
 
 use axum::{extract::Path, extract::State, http::StatusCode, Json};
 use serde::{Deserialize, Serialize};
@@ -56,7 +56,7 @@ pub struct PlatformMercadoPagoStatus {
     pub connection_status: Option<String>,
 }
 
-/// Status da conta Mercado Pago DA RESOLUTOO (recebe as assinaturas dos
+/// Status da conta Mercado Pago DA SERVITRINE (recebe as assinaturas dos
 /// lojistas) — nunca a conta de um lojista específico, ver
 /// mercadopago_oauth.rs.
 pub async fn mercadopago_status(

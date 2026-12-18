@@ -39,9 +39,9 @@ interface LayoutCmsEditorProps {
 }
 
 const CONTACT_FIELDS: { key: string; label: string; placeholder: string }[] = [
-  { key: 'contato.whatsapp', label: 'WhatsApp da Resolutoo', placeholder: '5583999999999 (só números, com DDI+DDD)' },
-  { key: 'contato.email', label: 'E-mail da Resolutoo', placeholder: 'contato@resolutoo.com' },
-  { key: 'contato.instagram', label: 'Instagram da Resolutoo', placeholder: '@resolutoo' },
+  { key: 'contato.whatsapp', label: 'WhatsApp da Servitrine', placeholder: '5583999999999 (só números, com DDI+DDD)' },
+  { key: 'contato.email', label: 'E-mail da Servitrine', placeholder: 'contato@servitrine.pages.dev' },
+  { key: 'contato.instagram', label: 'Instagram da Servitrine', placeholder: '@servitrine' },
 ]
 
 export default function LayoutCmsEditor({
@@ -200,7 +200,7 @@ export default function LayoutCmsEditor({
         <div className="mb-4">
           <h2 className="font-bold text-sm">Contato & redes sociais</h2>
           <p className="text-xs text-uf-silver-dim mt-1">
-            Usado em toda a Resolutoo (landing, políticas, login) — troque aqui e reflete em todo lugar.
+            Usado em toda a Servitrine (landing, políticas, login) — troque aqui e reflete em todo lugar.
           </p>
         </div>
         <div className="grid sm:grid-cols-3 gap-3">
@@ -269,7 +269,7 @@ export default function LayoutCmsEditor({
               {tab === 'landing' && (
                 <div className="bg-uf-black text-uf-silver" key={`landing-${plans.map((p) => `${p.code}:${p.price_monthly}:${p.active}`).join('|')}`}>
                   <div className="px-6 py-3 border-b border-white/5 text-xs text-uf-silver-dim flex justify-between">
-                    <span className="font-black uf-text text-sm">Resolutoo</span>
+                    <span className="font-black uf-text text-sm">Servitrine</span>
                     <span>preview · /</span>
                   </div>
                   <Hero />

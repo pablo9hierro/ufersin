@@ -1,5 +1,5 @@
 -- get_order/track_orders_by_phone/estimate_shipping tinham o mesmo problema
--- de create_order: referenciavam resolutoo.orders/order_items/motoboys/
+-- de create_order: referenciavam servitrine.orders/order_items/motoboys/
 -- shipping_settings (vazias) em vez de loja.* (dados reais, por tenant).
 -- Sem isso, mesmo com create_order corrigido, o pedido some da tela
 -- seguinte (Pagamento/Consultar) e a estimativa de frete usa uma
@@ -7,17 +7,17 @@
 --
 -- CORREÇÃO (2026-09-11): este arquivo ainda usava `sunset.*`, nome antigo
 -- do schema antes de ser renomeado pra `loja` (mesmo achado/correção feita
--- em resolutoo_create_order_fiscal_context.sql). Sem isso, get_order/
+-- em servitrine_create_order_fiscal_context.sql). Sem isso, get_order/
 -- track_orders_by_phone/estimate_shipping quebravam com "relation does
 -- not exist" ou coluna ausente, dependendo do estado real do schema
 -- `sunset` (pode nem existir mais). Corrigido todo `sunset.*` pra `loja.*`.
 
-CREATE OR REPLACE FUNCTION resolutoo.get_order(p_order_id text)
+CREATE OR REPLACE FUNCTION servitrine.get_order(p_order_id text)
 RETURNS jsonb
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = resolutoo, loja, public
+SET search_path = servitrine, loja, public
 AS $$
   SELECT jsonb_build_object(
     'id', o.id,
@@ -57,25 +57,25 @@ AS $$
   LEFT JOIN loja.motoboys m ON m.id = o.motoboy_id
   WHERE o.id = p_order_id;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.get_order(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.get_order(text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.track_orders_by_phone(p_whatsapp text)
+CREATE OR REPLACE FUNCTION servitrine.track_orders_by_phone(p_whatsapp text)
 RETURNS jsonb
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = resolutoo, loja, public
+SET search_path = servitrine, loja, public
 AS $$
-  SELECT COALESCE(jsonb_agg(resolutoo.get_order(o.id) ORDER BY o.created_at DESC), '[]'::jsonb)
+  SELECT COALESCE(jsonb_agg(servitrine.get_order(o.id) ORDER BY o.created_at DESC), '[]'::jsonb)
   FROM loja.orders o
   WHERE o.customer_whatsapp = p_whatsapp;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.track_orders_by_phone(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.track_orders_by_phone(text) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.estimate_shipping(double precision, double precision);
+DROP FUNCTION IF EXISTS servitrine.estimate_shipping(double precision, double precision);
 
-CREATE OR REPLACE FUNCTION resolutoo.estimate_shipping(p_lat double precision, p_lng double precision, p_tenant_slug text DEFAULT NULL)
-RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = resolutoo, loja, public AS $$
+CREATE OR REPLACE FUNCTION servitrine.estimate_shipping(p_lat double precision, p_lng double precision, p_tenant_slug text DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = servitrine, loja, public AS $$
 DECLARE
   v_tenant_id text;
   v_settings loja.shipping_settings%ROWTYPE;
@@ -89,7 +89,7 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'shipping is not configured for this store';
   END IF;
-  v_km := resolutoo._distance_km(v_settings.store_lat, v_settings.store_lng, p_lat, p_lng);
+  v_km := servitrine._distance_km(v_settings.store_lat, v_settings.store_lng, p_lat, p_lng);
   RETURN jsonb_build_object(
     'km', round(v_km::numeric, 2),
     'price', round((v_km * v_settings.price_per_km)::numeric, 2),
@@ -98,6 +98,6 @@ BEGIN
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.estimate_shipping(double precision, double precision, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.estimate_shipping(double precision, double precision, text) TO anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';

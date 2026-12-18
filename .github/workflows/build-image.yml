@@ -25,6 +25,6 @@ jobs:
           context: .
           file: deploy/render/Dockerfile
           push: true
-          tags: ghcr.io/pablo9hierro/ufersin-api:latest
+          tags: ghcr.io/pablo9hierro/servitrine-api:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max

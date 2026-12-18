@@ -1,6 +1,6 @@
 -- =====================================================================
 -- BOOTSTRAP DO SCHEMA `ufersin` -- clone isolado da evolucao completa do
--- schema `ufersin` (Resolutoo Demo), gerado automaticamente a partir de:
+-- schema `ufersin` (Servitrine Demo), gerado automaticamente a partir de:
 --   1) juite/backend/migrations/000{1,2,3,4}_*.sql (tabelas base, via sqlx)
 --   2) ecommerce/supabase/*.sql (71 arquivos rodados a mao no SQL Editor,
 --      na ordem cronologica real de autoria -- historico do repo juite,
@@ -10,7 +10,7 @@
 --      com as versoes ATUAIS do ufersin (que ja incluem os campos
 --      cost_price/low_stock_threshold, desconto no PDV etc. desta sessao)
 --
--- O schema `ufersin` (producao real da Resolutoo Demo) NAO e tocado por
+-- O schema `ufersin` (producao real da Servitrine Demo) NAO e tocado por
 -- este script -- toda referencia a ele foi substituida por `ufersin`.
 --
 -- Rode uma unica vez no SQL Editor do projeto Supabase "juite"
@@ -393,8 +393,8 @@ ALTER TABLE ufersin.sessions ENABLE ROW LEVEL SECURITY;
 -- esse arquivo já foi rodado antes.
 DELETE FROM ufersin.admins a
   USING ufersin.admins b
-  WHERE a.email IN ('admin@resolutoo-demo.com', 'ufersin@gmail.com', 'pablo2@gmail.com')
-    AND b.email IN ('admin@resolutoo-demo.com', 'ufersin@gmail.com', 'pablo2@gmail.com')
+  WHERE a.email IN ('admin@servitrine-demo.com', 'ufersin@gmail.com', 'pablo2@gmail.com')
+    AND b.email IN ('admin@servitrine-demo.com', 'ufersin@gmail.com', 'pablo2@gmail.com')
     AND a.created_at > b.created_at;
 
 -- Re-hash das credenciais seedadas pelo backend Rust em argon2 (que o
@@ -402,9 +402,9 @@ DELETE FROM ufersin.admins a
 -- admin de teste pro e-mail/senha reais. WHERE cobre os e-mails antigos e o
 -- novo pra esse UPDATE poder ser re-executado sem erro.
 UPDATE ufersin.admins SET email = 'pablo2@gmail.com', password_hash = crypt('123456', gen_salt('bf'))
-  WHERE email IN ('admin@resolutoo-demo.com', 'ufersin@gmail.com', 'pablo2@gmail.com');
+  WHERE email IN ('admin@servitrine-demo.com', 'ufersin@gmail.com', 'pablo2@gmail.com');
 UPDATE ufersin.motoboys SET password_hash = crypt('motoboy123', gen_salt('bf'))
-  WHERE email = 'motoboy@resolutoo-demo.com';
+  WHERE email = 'motoboy@servitrine-demo.com';
 
 -- ─────────────────────────────────────────────────────
 -- 2. Login

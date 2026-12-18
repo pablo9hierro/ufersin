@@ -29,8 +29,8 @@ const PREVIEW_VARS: Record<string, string> = {
   motivo: 'O técnico responsável ficará indisponível no horário agendado.',
   endereco: 'Rua João Suassuna, Centro, Campina Grande - PB',
   mapa: 'https://maps.google.com/?q=Sua+Loja',
-  link_os: 'https://resolutoo.com/os/4821.pdf',
-  link_acompanhamento: 'https://resolutoo.com/consultar?phone=83988887777',
+  link_os: 'https://servitrine.pages.dev/os/4821.pdf',
+  link_acompanhamento: 'https://servitrine.pages.dev/consultar?phone=83988887777',
   link_pagamento: '00020126580014BR.GOV.BCB.PIX0136f4e2...5204000053039865802BR',
 }
 

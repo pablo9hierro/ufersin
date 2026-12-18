@@ -58,7 +58,7 @@ export default function DemoPlano() {
   const planoIndex = PLAN_ORDER.indexOf(planoCode)
   const isUnlocked = (a: AreaDef) => a.requiredPlan === null || PLAN_ORDER.indexOf(a.requiredPlan) <= planoIndex
 
-  // Abre `/demo/{role}/{plano}` (URL canônica Resolutoo). A página embute
+  // Abre `/demo/{role}/{plano}` (URL canônica Servitrine). A página embute
   // o motor via iframe já autenticado — nunca /loja/admin/login.
   const handleClick = (area: AreaDef) => {
     if (area.comingSoon || !isUnlocked(area)) return

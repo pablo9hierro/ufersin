@@ -51,7 +51,7 @@ fn build_invite_message(role: &str, name: &str, slug: &str, token: &str, code: &
     // build da plataforma (ver ufersin/frontend/scripts/embed-loja-demo.sh,
     // base=/loja/) -- sem o prefixo o link cai na landing Rodoletas (raiz do
     // domínio), não no app real, e a tela fica em branco.
-    let url = format!("https://resolutoo.com/loja/convite-funcionario/{token}");
+    let url = format!("https://servitrine.pages.dev/loja/convite-funcionario/{token}");
     let primeiro_nome = name.split_whitespace().next().unwrap_or(name);
     let msg = format!(
         "Oi, {primeiro_nome}! Você foi convidado(a) pra trabalhar como {papel} na loja *{slug}*!\n\n\

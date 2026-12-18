@@ -189,7 +189,7 @@ async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (isSeededDemoTenant() && /^\/api\/admin\/pdv\/pix/.test(path)) {
     if (/\/status$/.test(path)) return simulateDemoWrite<T>(JSON.stringify({ status: 'approved' }))
     const fakeCopiaCola =
-      '00020126580014BR.GOV.BCB.PIX0136demo-resolutoo-0000-0000-000000000000520400005303986540510.005802BR5913Resolutoo Demo6009SAO PAULO62070503***6304ABCD'
+      '00020126580014BR.GOV.BCB.PIX0136demo-servitrine-0000-0000-000000000000520400005303986540510.005802BR5913Servitrine Demo6009SAO PAULO62070503***6304ABCD'
     return simulateDemoWrite<T>(
       JSON.stringify({ payment_id: `demo-${Date.now()}`, qr_code: fakeCopiaCola, qr_code_base64: '' }),
     )

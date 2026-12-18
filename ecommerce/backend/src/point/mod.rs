@@ -7,11 +7,11 @@
 //! - Store: loja física cadastrada na conta Mercado Pago do tenant.
 //! - POS ("caixa"): ponto de venda dentro de uma Store.
 //! - Terminal: a maquininha física, associada a um POS pelo app oficial da
-//!   Mercado Pago (o Resolutoo nunca automatiza essa etapa -- a doc confirma
+//!   Mercado Pago (o Servitrine nunca automatiza essa etapa -- a doc confirma
 //!   que isso é feito no dispositivo/app, não por API de terceiro).
 //! - Point Order: a cobrança em si, enviada pro terminal.
 //! - Point Tap: operação feita pelo app Mercado Pago no celular do
-//!   colaborador -- não é um POS físico do Resolutoo, só documentado e
+//!   colaborador -- não é um POS físico do Servitrine, só documentado e
 //!   sinalizado (ver `point_tap_enabled` em `vendedores`).
 
 pub mod client;

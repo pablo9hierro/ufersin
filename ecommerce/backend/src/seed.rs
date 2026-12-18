@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use crate::auth::hash_password;
 
-/// Seeds one demo tenant ("Resolutoo Demo") on a Premium subscription —
+/// Seeds one demo tenant ("Servitrine Demo") on a Premium subscription —
 /// Premium so every feature-gated endpoint is reachable out of the box in
 /// local dev, matching "the exact same system as before, just SaaS-ready"
 /// rather than a locked-down trial. Plans/features/roles/permissions
@@ -25,14 +25,14 @@ pub async fn seed_if_empty(pool: &PgPool) -> anyhow::Result<()> {
     let org_id = Uuid::new_v4().to_string();
     sqlx::query("INSERT INTO organizations (id, name, email) VALUES ($1, $2, $3)")
         .bind(&org_id)
-        .bind("Resolutoo Demo")
-        .bind("contato@resolutoo-demo.com")
+        .bind("Servitrine Demo")
+        .bind("contato@servitrine-demo.com")
         .execute(pool)
         .await?;
 
     let tenant_id = Uuid::new_v4().to_string();
     let whatsapp_instance =
-        std::env::var("SEED_WHATSAPP_INSTANCE").unwrap_or_else(|_| "resolutoo-demo".to_string());
+        std::env::var("SEED_WHATSAPP_INSTANCE").unwrap_or_else(|_| "servitrine-demo".to_string());
     let pickup_address = std::env::var("SEED_STORE_PICKUP_ADDRESS")
         .unwrap_or_else(|_| "combine o endereço pelo WhatsApp da loja".to_string());
     sqlx::query(
@@ -41,8 +41,8 @@ pub async fn seed_if_empty(pool: &PgPool) -> anyhow::Result<()> {
     )
     .bind(&tenant_id)
     .bind(&org_id)
-    .bind("resolutoo-demo")
-    .bind("Resolutoo Demo")
+    .bind("servitrine-demo")
+    .bind("Servitrine Demo")
     .bind(&whatsapp_instance)
     .bind(&pickup_address)
     .execute(pool)
@@ -65,9 +65,9 @@ pub async fn seed_if_empty(pool: &PgPool) -> anyhow::Result<()> {
     )
     .bind(&admin_id)
     .bind(&tenant_id)
-    .bind("admin@resolutoo-demo.com")
+    .bind("admin@servitrine-demo.com")
     .bind(&admin_hash)
-    .bind("Admin Resolutoo Demo")
+    .bind("Admin Servitrine Demo")
     .execute(pool)
     .await?;
 
@@ -83,7 +83,7 @@ pub async fn seed_if_empty(pool: &PgPool) -> anyhow::Result<()> {
     .bind(&tenant_id)
     .bind("Motoboy Teste")
     .bind("83999990000")
-    .bind("motoboy@resolutoo-demo.com")
+    .bind("motoboy@servitrine-demo.com")
     .bind(&motoboy_hash)
     .execute(pool)
     .await?;
@@ -140,11 +140,11 @@ pub async fn seed_if_empty(pool: &PgPool) -> anyhow::Result<()> {
     .await?;
 
     println!("========================================");
-    println!(" Resolutoo Demo backend — seeded credentials");
+    println!(" Servitrine Demo backend — seeded credentials");
     println!("----------------------------------------");
-    println!(" Tenant slug: resolutoo-demo");
-    println!(" Admin:    admin@resolutoo-demo.com / {admin_password}");
-    println!(" Motoboy:  motoboy@resolutoo-demo.com / {motoboy_password}");
+    println!(" Tenant slug: servitrine-demo");
+    println!(" Admin:    admin@servitrine-demo.com / {admin_password}");
+    println!(" Motoboy:  motoboy@servitrine-demo.com / {motoboy_password}");
     println!("========================================");
 
     Ok(())
@@ -181,7 +181,7 @@ async fn ensure_demo_tenant(
     sqlx::query("INSERT INTO organizations (id, name, email) VALUES ($1, $2, $3)")
         .bind(&org_id)
         .bind(name)
-        .bind(format!("demo+{slug}@resolutoo.app"))
+        .bind(format!("demo+{slug}@servitrine.app"))
         .execute(&mut *conn)
         .await?;
 
@@ -275,7 +275,7 @@ async fn seed_demo_ecommerce(pool: &PgPool) -> anyhow::Result<()> {
         .await?;
 
     let admin_hash = hash_password("demo-nao-usar-login-por-senha").expect("hash demo admin password");
-    sqlx::query("INSERT INTO admins (id, tenant_id, email, password_hash, name) VALUES ($1, $2, 'admin@demo-ecommerce.resolutoo.app', $3, 'Admin (demo)')")
+    sqlx::query("INSERT INTO admins (id, tenant_id, email, password_hash, name) VALUES ($1, $2, 'admin@demo-ecommerce.servitrine.app', $3, 'Admin (demo)')")
         .bind(Uuid::new_v4().to_string())
         .bind(&tenant_id)
         .bind(&admin_hash)
@@ -286,7 +286,7 @@ async fn seed_demo_ecommerce(pool: &PgPool) -> anyhow::Result<()> {
     let staff_hash = hash_password("demo-nao-usar-login-por-senha").expect("hash demo staff password");
     sqlx::query(
         "INSERT INTO motoboys (id, tenant_id, name, phone, email, password_hash, active) \
-         VALUES ($1, $2, 'Motoboy Demo', '83999998888', 'motoboy@demo-ecommerce.resolutoo.app', $3, 1)",
+         VALUES ($1, $2, 'Motoboy Demo', '83999998888', 'motoboy@demo-ecommerce.servitrine.app', $3, 1)",
     )
     .bind(&motoboy_id)
     .bind(&tenant_id)
@@ -296,7 +296,7 @@ async fn seed_demo_ecommerce(pool: &PgPool) -> anyhow::Result<()> {
 
     sqlx::query(
         "INSERT INTO vendedores (id, tenant_id, name, email, password_hash, active, commission_active, commission_percent) \
-         VALUES ($1, $2, 'Vendedora Demo', 'vendedor@demo-ecommerce.resolutoo.app', $3, 1, 1, 5.0)",
+         VALUES ($1, $2, 'Vendedora Demo', 'vendedor@demo-ecommerce.servitrine.app', $3, 1, 1, 5.0)",
     )
     .bind(Uuid::new_v4().to_string())
     .bind(&tenant_id)
@@ -533,13 +533,13 @@ async fn seed_demo_eletronica_accessories(
 async fn seed_demo_eletronica(pool: &PgPool) -> anyhow::Result<()> {
     let mut tx = pool.begin().await?;
     let (tenant_id, created) =
-        ensure_demo_tenant(&mut tx, "demo-eletronica", "Resolutoo Assistência", "eletronicos", "plan_eletronica").await?;
+        ensure_demo_tenant(&mut tx, "demo-eletronica", "Servitrine Assistência", "eletronicos", "plan_eletronica").await?;
     if !created {
         // Backfill idempotente: tenant seedado antes desta rodada ainda tinha
         // o nome antigo "Demo Eletrônica" -- não é literalmente "VR Tech",
-        // mas o dono pediu a marca "Resolutoo Assistência Técnica" nessa
+        // mas o dono pediu a marca "Servitrine Assistência Técnica" nessa
         // demo; sem isso, só tenant novo (nunca seedado) ganharia o nome novo.
-        sqlx::query("UPDATE tenants SET name = 'Resolutoo Assistência' WHERE id = $1 AND name = 'Demo Eletrônica'")
+        sqlx::query("UPDATE tenants SET name = 'Servitrine Assistência' WHERE id = $1 AND name = 'Demo Eletrônica'")
             .bind(&tenant_id)
             .execute(&mut *tx)
             .await?;
@@ -597,7 +597,7 @@ async fn seed_demo_eletronica(pool: &PgPool) -> anyhow::Result<()> {
         .await?;
 
     let admin_hash = hash_password("demo-nao-usar-login-por-senha").expect("hash demo admin password");
-    sqlx::query("INSERT INTO admins (id, tenant_id, email, password_hash, name) VALUES ($1, $2, 'admin@demo-eletronica.resolutoo.app', $3, 'Admin (demo)')")
+    sqlx::query("INSERT INTO admins (id, tenant_id, email, password_hash, name) VALUES ($1, $2, 'admin@demo-eletronica.servitrine.app', $3, 'Admin (demo)')")
         .bind(Uuid::new_v4().to_string())
         .bind(&tenant_id)
         .bind(&admin_hash)

@@ -16,7 +16,7 @@ import type { StorefrontStyle } from '../lib/storefrontStyles'
 // voltava — nada tinha sido salvo no servidor ainda. Guarda um rascunho
 // local, restaurado com prioridade sobre o que veio do servidor (que
 // nesse momento ainda não tem o endereço de jeito nenhum).
-const ADDRESS_DRAFT_KEY = 'resolutoo_onboarding_endereco_draft'
+const ADDRESS_DRAFT_KEY = 'servitrine_onboarding_endereco_draft'
 
 function saveAddressDraft(endereco: string, numero: string) {
   try {

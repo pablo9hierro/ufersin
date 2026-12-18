@@ -253,7 +253,7 @@ export default function Assinar() {
     e.preventDefault()
     setError(null)
     if (!aceiteContrato) {
-      setError('Aceite o contrato de assinatura Resolutoo para continuar.')
+      setError('Aceite o contrato de assinatura Servitrine para continuar.')
       return
     }
     setLoading(true)
@@ -391,7 +391,7 @@ export default function Assinar() {
         >
           <div className="text-center mb-8">
             <Link to="/" className="text-2xl font-black uf-text">
-              Resolutoo
+              Servitrine
             </Link>
             <CmsText contentKey="assinar.title" as="p" className="text-uf-silver-dim text-sm mt-2 block" />
           </div>
@@ -512,7 +512,7 @@ export default function Assinar() {
                       className="text-uf-blue hover:underline"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      contrato de assinatura Resolutoo
+                      contrato de assinatura Servitrine
                     </Link>
                   </span>
                   Contrato entre você (lojista) e a plataforma. Veja também as{' '}
@@ -559,7 +559,7 @@ export default function Assinar() {
                 <QrCode className="w-5 h-5" /> Pague com Pix
               </h2>
               <p className="text-xs text-uf-silver-dim">
-                Escaneie o QR ou copie o código. Pagamento permanece em resolutoo.com — sem redirecionar ao Mercado
+                Escaneie o QR ou copie o código. Pagamento permanece em servitrine.pages.dev — sem redirecionar ao Mercado
                 Pago.
               </p>
 

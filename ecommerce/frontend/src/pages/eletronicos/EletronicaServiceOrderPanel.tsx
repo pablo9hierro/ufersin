@@ -16,7 +16,7 @@ import { useTenantConfig } from '../../hooks/useTenantConfig'
 // valor/observação/garantia por item (itens já comprometidos numa
 // conclusão anterior ficam travados numa reabertura), resumo fechado com
 // PDF (prévia/gerar/baixar) e reabertura (bloqueada se todas as garantias
-// já expiraram). Adaptado pro motor Resolutoo: upload via
+// já expiraram). Adaptado pro motor Servitrine: upload via
 // eletronicosAdmin.uploadMedia em vez de Supabase Storage direto, sem
 // canal realtime (Rust não expõe um -- os dados são recarregados a cada
 // ação local, que já é quem os modifica).

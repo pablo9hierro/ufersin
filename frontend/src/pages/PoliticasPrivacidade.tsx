@@ -35,7 +35,7 @@ export default function PoliticasPrivacidade() {
           transition={{ duration: 0.4 }}
         >
           <Link to="/" className="text-xl font-black uf-text">
-            Resolutoo
+            Servitrine
           </Link>
           <p className="text-xs text-uf-silver-dim mt-3 uppercase tracking-wide">
             Políticas e consentimentos

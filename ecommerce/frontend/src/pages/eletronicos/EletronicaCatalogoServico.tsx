@@ -214,7 +214,7 @@ export default function EletronicaCatalogoServico() {
         <Link to={`/${withTenantSearch()}`}>
           <img
             src={tenantConfig?.logo_url || LOGO_FALLBACK}
-            alt={tenantConfig?.loja_nome || 'Resolutoo Assistência'}
+            alt={tenantConfig?.loja_nome || 'Servitrine Assistência'}
             width={56}
             height={56}
             className="rounded-lg block"

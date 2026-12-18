@@ -1,6 +1,6 @@
 # Mercado Pago webhooks (Assinar / platform subscriptions)
 
-On-site Pix and card charges for Resolutoo plans go through Mercado Pago
+On-site Pix and card charges for Servitrine plans go through Mercado Pago
 **Payments API** (`POST /v1/payments`). Activation must flip the subscriber
 from `pendente` / `aguardando_pagamento` → `ativo` / `aguardando_onboarding`
 (or `provisionado` if the store already exists) **as soon as MP reports
@@ -13,7 +13,7 @@ https://ufersin-api-production.up.railway.app/api/webhooks/mercadopago
 ```
 
 In [Mercado Pago Developers](https://www.mercadopago.com.br/developers/panel) →
-**Your integrations** → application used by Resolutoo (Resolutoo / APP_USR) →
+**Your integrations** → application used by Servitrine (Servitrine / APP_USR) →
 **Webhooks**:
 
 1. Production URL: the URL above  

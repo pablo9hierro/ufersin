@@ -91,7 +91,7 @@ function BannerCarousel() {
     {
       key: 'hero',
       image: bannerImage,
-      label: firstPromo ? firstPromo.title : 'Resolutoo Demo',
+      label: firstPromo ? firstPromo.title : 'Servitrine Demo',
       subtitle: (firstPromo?.subtitle || 'Promoções'),
       onClick: firstPromo ? () => navigate(`/banner?promocao=${firstPromo.id}`) : undefined,
     },

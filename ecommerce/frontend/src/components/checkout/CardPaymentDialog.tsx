@@ -28,13 +28,13 @@ function stripCountryCode(digits: string): string {
 
 // O link de checkout transparente mandado pro WhatsApp do CLIENTE precisa
 // ser um link de VERDADE, aberto no celular DELE — nunca `localhost`, nem
-// quando o lojista está testando com o Resolutoo rodando local (o celular
+// quando o lojista está testando com o Servitrine rodando local (o celular
 // do cliente não tem como alcançar o localhost do computador do lojista).
-// Mesmo padrão de `/loja` embutido sob resolutoo.com usado em produção
+// Mesmo padrão de `/loja` embutido sob servitrine.pages.dev usado em produção
 // (ver ecommerce/frontend/vite.config.ts `VITE_BASE_PATH` e
 // .github/workflows/deploy-vercel.yml) — força esse domínio SEMPRE nesse
 // link específico, independente de onde o admin está rodando agora.
-export const PRODUCTION_CHECKOUT_ORIGIN = 'https://resolutoo.com/loja'
+export const PRODUCTION_CHECKOUT_ORIGIN = 'https://servitrine.pages.dev/loja'
 
 /** Cartão de verdade via Mercado Pago — 3 formas, sempre a mesma conta do
  * tenant que já processa Pix. Um componente só, reaproveitado nos 4 skins

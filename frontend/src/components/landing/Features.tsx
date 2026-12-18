@@ -79,7 +79,7 @@ export default function Features() {
           </h2>
           <p className="mt-4 text-uf-silver-dim max-w-xl mx-auto">
             <CmsText contentKey="features.sub">
-              Nada de juntar cinco ferramentas diferentes. A Resolutoo já vem com o que uma loja online
+              Nada de juntar cinco ferramentas diferentes. A Servitrine já vem com o que uma loja online
               de verdade precisa pra vender.
             </CmsText>
           </p>

@@ -974,7 +974,7 @@ pub async fn cancelar(
     };
 
     let c = client(&state)?;
-    c.cancelar(empresa_id, jubilados_nota_id, "Cancelamento solicitado pelo lojista via Resolutoo").await?;
+    c.cancelar(empresa_id, jubilados_nota_id, "Cancelamento solicitado pelo lojista via Servitrine").await?;
 
     sqlx::query("UPDATE fiscal_documents SET status = 'cancelada', updated_at = now()::text WHERE id = $1")
         .bind(&doc_id)
@@ -1004,7 +1004,7 @@ pub async fn cancelar_por_nota(
     let justificativa = body
         .justificativa
         .filter(|s| s.trim().len() >= 15)
-        .unwrap_or_else(|| "Cancelamento solicitado pelo lojista via Resolutoo".to_string());
+        .unwrap_or_else(|| "Cancelamento solicitado pelo lojista via Servitrine".to_string());
 
     let c = client(&state)?;
     c.cancelar(empresa_id, nota_fiscal_id, &justificativa).await?;

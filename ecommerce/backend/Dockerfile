@@ -1,4 +1,4 @@
-# Motor multi-tenant (ecommerce/backend) — mesmo projeto servidor `resolutoo`.
+# Motor multi-tenant (ecommerce/backend) — mesmo projeto servidor `servitrine`.
 FROM rust:1.88-bookworm AS builder
 WORKDIR /app
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./

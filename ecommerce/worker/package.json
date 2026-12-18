@@ -1,5 +1,5 @@
 {
-  "name": "resolutoo-demo-worker",
+  "name": "servitrine-demo-worker",
   "private": true,
   "scripts": {
     "dev": "wrangler dev",

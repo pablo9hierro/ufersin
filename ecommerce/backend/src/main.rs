@@ -151,7 +151,7 @@ async fn main() -> anyhow::Result<()> {
     // working whether it's deployed before or after the live rename — safe
     // to drop once the rename is confirmed stable.
     //
-    // "resolutoo" is where the legacy Postgres RPC functions actually live in
+    // "servitrine" is where the legacy Postgres RPC functions actually live in
     // production today (motoboy_start_run, motoboy_active_run, etc. -- see
     // supabase/*.sql) -- confirmed via pg_proc that this production DB has
     // ZERO functions under "sunset" (only tables/apps that were never
@@ -165,7 +165,7 @@ async fn main() -> anyhow::Result<()> {
         .max_connections(5)
         .after_connect(|conn, _meta| {
             Box::pin(async move {
-                sqlx::query("SET search_path TO loja, resolutoo, sunset, public")
+                sqlx::query("SET search_path TO loja, servitrine, sunset, public")
                     .execute(conn)
                     .await?;
                 Ok(())
@@ -209,7 +209,7 @@ async fn main() -> anyhow::Result<()> {
     // OSRM falha silenciosamente com "osrm route failed" (BUG-014).
     let http = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(20))
-        .user_agent("Resolutoo/1.0 (+https://resolutoo.com)")
+        .user_agent("Servitrine/1.0 (+https://servitrine.pages.dev)")
         .build()
         .expect("failed to build reqwest client");
 
@@ -246,7 +246,7 @@ async fn main() -> anyhow::Result<()> {
     // to local dev plus the production domain this project deploys to.
     let cors_origins: Vec<HeaderValue> = std::env::var("CORS_ORIGINS")
         .unwrap_or_else(|_| {
-            "http://localhost:5173,https://resolutoo.com,https://www.resolutoo.com".to_string()
+            "http://localhost:5173,https://servitrine.pages.dev,https://www.servitrine.pages.dev".to_string()
         })
         .split(',')
         .filter(|s| !s.trim().is_empty())
@@ -265,7 +265,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/auth/motoboy/login", post(routes::auth::motoboy_login))
         .route("/api/auth/vendedor/login", post(routes::auth::vendedor_login))
         .route("/api/auth/cozinha/login", post(routes::auth::cozinha_login))
-        // Demo pública Resolutoo — só enxerga os tenants fixos
+        // Demo pública Servitrine — só enxerga os tenants fixos
         // "demo-ecommerce"/"demo-eletronica" seedados por
         // seed::seed_demo_tenants, nunca uma loja real. Ver routes/demo.rs.
         .route("/demo/tokens", get(routes::demo::demo_tokens))

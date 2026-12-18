@@ -15,7 +15,7 @@ HTTPS URL.`
 **Causa raiz (duas variantes, ambas já aconteceram):**
 1. `src/middleware.ts` roda no matcher de **todas** as rotas só pra renovar a
    sessão da plataforma via `createServerClient`. Se
-   `NEXT_PUBLIC_RESOLUTOO_SUPABASE_URL`/`_ANON_KEY` estiverem ausentes ou
+   `NEXT_PUBLIC_SERVITRINE_SUPABASE_URL`/`_ANON_KEY` estiverem ausentes ou
    inválidas no bundle, o construtor do client lança e — sem guarda — isso
    vira 500 em TUDO, não só em rotas que precisam de sessão.
 2. A env var em si fica **corrompida no dashboard do Vercel** (não no
@@ -34,12 +34,12 @@ Supabase não pode virar 500 global.
 ```bash
 cd caralho
 # 1. Confirma que a env var no Vercel bate com o valor real
-npx vercel env ls production | grep RESOLUTOO
+npx vercel env ls production | grep SERVITRINE
 
 # 2. Se suspeitar de corrupção, reescreve do zero (nunca edita in-place)
-npx vercel env rm NEXT_PUBLIC_RESOLUTOO_SUPABASE_URL production --yes
-cat .env.local | grep NEXT_PUBLIC_RESOLUTOO_SUPABASE_URL= | cut -d= -f2- | npx vercel env add NEXT_PUBLIC_RESOLUTOO_SUPABASE_URL production
-# idem pra NEXT_PUBLIC_RESOLUTOO_SUPABASE_ANON_KEY
+npx vercel env rm NEXT_PUBLIC_SERVITRINE_SUPABASE_URL production --yes
+cat .env.local | grep NEXT_PUBLIC_SERVITRINE_SUPABASE_URL= | cut -d= -f2- | npx vercel env add NEXT_PUBLIC_SERVITRINE_SUPABASE_URL production
+# idem pra NEXT_PUBLIC_SERVITRINE_SUPABASE_ANON_KEY
 
 # 3. NEXT_PUBLIC_* só entra no bundle em BUILD TIME -- reescrever a env
 #    var sozinha não conserta nada até redeployar:
@@ -50,7 +50,7 @@ npx vercel --prod --yes --force
 
 ## 2. `ufersin/frontend` — deploy "não vai pro ar" apesar de `git push`
 
-**Sintoma:** código commitado e pushado pra `main`, mas `resolutoo.com`
+**Sintoma:** código commitado e pushado pra `main`, mas `servitrine.pages.dev`
 continua servindo a versão antiga. `npx vercel ls` mostra o deploy mais
 recente com idade de horas, sem nenhum novo depois do push.
 

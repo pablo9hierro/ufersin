@@ -134,7 +134,7 @@ pub struct CheckoutAcceptInput {
     pub channel: Option<String>,
 }
 
-/// Aceite do cliente no checkout da loja (público; sem auth Resolutoo).
+/// Aceite do cliente no checkout da loja (público; sem auth Servitrine).
 pub async fn accept_checkout(
     State(state): State<AppState>,
     Json(body): Json<CheckoutAcceptInput>,

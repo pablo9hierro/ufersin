@@ -12,7 +12,7 @@ function roleFromPath(pathname: string): DemoRole | null {
 
 /**
  * Shell da demo pública: URL canônica em `/demo/{role}/{plano}` (barra de
- * endereço Resolutoo). O motor embutido sob `/loja` entra via iframe já
+ * endereço Servitrine). O motor embutido sob `/loja` entra via iframe já
  * autenticado em modo mock — o usuário nunca vê `/loja/admin/login`.
  */
 export default function DemoExperience() {

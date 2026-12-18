@@ -8,7 +8,7 @@ import { productService } from '../../services/productService'
 // Port 1:1 de src/app/dashboard/pdv/PdvClient.tsx do vrtech -- busca
 // combinada produto+serviço, carrinho com quantidade/agendamento inline
 // por serviço, checkout com Pix/cartão/dinheiro (dialogs reais), polling
-// de status do Pix. Adaptado pro motor Resolutoo: cada item do carrinho
+// de status do Pix. Adaptado pro motor Servitrine: cada item do carrinho
 // vira uma chamada `addItem` (o Rust resolve o total pela soma dos itens
 // persistidos) em vez de um POST único com o carrinho inteiro (a API do
 // vrtech original também resolvia preço/label client-side, então o

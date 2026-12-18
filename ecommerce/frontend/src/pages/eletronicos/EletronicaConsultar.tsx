@@ -35,7 +35,7 @@ import LiveTrackingMap from '../../components/eletronicos/LiveTrackingMap'
 // Port 1:1 de src/app/consultar/ConsultarView.tsx do vrtech -- mesmo tema
 // (gradiente vr-graphite->vr-black, card branco, timeline com etapas
 // pontilhadas), mesmo STATUS_MAP/STAGES (adaptado pros nomes reais de
-// ServiceStatus que o backend Resolutoo usa), gate de OTP por WhatsApp
+// ServiceStatus que o backend Servitrine usa), gate de OTP por WhatsApp
 // (telefone -> valida se tem atendimento -> código de 3 dígitos mandado
 // por WhatsApp -> resultados), cancelamento de solicitação pendente
 // (CancelModal real) e link do PDF de diagnóstico (além do PDF da OS).

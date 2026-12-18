@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Ponte MCP stdio -> HTTP. O servidor MCP de verdade é o motor (POST /mcp);
 // aqui só repassamos mensagens JSON-RPC, uma por linha.
-//   RESOLUTOO_MCP_TOKEN  token criado no painel da loja (Assistente MCP)
-//   RESOLUTOO_MCP_URL    padrão http://localhost:4000/mcp
+//   SERVITRINE_MCP_TOKEN  token criado no painel da loja (Assistente MCP)
+//   SERVITRINE_MCP_URL    padrão http://localhost:4000/mcp
 import readline from 'node:readline'
 
-const url = process.env.RESOLUTOO_MCP_URL || 'http://localhost:4000/mcp'
-const token = process.env.RESOLUTOO_MCP_TOKEN
+const url = process.env.SERVITRINE_MCP_URL || 'http://localhost:4000/mcp'
+const token = process.env.SERVITRINE_MCP_TOKEN
 if (!token) {
-  process.stderr.write('Defina RESOLUTOO_MCP_TOKEN.\n')
+  process.stderr.write('Defina SERVITRINE_MCP_TOKEN.\n')
   process.exit(1)
 }
 
@@ -34,7 +34,7 @@ async function forward(line) {
     if (!res.ok) return fail(body?.error?.message ?? body?.error ?? `HTTP ${res.status}`)
     send(body)
   } catch (e) {
-    fail(`Resolutoo indisponível em ${url}: ${e.message}`)
+    fail(`Servitrine indisponível em ${url}: ${e.message}`)
   }
 }
 

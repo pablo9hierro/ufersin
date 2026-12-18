@@ -1,4 +1,4 @@
--- Módulo de contratos Resolutoo (PandaDoc-ready).
+-- Módulo de contratos Servitrine (PandaDoc-ready).
 -- Cláusulas ficam no PandaDoc; aqui: catálogo, versões, vias e aceites locais.
 
 ALTER TABLE subscribers
@@ -65,7 +65,7 @@ CREATE INDEX IF NOT EXISTS idx_contract_documents_subscriber
 CREATE INDEX IF NOT EXISTS idx_contract_documents_kind_status
   ON contract_documents (kind, status);
 
--- Aceite local (checkbox Resolutoo) — válido mesmo sem PandaDoc ligado
+-- Aceite local (checkbox Servitrine) — válido mesmo sem PandaDoc ligado
 CREATE TABLE IF NOT EXISTS contract_acceptances (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   kind TEXT NOT NULL CHECK (kind IN (
@@ -99,7 +99,7 @@ INSERT INTO contract_templates (kind, title, description)
 VALUES
   (
     'platform_subscription',
-    'Contrato de assinatura Resolutoo',
+    'Contrato de assinatura Servitrine',
     'Contrato lojista × plataforma na assinatura do plano. Cláusulas a formular.'
   ),
   (

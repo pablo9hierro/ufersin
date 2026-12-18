@@ -1,4 +1,4 @@
-# Contratos Resolutoo (checkbox) × PandaDoc opcional
+# Contratos Servitrine (checkbox) × PandaDoc opcional
 
 ## Estratégia de produto (produção)
 
@@ -40,7 +40,7 @@ Assinatura do plano **não** depende de template nem de webhook PandaDoc.
 
 Texto completo (PT-BR, regra dos 7 dias + disponibilidade / SLA 3h): `docs/pandadoc-template-plano-essential.md`  
 PDF / MD para arquivo interno: `scripts/generate-essential-contract-pdf.py` →  
-`C:\Users\pablo\Documents\resolutoo-contrato-plano-essential.pdf` e `.md`
+`C:\Users\pablo\Documents\servitrine-contrato-plano-essential.pdf` e `.md`
 
 ## API
 

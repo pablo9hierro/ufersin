@@ -23,7 +23,7 @@ pub struct OnboardingInput {
     pub banner_url: Option<String>,
     pub slug: String,
 
-    // Etapa 1 (Resolutoo /onboarding) — painel liberado após provision.
+    // Etapa 1 (Servitrine /onboarding) — painel liberado após provision.
     pub documento: String,
     pub tipo_documento: String, // 'cnpj' | 'cpf'
     #[serde(default)]
@@ -1085,7 +1085,7 @@ pub async fn sync_ecommerce_admin_password(
 }
 
 /// Sync ecommerce tenant + subscription status without deleting store data.
-/// Maps Resolutoo subscriber status → ecommerce tenant status:
+/// Maps Servitrine subscriber status → ecommerce tenant status:
 /// - `ativo` → `ativo`
 /// - `pausado` / `pendente` / `inadimplente` / `suspenso` → `suspenso`
 /// - `cancelado` / `sem_assinatura` → `cancelado`

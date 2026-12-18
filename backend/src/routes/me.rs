@@ -225,7 +225,7 @@ pub async fn me(State(state): State<AppState>, AuthSubscriber(claims): AuthSubsc
     };
 
     let metodo_pagamento = row.gateway.as_deref().map(|_| "Cartão de crédito".to_string());
-    let dominio = row.slug.as_ref().map(|s| format!("resolutoo.com/loja/?tenant={s}"));
+    let dominio = row.slug.as_ref().map(|s| format!("servitrine.pages.dev/loja/?tenant={s}"));
     let refund_eligible_on_cancel = within_cancel_refund_window(row.created_at);
 
     Ok(Json(MeResponse {

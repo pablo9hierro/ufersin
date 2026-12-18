@@ -451,7 +451,7 @@ pub async fn set_employee_pos(
 //
 // Point Tap NÃO é POS físico -- é o funcionário usando o próprio app
 // Mercado Pago, com o acesso de colaborador da conta do negócio. O
-// Resolutoo nunca guarda senha/login do Mercado Pago aqui, nunca cria um
+// Servitrine nunca guarda senha/login do Mercado Pago aqui, nunca cria um
 // "operador Tap" por API (não existe endpoint público oficial pra isso) --
 // só guarda a flag interna + o e-mail usado no convite oficial, pra saber
 // quem está habilitado e orientar o convite. Endpoint dedicado (em vez de
@@ -568,7 +568,7 @@ pub async fn create_order(
         &external_pos_id,
         input.amount,
         &input.idempotency_ref,
-        "Cobrança Resolutoo",
+        "Cobrança Servitrine",
     )
     .await;
 
@@ -741,7 +741,7 @@ pub(crate) async fn charge_order_point_for(
         return Err(AppError::Conflict("Já existe uma cobrança em andamento para este pedido.".to_string()));
     };
 
-    let result = point_client::create_order(state, &token, &external_pos_id, amount, order_id, "Cobrança Resolutoo").await;
+    let result = point_client::create_order(state, &token, &external_pos_id, amount, order_id, "Cobrança Servitrine").await;
     let (status, mp_order_id) = match &result {
         Ok(r) => (PointOrderStatus::from_mp_status(r.status.as_deref().unwrap_or("created")), Some(r.id.clone())),
         Err(_) => (PointOrderStatus::Failed, None),

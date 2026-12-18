@@ -40,7 +40,7 @@ lógica do ufersin").
   (`GOOGLE_ROUTES_API_KEY`) antes mesmo desse refactor — comportamento
   mantido, exatamente como pedido ("nunca criar chave por loja").
 - **Login resolve tenant**: `POST /api/auth/admin/login` aceita
-  `tenant_slug` opcional. Com slug (deep link Resolutoo) autentica naquela
+  `tenant_slug` opcional. Com slug (deep link Servitrine) autentica naquela
   loja; sem slug, resolve pelo e-mail+senha entre `admins` e devolve
   `tenant_slug` no body — o JWT sempre carrega `tenant_id`. Se o mesmo
   e-mail+senha bater em mais de uma loja, exige o link com slug.
@@ -49,7 +49,7 @@ lógica do ufersin").
   Postgres local na porta 5433. `backend/.env` já aponta pra ele. Rodando
   `cargo run` de dentro de `backend/`, as migrations (incluindo a nova
   0005) e o seed (`backend/src/seed.rs`) criam um tenant de demonstração
-  ("Resolutoo Demo", slug `resolutoo-demo`) com assinatura Premium ativa —
+  ("Servitrine Demo", slug `servitrine-demo`) com assinatura Premium ativa —
   então tudo funciona igual ao sistema original, só que dentro da nova
   arquitetura.
 - **RLS desenhado, não ainda forçado**: toda tabela de tenant tem política

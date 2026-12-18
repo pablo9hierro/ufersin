@@ -289,7 +289,7 @@ async function request<T>(
     // dois paths especificamente.
     if (/\/(create-pix-payment|refresh-payment)(\?|$)/.test(path)) {
       const fakeCopiaCola =
-        '00020126580014BR.GOV.BCB.PIX0136demo-resolutoo-0000-0000-000000000000520400005303986540510.005802BR5913Resolutoo Demo6009SAO PAULO62070503***6304ABCD'
+        '00020126580014BR.GOV.BCB.PIX0136demo-servitrine-0000-0000-000000000000520400005303986540510.005802BR5913Servitrine Demo6009SAO PAULO62070503***6304ABCD'
       return simulateDemoWrite<T>(JSON.stringify({ pix_copia_cola: fakeCopiaCola, pix_payment_id: `demo-${Date.now()}` }))
     }
     return simulateDemoWrite<T>(rest.body)
@@ -348,7 +348,7 @@ async function request<T>(
 }
 
 /**
- * Catálogo público Resolutoo: admin grava em motor (`sunset.products` +
+ * Catálogo público Servitrine: admin grava em motor (`sunset.products` +
  * tenant_id). Sem slug, fallback legacy Supabase (single-tenant / demo DB).
  * Com slug, SEMPRE motor — nunca misturar com `ufersin.products` (era a
  * causa do catálogo vazio com produtos no admin).
@@ -410,7 +410,7 @@ const tenantAwarePublicCatalog = {
   },
   storeStatus: {
     // Mesmo motivo do catálogo: sem isso a vitrine lia horário via Supabase
-    // (schema `resolutoo`, legado) enquanto o admin salva no motor — dois
+    // (schema `servitrine`, legado) enquanto o admin salva no motor — dois
     // bancos diferentes, então a vitrine nunca via os horários salvos.
     get: async () => {
       const base = enginePublicCatalogBase()
@@ -533,7 +533,7 @@ export function computeLucroFromOrders(
 }
 
 const remoteApi = {
-  // Catálogo Resolutoo: motor por slug (mesma fonte do admin). Legacy
+  // Catálogo Servitrine: motor por slug (mesma fonte do admin). Legacy
   // single-tenant / sem slug → Supabase RLS (supabasePublicApi).
   categories: tenantAwarePublicCatalog.categories,
   products: tenantAwarePublicCatalog.products,
@@ -585,7 +585,7 @@ const remoteApi = {
   },
   // Login admin → motor motor (Argon2 + JWT com tenant_id).
   // `tenant_slug` é opcional: o backend resolve a loja pelo e-mail+senha.
-  // Deep link do dashboard Resolutoo ainda pode pré-preencher o slug.
+  // Deep link do dashboard Servitrine ainda pode pré-preencher o slug.
   auth: {
     adminLogin: async (email: string, password: string, tenantSlug?: string) => {
       const slug = tenantSlug?.trim().toLowerCase()
@@ -648,7 +648,7 @@ const remoteApi = {
     peekClaimableCoupon: supabasePublicApi.customerAuth.peekClaimableCoupon,
     claimCoupon: supabasePublicApi.customerAuth.claimCoupon,
   },
-  // CRUD do admin: JWT motor (Resolutoo multi-tenant) → /api/admin/*;
+  // CRUD do admin: JWT motor (Servitrine multi-tenant) → /api/admin/*;
   // sessão Supabase (Sunset legado / schema single-tenant) → RPCs.
   admin: {
     categories: {
@@ -1933,7 +1933,7 @@ const remoteApi = {
       connect: () => request<WhatsAppConnect>('/api/admin/whatsapp/connect', { token: adminToken() }),
       logout: () => request<void>('/api/admin/whatsapp/logout', { method: 'POST', token: adminToken() }),
       // Mesmo motor motor das demais rotas WhatsApp — AdminTenant no
-      // backend (JWT Resolutoo OU sessão sunset), igual status/connect.
+      // backend (JWT Servitrine OU sessão sunset), igual status/connect.
       connectionEvents: () =>
         request<
           {

@@ -1,6 +1,6 @@
-# Schema `resolutoo` — estado real (levantado em 2026-08-05)
+# Schema `servitrine` — estado real (levantado em 2026-08-05)
 
-Isso é o schema literalmente chamado `resolutoo` no Postgres. **Não confundir** com o
+Isso é o schema literalmente chamado `servitrine` no Postgres. **Não confundir** com o
 dump que você colou antes — aquele tinha políticas RLS chamadas `sunset_anon_select_*`,
 ou seja, é o schema `sunset` (a loja de verdade, que está virando `loja` nesta sessão),
 não este aqui.
@@ -10,7 +10,7 @@ não este aqui.
 - `customers`, `sessions`, `customer_password_resets` — sistema de login do cliente
   (RPC `customer_register/login/reset_password/verify_reset_code`)
 - `subscribers`, `rodoletas_subscribers` — dados dos lojistas assinantes (o dashboard
-  Resolutoo/UFERSIN usa isso)
+  Servitrine/UFERSIN usa isso)
 - `platform_admins`, `platform_plans`, `platform_content`, `platform_costs`,
   `platform_coupons`, `platform_coupon_redemptions` — superadmin da plataforma
 - `contract_templates`, `contract_template_versions`, `contract_documents`,
@@ -31,7 +31,7 @@ nenhuma é chamada — isso segue como item pendente do backlog.
 
 ---
 
-# Schema `resolutoo` (real, live) — structure only (no data access from this role)
+# Schema `servitrine` (real, live) — structure only (no data access from this role)
 
 ## Table `_sqlx_migrations`
 

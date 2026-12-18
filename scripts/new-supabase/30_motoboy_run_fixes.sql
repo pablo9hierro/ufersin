@@ -1,10 +1,10 @@
 -- 30_motoboy_run_fixes.sql -- roda DEPOIS que o backend do ecommerce subiu (precisa de loja.orders / loja.motoboys).
--- As RPCs legadas de corrida do motoboy liam resolutoo.orders (tabela legada VAZIA); os pedidos reais vivem em loja.*.
+-- As RPCs legadas de corrida do motoboy liam servitrine.orders (tabela legada VAZIA); os pedidos reais vivem em loja.*.
 -- Estas são as versões corrigidas (as mesmas aplicadas manualmente em produção em 19/09/2026).
 SET check_function_bodies = off;
 
-CREATE OR REPLACE FUNCTION resolutoo._optimize_route(p_order_ids text[])
-RETURNS text[] LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine._optimize_route(p_order_ids text[])
+RETURNS text[] LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_tenant_id text;
   v_store_lat double precision;
@@ -30,7 +30,7 @@ BEGIN
     v_best_dist := NULL;
     FOREACH v_id IN ARRAY v_remaining LOOP
       SELECT customer_lat, customer_lng INTO v_lat, v_lng FROM loja.orders WHERE id = v_id;
-      v_dist := resolutoo._distance_km(v_cur_lat, v_cur_lng, v_lat, v_lng);
+      v_dist := servitrine._distance_km(v_cur_lat, v_cur_lng, v_lat, v_lng);
       IF v_best_dist IS NULL OR v_dist < v_best_dist THEN
         v_best_dist := v_dist;
         v_best_id := v_id;
@@ -45,14 +45,14 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo.motoboy_start_run(
+CREATE OR REPLACE FUNCTION servitrine.motoboy_start_run(
   p_token text,
   p_order_ids text[],
   p_precomputed_order text[] DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_motoboy_id text := resolutoo._require_motoboy(p_token);
+  v_motoboy_id text := servitrine._require_motoboy(p_token);
   v_run_id text := gen_random_uuid()::text;
   v_sequence text[];
   v_order loja.orders%ROWTYPE;
@@ -62,7 +62,7 @@ BEGIN
   IF p_order_ids IS NULL OR array_length(p_order_ids, 1) IS NULL THEN
     RAISE EXCEPTION 'select at least one order to start a run';
   END IF;
-  IF EXISTS (SELECT 1 FROM resolutoo.motoboy_runs WHERE motoboy_id = v_motoboy_id AND status = 'ativo') THEN
+  IF EXISTS (SELECT 1 FROM servitrine.motoboy_runs WHERE motoboy_id = v_motoboy_id AND status = 'ativo') THEN
     RAISE EXCEPTION 'you already have an active run -- finish it before starting another';
   END IF;
 
@@ -85,7 +85,7 @@ BEGIN
     END IF;
     v_sequence := p_precomputed_order;
   ELSE
-    v_sequence := resolutoo._optimize_route(v_distinct_ids);
+    v_sequence := servitrine._optimize_route(v_distinct_ids);
   END IF;
 
   UPDATE loja.orders
@@ -93,25 +93,25 @@ BEGIN
         updated_at = now()::text
     WHERE id = ANY(p_order_ids);
 
-  INSERT INTO resolutoo.motoboy_runs (id, motoboy_id, order_ids)
+  INSERT INTO servitrine.motoboy_runs (id, motoboy_id, order_ids)
     VALUES (v_run_id, v_motoboy_id, v_sequence);
 
-  RETURN resolutoo._run_json(v_run_id);
+  RETURN servitrine._run_json(v_run_id);
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo.motoboy_complete_current_delivery(
+CREATE OR REPLACE FUNCTION servitrine.motoboy_complete_current_delivery(
   p_token text,
   p_payment_confirmed boolean DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_motoboy_id text := resolutoo._require_motoboy(p_token);
-  v_run resolutoo.motoboy_runs%ROWTYPE;
+  v_motoboy_id text := servitrine._require_motoboy(p_token);
+  v_run servitrine.motoboy_runs%ROWTYPE;
   v_order_id text;
   v_order loja.orders%ROWTYPE;
 BEGIN
-  SELECT * INTO v_run FROM resolutoo.motoboy_runs WHERE motoboy_id = v_motoboy_id AND status = 'ativo';
+  SELECT * INTO v_run FROM servitrine.motoboy_runs WHERE motoboy_id = v_motoboy_id AND status = 'ativo';
   IF NOT FOUND THEN
     RAISE EXCEPTION 'no active run';
   END IF;
@@ -122,7 +122,7 @@ BEGIN
     RAISE EXCEPTION 'order % not found', v_order_id;
   END IF;
 
-  PERFORM resolutoo._confirm_payment_if_needed(v_order.payment_method, v_order.payment_status, p_payment_confirmed);
+  PERFORM servitrine._confirm_payment_if_needed(v_order.payment_method, v_order.payment_status, p_payment_confirmed);
 
   UPDATE loja.orders SET
     status = 'concluido',
@@ -131,19 +131,19 @@ BEGIN
   WHERE id = v_order_id;
 
   IF v_run.current_index + 1 >= array_length(v_run.order_ids, 1) THEN
-    UPDATE resolutoo.motoboy_runs SET status = 'concluido', finished_at = now(), updated_at = now() WHERE id = v_run.id;
+    UPDATE servitrine.motoboy_runs SET status = 'concluido', finished_at = now(), updated_at = now() WHERE id = v_run.id;
   ELSE
-    UPDATE resolutoo.motoboy_runs SET current_index = current_index + 1, updated_at = now() WHERE id = v_run.id;
+    UPDATE servitrine.motoboy_runs SET current_index = current_index + 1, updated_at = now() WHERE id = v_run.id;
   END IF;
 
-  RETURN resolutoo._run_json(v_run.id);
+  RETURN servitrine._run_json(v_run.id);
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION resolutoo.motoboy_start_run(text, text[], text[]) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION resolutoo.motoboy_complete_current_delivery(text, boolean) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.motoboy_start_run(text, text[], text[]) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.motoboy_complete_current_delivery(text, boolean) TO anon, authenticated;
 
--- A FK de motoboy_runs apontava pra resolutoo.motoboys (legada, vazia); o motoboy real vive em loja.motoboys.
-ALTER TABLE resolutoo.motoboy_runs DROP CONSTRAINT IF EXISTS motoboy_runs_motoboy_id_fkey;
-ALTER TABLE resolutoo.motoboy_runs ADD CONSTRAINT motoboy_runs_motoboy_id_fkey
+-- A FK de motoboy_runs apontava pra servitrine.motoboys (legada, vazia); o motoboy real vive em loja.motoboys.
+ALTER TABLE servitrine.motoboy_runs DROP CONSTRAINT IF EXISTS motoboy_runs_motoboy_id_fkey;
+ALTER TABLE servitrine.motoboy_runs ADD CONSTRAINT motoboy_runs_motoboy_id_fkey
   FOREIGN KEY (motoboy_id) REFERENCES loja.motoboys(id) ON DELETE CASCADE;

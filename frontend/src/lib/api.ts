@@ -591,7 +591,7 @@ export const api = {
       tokenOverride ? { headers: { Authorization: `Bearer ${tokenOverride}` } } : undefined,
     ),
   superadminOverview: () => request<SuperadminOverview>('/api/superadmin/overview'),
-  /** Conta Mercado Pago DA RESOLUTOO (recebe as assinaturas dos lojistas) — nunca a de um lojista. */
+  /** Conta Mercado Pago DA SERVITRINE (recebe as assinaturas dos lojistas) — nunca a de um lojista. */
   superadminMercadoPagoStatus: () =>
     request<{ connected: boolean; connection_status: string | null }>('/api/superadmin/mercadopago/status'),
   superadminMercadoPagoOAuthStart: () =>

@@ -174,7 +174,7 @@ impl FromRequestParts<AppState> for AdminOrCozinhaUser {
     }
 }
 
-/// Admin autenticado via JWT (Resolutoo multi-tenant) **ou** sessão opaca
+/// Admin autenticado via JWT (Servitrine multi-tenant) **ou** sessão opaca
 /// `sunset.sessions` (Sunset legado). Só devolve o `tenant_id` — suficiente
 /// pras rotas de WhatsApp/upload que não precisam do subject.
 pub struct AdminTenant {

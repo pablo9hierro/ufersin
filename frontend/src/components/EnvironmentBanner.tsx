@@ -1,6 +1,6 @@
 /** Faixa fixa "AMBIENTE DE TESTES (local)" — só aparece em `npm run dev`
  * (import.meta.env.DEV), nunca no build de produção. Pedido explícito do
- * usuário depois de confusão entre localhost e resolutoo.com em produção:
+ * usuário depois de confusão entre localhost e servitrine.pages.dev em produção:
  * agora não tem como confundir os dois ambientes visualmente. */
 export default function EnvironmentBanner() {
   if (!import.meta.env.DEV) return null

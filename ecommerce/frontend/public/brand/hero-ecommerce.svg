@@ -65,7 +65,7 @@
     <rect x="890" y="560" width="110" height="120" rx="8" fill="#a7f3d0" opacity="0.85"/>
     <!-- sign -->
     <rect x="660" y="380" width="280" height="70" rx="14" fill="#0c4a2b"/>
-    <text x="800" y="426" font-family="Arial, sans-serif" font-size="34" font-weight="900" fill="#ffffff" text-anchor="middle">RESOLUTOO</text>
+    <text x="800" y="426" font-family="Arial, sans-serif" font-size="34" font-weight="900" fill="#ffffff" text-anchor="middle">SERVITRINE</text>
   </g>
 
   <!-- soft warm glow near ground -->

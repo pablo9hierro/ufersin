@@ -136,7 +136,7 @@ export default function Login() {
       >
         <div className="text-center mb-8">
           <Link to="/" className="text-2xl font-black uf-text">
-            Resolutoo
+            Servitrine
           </Link>
           <p className="text-uf-silver-dim text-sm mt-2">
             {plano ? `Entre pra assinar o plano ${PLAN_MAP[plano].name}.` : 'Entre na sua conta.'}

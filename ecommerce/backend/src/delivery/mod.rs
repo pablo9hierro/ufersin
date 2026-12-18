@@ -1,5 +1,5 @@
 //! Entregas terceirizadas (Uber Direct / 99Entrega) -- módulo isolado,
-//! provider-agnostic. O resto do Resolutoo nunca fala com Uber/99
+//! provider-agnostic. O resto do Servitrine nunca fala com Uber/99
 //! diretamente, só com os tipos daqui (`Delivery*`) e com
 //! `orchestrator::DeliveryOrchestrator`.
 //!

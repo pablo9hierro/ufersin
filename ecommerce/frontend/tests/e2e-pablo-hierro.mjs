@@ -276,7 +276,7 @@ async function assertAdminRules(env, slug, cfg) {
 
 async function main() {
   const env = requireEnvOrSkip()
-  console.log('Pablo Hierro — Resolutoo preferências E2E')
+  console.log('Pablo Hierro — Servitrine preferências E2E')
   console.log(`  API: ${env.apiUrl}`)
   console.log(`  email: ${maskEmail(env.email)}`)
   console.log('')

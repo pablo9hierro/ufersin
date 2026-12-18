@@ -5,7 +5,7 @@ import { migrateLocalStorageKey } from '../lib/migrateStorageKey'
 
 // Sessão de LOGIN do cliente (whatsapp+senha) — desacoplada do rascunho
 // de checkout em store/customer.ts.
-export const LOJA_CUSTOMER_AUTH_KEY = 'resolutoo_loja_customer_auth'
+export const LOJA_CUSTOMER_AUTH_KEY = 'servitrine_loja_customer_auth'
 const LEGACY_CUSTOMER_AUTH_KEY = 'sonset_customer_auth'
 
 migrateLocalStorageKey(LEGACY_CUSTOMER_AUTH_KEY, LOJA_CUSTOMER_AUTH_KEY)
@@ -21,7 +21,7 @@ interface CustomerAuthState {
   /** Timestamp (ms) da última verificação de OTP bem-sucedida. */
   verifiedAt: number | null
   /** Loja dona da sessão atual — sessão é global no localStorage
-   * (`resolutoo_loja_customer_auth`), mas cada loja tem seus próprios
+   * (`servitrine_loja_customer_auth`), mas cada loja tem seus próprios
    * clientes. Sem isso, logar como cliente da loja A e depois visitar a
    * loja B na mesma aba mantinha o cliente da loja A "logado" (nome/
    * whatsapp/nascimento dele vazando pros formulários da loja B). */

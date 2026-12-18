@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * Smoke-test Mercado Pago credentials for Resolutoo plan subscriptions.
+ * Smoke-test Mercado Pago credentials for Servitrine plan subscriptions.
  *
  * Reads secrets from the environment only — never hardcode tokens here.
  *
  * Usage (PowerShell):
  *   $env:MP_ACCESS_TOKEN="TEST-..."
- *   $env:BACK_URL="https://resolutoo.com/obrigado"
+ *   $env:BACK_URL="https://servitrine.pages.dev/obrigado"
  *   node scripts/test-mp-subscription.mjs
  *
  * Optional:
@@ -22,7 +22,7 @@
  */
 
 const token = (process.env.MP_ACCESS_TOKEN || '').trim()
-const backUrl = (process.env.BACK_URL || 'https://resolutoo.com/obrigado').trim()
+const backUrl = (process.env.BACK_URL || 'https://servitrine.pages.dev/obrigado').trim()
 const payerEmail = (process.env.MP_TEST_EMAIL || 'test_user_mp@testuser.com').trim()
 const skipPreapproval = process.env.MP_SKIP_PREAPPROVAL === '1'
 
@@ -89,7 +89,7 @@ let planId = null
 // 2) Direct pending preapproval (backend primary path)
 {
   const body = {
-    reason: 'Resolutoo smoke test — Essential mensal',
+    reason: 'Servitrine smoke test — Essential mensal',
     external_reference: externalRef,
     payer_email: payerEmail,
     back_url: completion,
@@ -124,7 +124,7 @@ let planId = null
 // 3) preapproval_plan fallback (required if step 2 failed)
 {
   const body = {
-    reason: `Resolutoo smoke plan [${externalRef}]`,
+    reason: `Servitrine smoke plan [${externalRef}]`,
     back_url: completion,
     auto_recurring: {
       frequency: 1,

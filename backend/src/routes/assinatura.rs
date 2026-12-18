@@ -156,7 +156,7 @@ pub async fn assinar_plano(
     let valor = gateway::charge_amount(monthly, cycle);
     let gateway_kind = gateway::resolve_gateway_kind(&state);
     let reason = format!(
-        "Assinatura Resolutoo ({}/{}) — {}",
+        "Assinatura Servitrine ({}/{}) — {}",
         body.plano,
         cycle.as_str(),
         loja_nome.trim()
@@ -831,7 +831,7 @@ pub async fn fatura_por_slug(
 /// Mercado Pago) -- sempre pelo valor JÁ TRAVADO (`valor_mensal`), nunca
 /// recalcula por cupom/preço atual. Só funciona em 'pausado' (dentro da
 /// janela de tolerância); depois de 'cancelado' o lojista reassina pelo
-/// painel normal (resolutoo.com), a preço de tabela do momento.
+/// painel normal (servitrine.pages.dev), a preço de tabela do momento.
 pub async fn pagar_fatura_por_slug(
     State(state): State<AppState>,
     Path(slug): Path<String>,
@@ -856,7 +856,7 @@ pub async fn pagar_fatura_por_slug(
     }
 
     let cycle = BillingCycle::parse(&ciclo_str).unwrap_or(BillingCycle::Mensal);
-    let reason = format!("Renovação Resolutoo ({}) — {}", cycle.as_str(), loja_nome.trim());
+    let reason = format!("Renovação Servitrine ({}) — {}", cycle.as_str(), loja_nome.trim());
 
     if let Some(ext_id) = prev_ext_id.as_deref().filter(|s| !s.is_empty()) {
         gateway::cancel(&state, "mercadopago", ext_id).await;
@@ -1034,7 +1034,7 @@ pub async fn pagar_cartao(
     let cycle = BillingCycle::parse(&billing_cycle).unwrap_or(BillingCycle::Mensal);
     let amount = gateway::charge_amount(valor_mensal, cycle);
     let plan = plan_code.unwrap_or_else(|| "essential".to_string());
-    let reason = format!("Assinatura Resolutoo ({}/{})", plan, cycle.as_str());
+    let reason = format!("Assinatura Servitrine ({}/{})", plan, cycle.as_str());
 
     let payment_id = mercadopago::pay_onsite_card(
         &state,

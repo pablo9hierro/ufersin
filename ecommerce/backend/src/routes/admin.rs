@@ -2042,7 +2042,7 @@ pub async fn notify_coupon_grant(
     Ok(StatusCode::NO_CONTENT)
 }
 
-// Admin auth: JWT (Resolutoo) ou sessão sunset (legado) via AdminTenant.
+// Admin auth: JWT (Servitrine) ou sessão sunset (legado) via AdminTenant.
 
 async fn log_whatsapp_event(
     pool: &sqlx::PgPool,

@@ -22,14 +22,14 @@ if (!supabaseConfigured) {
 //
 // Schema dedicado da loja dentro do mesmo projeto Supabase compartilhado
 // — isolado dos schemas de outras lojas. Renomeado de `ufersin` pra
-// `resolutoo` (ver supabase/resolutoo-migration/0001_bootstrap_resolutoo_schema.sql);
+// `servitrine` (ver supabase/servitrine-migration/0001_bootstrap_servitrine_schema.sql);
 // os schemas antigos `sunset`/`ufersin` nunca devem ser tocados por aqui.
 // Só mude via VITE_SUPABASE_SCHEMA se precisar apontar deliberadamente pra
 // outro schema.
 //
 // Auth GoTrue DESLIGADA de propósito: staff da loja usa JWT motor +
-// Zustand (`resolutoo_loja_admin_auth` etc.). Persistência Auth aqui
-// cruzava a sessão da plataforma Resolutoo (mesmo projeto Supabase /
+// Zustand (`servitrine_loja_admin_auth` etc.). Persistência Auth aqui
+// cruzava a sessão da plataforma Servitrine (mesmo projeto Supabase /
 // mesma origin /loja) via `sb-*-auth-token` compartilhado.
 /** Storage inerte — zero leitura/escrita em localStorage/sessionStorage. */
 const noopAuthStorage = {
@@ -38,13 +38,13 @@ const noopAuthStorage = {
   removeItem: (_key: string) => {},
 }
 
-export const LOJA_SUPABASE_STORAGE_KEY = 'resolutoo_loja_supabase_noauth'
+export const LOJA_SUPABASE_STORAGE_KEY = 'servitrine_loja_supabase_noauth'
 
 export const supabase: SupabaseClient = createClient(
   url || 'https://placeholder.supabase.co',
   anonKey || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder',
   {
-    db: { schema: import.meta.env.VITE_SUPABASE_SCHEMA || 'resolutoo' },
+    db: { schema: import.meta.env.VITE_SUPABASE_SCHEMA || 'servitrine' },
     // As funções públicas do banco (cupons, promoções, aparência) são isoladas
     // por loja: o slug da vitrine vai em todo request.
     global: {

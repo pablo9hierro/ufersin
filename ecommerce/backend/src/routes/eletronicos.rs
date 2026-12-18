@@ -98,7 +98,7 @@ pub struct CreateServiceRequestInput {
     pub status: Option<String>,
     pub source: Option<String>,
     /// Só usado (e obrigatório) pela vitrine pública -- token de login OTP
-    /// do cliente (`resolutoo.sessions`, ver CustomerAuthModal/public.rs::
+    /// do cliente (`servitrine.sessions`, ver CustomerAuthModal/public.rs::
     /// request_customer_login_code). Admin (`create_service_request`) nunca
     /// manda isso. `customer_name`/`customer_phone`/`customer_email` do
     /// input público são ignorados e sobrescritos pelo cadastro verificado
@@ -494,9 +494,9 @@ async fn insert_service_request(
 }
 
 /// Cliente autenticado por OTP (mesmo login sem senha do checkout de
-/// produto, `resolutoo.sessions` com role='customer') -- ver
+/// produto, `servitrine.sessions` com role='customer') -- ver
 /// `public.rs::request_customer_login_code` pra gerar o código e
-/// `resolutoo.customer_me` (RPC do Supabase) pra resolver o token.
+/// `servitrine.customer_me` (RPC do Supabase) pra resolver o token.
 struct AuthenticatedCustomer {
     name: String,
     whatsapp: String,
@@ -522,7 +522,7 @@ async fn resolve_authenticated_customer(state: &AppState, token: &str) -> Result
         .post(&url)
         .header("apikey", state.supabase_service_key.as_str())
         .header("Authorization", format!("Bearer {}", state.supabase_service_key))
-        .header("Content-Profile", "resolutoo")
+        .header("Content-Profile", "servitrine")
         .json(&serde_json::json!({ "p_token": token }))
         .send()
         .await
@@ -3983,7 +3983,7 @@ pub struct MercadoPagoStatusDto {
 /// Status (só leitura) da conexão Mercado Pago do tenant -- port da parte
 /// visual de MercadoPagoSection.tsx. Conectar/desconectar (fluxo OAuth
 /// completo) fica de fora por ora: a conta é vinculada pela sessão de
-/// plataforma do Resolutoo (ufersin-api), que esse painel (login próprio
+/// plataforma do Servitrine (ufersin-api), que esse painel (login próprio
 /// via ecommerce-api) não compartilha -- gap disclosed, não arriscar
 /// mexer em credencial de pagamento sem essa ponte de sessão existir.
 pub async fn get_mercadopago_status(

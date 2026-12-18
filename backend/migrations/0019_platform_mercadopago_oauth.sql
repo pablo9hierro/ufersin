@@ -1,4 +1,4 @@
--- Conta Mercado Pago da PROPRIA Resolutoo (recebe as assinaturas dos
+-- Conta Mercado Pago da PROPRIA Servitrine (recebe as assinaturas dos
 -- lojistas) — totalmente separada da conta Mercado Pago de cada lojista
 -- (essa fica em subscribers.plataforma_credenciais, recebe as vendas da
 -- loja dele). Linha unica ('default'): so existe uma conta recebedora de

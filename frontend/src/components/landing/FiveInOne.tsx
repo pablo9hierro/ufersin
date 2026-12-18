@@ -48,7 +48,7 @@ export default function FiveInOne() {
             <CmsText contentKey="fiveinone.sub">
               Loja virtual, nota fiscal, atendimento com IA e PDV/estoque — hoje isso é sempre 4 sistemas diferentes,
               4 painéis que não conversam entre si, e você quem fica no meio repassando status de um pro outro na
-              mão. Na Resolutoo é um painel só, tudo nativo.
+              mão. Na Servitrine é um painel só, tudo nativo.
             </CmsText>
           </p>
         </motion.div>
@@ -62,7 +62,7 @@ export default function FiveInOne() {
             transition={{ duration: 0.6 }}
             className="uf-glass rounded-2xl p-6"
           >
-            <p className="text-xs font-bold text-uf-silver-dim uppercase tracking-wide mb-4">Sem a Resolutoo</p>
+            <p className="text-xs font-bold text-uf-silver-dim uppercase tracking-wide mb-4">Sem a Servitrine</p>
             <div className="space-y-3">
               {SYSTEMS.map((s) => (
                 <div key={s.name} className="flex items-start gap-3 border-b border-white/5 pb-3 last:border-0 last:pb-0">
@@ -83,7 +83,7 @@ export default function FiveInOne() {
             </div>
           </motion.div>
 
-          {/* Resolutoo */}
+          {/* Servitrine */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -91,7 +91,7 @@ export default function FiveInOne() {
             transition={{ duration: 0.6, delay: 0.1 }}
             className="uf-glass rounded-2xl p-6 border border-uf-blue/30"
           >
-            <p className="text-xs font-bold text-uf-blue uppercase tracking-wide mb-4">Com a Resolutoo</p>
+            <p className="text-xs font-bold text-uf-blue uppercase tracking-wide mb-4">Com a Servitrine</p>
             <div className="space-y-3">
               {['Loja virtual completa', 'Nota fiscal automática', 'Assistente IA no WhatsApp', 'PDV, comandas e estoque'].map((s) => (
                 <div key={s} className="flex items-center gap-3">
@@ -108,7 +108,7 @@ export default function FiveInOne() {
             </div>
             <p className="text-xs text-uf-silver-dim mt-3">
               <CmsText contentKey="fiveinone.commission">
-                Sem taxa de comissão da Resolutoo — você paga só a mensalidade. A única taxa por fora é a do Mercado
+                Sem taxa de comissão da Servitrine — você paga só a mensalidade. A única taxa por fora é a do Mercado
                 Pago (Pix/cartão), que é do Mercado Pago, não nossa.
               </CmsText>
             </p>

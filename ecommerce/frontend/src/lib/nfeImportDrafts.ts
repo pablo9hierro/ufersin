@@ -40,7 +40,7 @@ export type NfeImportDraft = {
   catalogProductId?: string
 }
 
-const STORAGE_PREFIX = 'resolutoo_nfe_import_drafts_v1_'
+const STORAGE_PREFIX = 'servitrine_nfe_import_drafts_v1_'
 
 function storageKey(tenantOverride?: string): string {
   if (isDemoModeActive()) return `${STORAGE_PREFIX}demo`

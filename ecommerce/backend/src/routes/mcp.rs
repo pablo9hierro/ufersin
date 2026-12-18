@@ -1,4 +1,4 @@
-//! MCP (Model Context Protocol) da Resolutoo.
+//! MCP (Model Context Protocol) da Servitrine.
 //!
 //! Transporte "Streamable HTTP" em `POST /mcp` (JSON-RPC 2.0). Para clientes
 //! que só falam stdio há a ponte `mcp/stdio.mjs`. Cada token pertence a UMA
@@ -253,8 +253,8 @@ pub async fn endpoint(State(state): State<AppState>, headers: HeaderMap, Json(me
         "initialize" => rpc_result(id, json!({
             "protocolVersion": params.get("protocolVersion").and_then(|v| v.as_str()).unwrap_or("2025-06-18"),
             "capabilities": { "tools": { "listChanged": false } },
-            "serverInfo": { "name": "resolutoo", "version": env!("CARGO_PKG_VERSION") },
-            "instructions": "Gestão de uma loja Resolutoo. Antes de confirmar_operacao, mostre o resumo ao usuário e peça autorização explícita."
+            "serverInfo": { "name": "servitrine", "version": env!("CARGO_PKG_VERSION") },
+            "instructions": "Gestão de uma loja Servitrine. Antes de confirmar_operacao, mostre o resumo ao usuário e peça autorização explícita."
         })),
         "ping" => rpc_result(id, json!({})),
         "tools/list" => rpc_result(id, json!({ "tools": tool_list(&session.scopes) })),

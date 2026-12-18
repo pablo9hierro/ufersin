@@ -1,10 +1,10 @@
-# Supabase LOCAL da Resolutoo (usado por local/setup.mjs). Portas padrão do CLI.
-project_id = "resolutoo"
+# Supabase LOCAL da Servitrine (usado por local/setup.mjs). Portas padrão do CLI.
+project_id = "servitrine"
 
 [api]
 enabled = true
 port = 54321
-schemas = ["public", "graphql_public", "resolutoo"]
+schemas = ["public", "graphql_public", "servitrine"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
 

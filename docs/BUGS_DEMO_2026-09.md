@@ -27,7 +27,7 @@ em formato EMV, pro `QRCodeSVG` desenhar.
 
 ## Parte 4 — Logo e hero da vitrine mock
 Novo componente `DemoBrandMark.tsx` (SVG, "R" estilizado com gradiente
-rosa/roxo Resolutoo) substitui o `UfersinMark` genérico em `Logo.tsx`
+rosa/roxo Servitrine) substitui o `UfersinMark` genérico em `Logo.tsx`
 (admin) e `uiux2/components/Shell.tsx` (vitrine). Hero: `DEFAULT_CONFIG`
 (tenantConfig.ts) ganhou `landing_hero_image_url` seedada (antes era
 sempre `null` no mock, que usa slug vazio → `DEFAULT_CONFIG`).
@@ -61,7 +61,7 @@ roteamento).
 Fallbacks hardcoded ('VR TECH') em `EletronicaLogo.tsx`, `EletronicaHome.tsx`
 e `EletronicaLoja.tsx`, e um ícone Cloudinary herdado do port
 (`EletronicaHome.tsx`/`EletronicaCatalogoServico.tsx`) trocados por
-"Resolutoo Assistência" e um SVG inline (data URI) na paleta Resolutoo.
+"Servitrine Assistência" e um SVG inline (data URI) na paleta Servitrine.
 `seed.rs` renomeia o tenant (com backfill idempotente pro já seedado).
 
 ### 9.2 — Ícone de casa
@@ -218,8 +218,8 @@ Dois bugs novos encontrados nesse teste, ambos **P2** (não bloqueantes):
   página" falhando silenciosamente pra esse tenant (RLS/anon key não
   configurada, ou feature não aplicável). Vitrine funciona visualmente
   mesmo assim. Não corrigido nesta rodada -- fica pra próxima.
-- **URL sem o prefixo `/loja`** (`resolutoo.com/demo-entrar?...` em vez de
-  `resolutoo.com/loja/demo-entrar?...`) dá página em branco. Nenhum link
+- **URL sem o prefixo `/loja`** (`servitrine.pages.dev/demo-entrar?...` em vez de
+  `servitrine.pages.dev/loja/demo-entrar?...`) dá página em branco. Nenhum link
   real do site usa a forma errada (confirmado no código), então não afeta
   usuário normal -- só uma armadilha se alguém compartilhar a URL sem o
   prefixo.

@@ -1,7 +1,7 @@
 //! Mercado Pago Payments API (store Pix) — charge + full refund.
 //!
 //! Tenant access token comes from `tenants.plataforma_credenciais.token`
-//! (synced from Resolutoo subscribers). Never logged.
+//! (synced from Servitrine subscribers). Never logged.
 
 use serde::Deserialize;
 use serde_json::json;
@@ -170,7 +170,7 @@ pub async fn create_pix_charge(
     let email = customer_email
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .unwrap_or("cliente@resolutoo.com");
+        .unwrap_or("cliente@servitrine.pages.dev");
     // Mercado Pago valida first_name/last_name como campos separados —
     // mandar só first_name (como antes) é rejeitado em produção.
     let (first_name, last_name) = split_payer_name(customer_name);

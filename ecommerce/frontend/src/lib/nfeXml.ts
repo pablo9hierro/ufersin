@@ -104,9 +104,9 @@ function findProtChNFe(doc: Document): string {
 }
 
 function storeCnpjKey(tenantOverride?: string): string {
-  if (isDemoModeActive()) return 'resolutoo_nfe_store_cnpj_demo'
+  if (isDemoModeActive()) return 'servitrine_nfe_store_cnpj_demo'
   const slug = (tenantOverride ?? resolveTenantSlug() ?? 'unknown').trim().toLowerCase() || 'unknown'
-  return `resolutoo_nfe_store_cnpj_${slug}`
+  return `servitrine_nfe_store_cnpj_${slug}`
 }
 
 export function rememberStoreCnpjFromDest(destCnpj: string, tenantOverride?: string): void {

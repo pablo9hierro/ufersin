@@ -1,7 +1,7 @@
 -- Catálogo de planos do ambiente local (nomes, preços e textos de
 -- frontend/src/lib/plans.ts). Editáveis no Super Admin; nunca sobrescreve.
 -- A landing continua decidindo quais cartões mostra.
-INSERT INTO resolutoo.platform_plans (code, name, price_monthly, tagline, features, highlight, active, sort_order, vertical) VALUES
+INSERT INTO servitrine.platform_plans (code, name, price_monthly, tagline, features, highlight, active, sort_order, vertical) VALUES
  ('starter', 'Starter', 29.9, 'Pra testar a loja online sem compromisso', '["Catálogo de produto e serviço","Checkout","Pix e Mercado Pago Point","Pedidos"]', false, true, 0, 'ecommerce'),
  ('essential', 'Essential', 60, 'Pra começar a vender online', '["Catálogo de produto e serviço","Catálogo de serviços com ficha técnica","Checkout","Pix e Mercado Pago Point","Nota fiscal automática","PDV com comandas e estoque","Assistente de IA no WhatsApp","Pedidos"]', false, true, 1, 'ecommerce'),
  ('management', 'Management', 250, 'Pra quem já tem equipe e entrega', '["Tudo do Essential","Funcionários","Motoboy","Banner promocional","Comissões"]', true, true, 2, 'ecommerce'),

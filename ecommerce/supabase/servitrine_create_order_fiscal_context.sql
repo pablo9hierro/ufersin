@@ -1,19 +1,39 @@
--- Etapa 2 do projeto de perfis fiscais (fiscal-part-2): campo
--- `contribuinte_icms` do contexto de venda, espelhando a coluna real
--- `orders.destinatario_contribuinte_icms` adicionada no motor Railway
--- (ecommerce/backend/migrations/0065_orders_destinatario_contribuinte_icms.sql).
--- Só relevante pra CNPJ; default `false` preserva 100% o comportamento
--- atual (não-contribuinte/consumidor final) pra quem não marca o novo
--- checkbox no checkout.
+-- Contexto fiscal opcional no checkout da vitrine (seção 6/7 do pedido de
+-- perfis fiscais: "PDV + checkout da vitrine juntos"). Mesmo espírito do
+-- toggle novo em pdv.rs::PdvSaleInput -- todos os parâmetros são NOVOS e
+-- OPCIONAIS com DEFAULT que preserva 100% o comportamento atual (cliente
+-- que não marca "emitir nota" no frontend nunca passa nenhum destes, e o
+-- fluxo continua idêntico a hoje, sem CPF/CNPJ). Perfil fiscal manual não é
+-- oferecido no checkout público (só no PDV, decisão já fechada) -- aqui
+-- fica sempre `fiscal_profile_mode = 'automatico'` (default da coluna, ver
+-- migration 0058 do ecommerce/backend).
+--
+-- Validação aqui é só de FORMATO/presença básica (11 ou 14 dígitos) --
+-- checagem completa de dígito verificador acontece no cliente
+-- (fiscalValidation.ts) antes de chamar essa RPC; back-end nunca confia
+-- só no cliente pra dado que entra numa nota fiscal real, mas duplicar o
+-- algoritmo completo de dígito verificador em PL/pgSQL não agrega
+-- segurança real aqui (mesmo risco de CPF/CNPJ formalmente válido mas
+-- falso já existe hoje em qualquer emissão) -- o bloqueio forte de
+-- verdade é a validação de FORMATO na resolução fiscal (ecommerce/backend
+-- src/fiscal/validation.rs), que roda de novo no momento da emissão.
+--
+-- CORREÇÃO CRÍTICA (achada via teste real em produção depois do primeiro
+-- deploy desta função): a versão original desta migration copiou
+-- `servitrine_create_order_tenant_fix.sql` usando schema `sunset.*`, mas
+-- esse arquivo já estava desatualizado -- o schema real do motor de
+-- e-commerce foi renomeado de `sunset` pra `loja` em algum ponto (ver
+-- comentário em `servitrine_customer_register_birthdate_optional.sql`,
+-- confirmado ao vivo chamando `servitrine.customer_register`, que já usa
+-- `loja.tenants` e funciona). Isso quebrava 100% dos pedidos da vitrine
+-- com o erro `column "vende_mais_18" does not exist`. Todas as referências
+-- de schema abaixo foram corrigidas de `sunset.*` pra `loja.*`.
 
-ALTER TABLE loja.orders ADD COLUMN IF NOT EXISTS destinatario_contribuinte_icms boolean NOT NULL DEFAULT false;
-
-DROP FUNCTION IF EXISTS resolutoo.create_order(
-  text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text, text,
-  boolean, text, text, text, text, text, text, text
+DROP FUNCTION IF EXISTS servitrine.create_order(
+  text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text, text
 );
 
-CREATE OR REPLACE FUNCTION resolutoo.create_order(
+CREATE OR REPLACE FUNCTION servitrine.create_order(
   p_customer_name text,
   p_customer_whatsapp text,
   p_delivery_type text,
@@ -35,10 +55,9 @@ CREATE OR REPLACE FUNCTION resolutoo.create_order(
   p_destinatario_uf text DEFAULT NULL,
   p_destinatario_municipio_ibge text DEFAULT NULL,
   p_destinatario_cep text DEFAULT NULL,
-  p_destinatario_endereco text DEFAULT NULL,
-  p_contribuinte_icms boolean DEFAULT false
+  p_destinatario_endereco text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, loja, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, loja, public, extensions AS $$
 DECLARE
   v_item               jsonb;
   v_product            loja.products%ROWTYPE;
@@ -53,13 +72,13 @@ DECLARE
   v_settings           loja.shipping_settings%ROWTYPE;
   v_km                 double precision;
   v_birthdate          date;
-  v_promotion          resolutoo.promotions%ROWTYPE;
-  v_coupon             resolutoo.coupons%ROWTYPE;
+  v_promotion          servitrine.promotions%ROWTYPE;
+  v_coupon             servitrine.coupons%ROWTYPE;
   v_coupon_code        text;
-  v_grant               resolutoo.coupon_grants%ROWTYPE;
+  v_grant               servitrine.coupon_grants%ROWTYPE;
   v_is_targeted        boolean;
-  v_pd                 resolutoo.coupon_product_discounts%ROWTYPE;
-  v_cpd                resolutoo.promotion_product_discounts%ROWTYPE;
+  v_pd                 servitrine.coupon_product_discounts%ROWTYPE;
+  v_cpd                servitrine.promotion_product_discounts%ROWTYPE;
   v_item_total         double precision;
   v_total              double precision;
   v_submitted_ids      text[];
@@ -123,7 +142,7 @@ BEGIN
   END IF;
 
   IF p_promotion_id IS NOT NULL THEN
-    SELECT * INTO v_promotion FROM resolutoo.promotions WHERE id = p_promotion_id;
+    SELECT * INTO v_promotion FROM servitrine.promotions WHERE id = p_promotion_id;
     IF NOT FOUND OR v_promotion.active = 0
        OR (v_promotion.starts_at IS NOT NULL AND v_promotion.starts_at::timestamptz > now())
        OR (v_promotion.expires_at IS NOT NULL AND v_promotion.expires_at::timestamptz <= now()) THEN
@@ -145,7 +164,7 @@ BEGIN
   END IF;
 
   IF p_coupon_code IS NOT NULL AND trim(p_coupon_code) <> '' THEN
-    SELECT * INTO v_coupon FROM resolutoo.coupons WHERE upper(code) = upper(trim(p_coupon_code));
+    SELECT * INTO v_coupon FROM servitrine.coupons WHERE upper(code) = upper(trim(p_coupon_code));
     IF NOT FOUND THEN
       RAISE EXCEPTION 'coupon not found';
     END IF;
@@ -165,15 +184,15 @@ BEGIN
       RAISE EXCEPTION 'this coupon is only valid during your birthday month';
     END IF;
 
-    SELECT EXISTS(SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon.id) INTO v_is_targeted;
+    SELECT EXISTS(SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon.id) INTO v_is_targeted;
     IF v_is_targeted THEN
-      SELECT * INTO v_grant FROM resolutoo.coupon_grants
+      SELECT * INTO v_grant FROM servitrine.coupon_grants
         WHERE coupon_id = v_coupon.id AND customer_whatsapp = p_customer_whatsapp AND used_count < granted_uses
         FOR UPDATE;
       IF NOT FOUND THEN
         RAISE EXCEPTION 'this coupon is not available for your account';
       END IF;
-      UPDATE resolutoo.coupon_grants SET used_count = used_count + 1 WHERE id = v_grant.id;
+      UPDATE servitrine.coupon_grants SET used_count = used_count + 1 WHERE id = v_grant.id;
     END IF;
     v_coupon_code := v_coupon.code;
   END IF;
@@ -200,7 +219,7 @@ BEGIN
     v_subtotal := v_subtotal + v_item_total;
 
     IF v_coupon.kind = 'produto' THEN
-      SELECT * INTO v_pd FROM resolutoo.coupon_product_discounts
+      SELECT * INTO v_pd FROM servitrine.coupon_product_discounts
         WHERE coupon_id = v_coupon.id AND product_id = v_product.id;
       IF FOUND THEN
         IF v_pd.discount_type = 'percent' THEN
@@ -211,8 +230,8 @@ BEGIN
       END IF;
     END IF;
 
-    SELECT pd.* INTO v_cpd FROM resolutoo.promotion_product_discounts pd
-      JOIN resolutoo.promotions p ON p.id = pd.promotion_id
+    SELECT pd.* INTO v_cpd FROM servitrine.promotion_product_discounts pd
+      JOIN servitrine.promotions p ON p.id = pd.promotion_id
       WHERE pd.product_id = v_product.id
         AND p.promotion_type = 'selfie_service'
         AND p.active <> 0
@@ -234,7 +253,7 @@ BEGIN
     IF NOT FOUND THEN
       RAISE EXCEPTION 'shipping is not configured for this store';
     END IF;
-    v_km := resolutoo._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
+    v_km := servitrine._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
     IF v_settings.max_km IS NOT NULL AND v_km > v_settings.max_km THEN
       RAISE EXCEPTION 'delivery address is % km away, which exceeds the maximum delivery range of % km', round(v_km::numeric, 1), v_settings.max_km;
     END IF;
@@ -277,7 +296,7 @@ BEGIN
         v_shipping_discount := v_shipping_discount + v_coupon.shipping_discount_value;
       END IF;
     END IF;
-    UPDATE resolutoo.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
+    UPDATE servitrine.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
   END IF;
 
   v_discount_amount := LEAST(GREATEST(v_discount_amount, 0), v_subtotal);
@@ -300,7 +319,7 @@ BEGIN
     UPDATE loja.customers SET name = p_customer_name WHERE id = v_customer_id;
   END IF;
 
-  UPDATE resolutoo.customers SET name = p_customer_name, birthdate = COALESCE(p_customer_birthdate, birthdate)
+  UPDATE servitrine.customers SET name = p_customer_name, birthdate = COALESCE(p_customer_birthdate, birthdate)
     WHERE whatsapp = p_customer_whatsapp AND tenant_id = v_tenant_id;
 
   INSERT INTO loja.orders (
@@ -309,8 +328,7 @@ BEGIN
     shipping_price, total, customer_lat, customer_lng,
     discount_amount,
     emitir_nota_fiscal, destinatario_documento_tipo, destinatario_documento, destinatario_nome,
-    destinatario_uf, destinatario_municipio_ibge, destinatario_cep, destinatario_endereco,
-    destinatario_contribuinte_icms
+    destinatario_uf, destinatario_municipio_ibge, destinatario_cep, destinatario_endereco
   ) VALUES (
     v_order_id, v_tenant_id, v_customer_id, p_customer_name, p_customer_whatsapp, p_delivery_type,
     p_neighborhood, p_address, p_reference_point, p_payment_method, 'pendente', 'pendente',
@@ -318,8 +336,7 @@ BEGIN
     v_discount_amount,
     coalesce(p_emitir_nota_fiscal, false), p_destinatario_documento_tipo, p_destinatario_documento,
     p_destinatario_nome, p_destinatario_uf, p_destinatario_municipio_ibge, p_destinatario_cep,
-    p_destinatario_endereco,
-    coalesce(p_contribuinte_icms, false)
+    p_destinatario_endereco
   );
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
@@ -335,9 +352,9 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION resolutoo.create_order(
+GRANT EXECUTE ON FUNCTION servitrine.create_order(
   text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text, text,
-  boolean, text, text, text, text, text, text, text, boolean
+  boolean, text, text, text, text, text, text, text
 ) TO anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';

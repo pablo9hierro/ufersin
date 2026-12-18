@@ -44,7 +44,7 @@ const HIGHLIGHTS = [
 
 export default function EletronicaHome() {
   const tenantConfig = useTenantConfig()
-  const lojaNome = tenantConfig?.loja_nome || 'Resolutoo Assistência'
+  const lojaNome = tenantConfig?.loja_nome || 'Servitrine Assistência'
 
   return (
     <main className="min-h-screen bg-[#0a0a0b] text-white">

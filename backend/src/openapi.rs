@@ -1,4 +1,4 @@
-// Documentação OpenAPI/Swagger dos serviços da plataforma Resolutoo (ufersin-api).
+// Documentação OpenAPI/Swagger dos serviços da plataforma Servitrine (ufersin-api).
 // Construída manualmente (sem macro por handler) porque o objetivo é documentar
 // a API existente pra referência/testes, não recriar toda a tipagem de request/
 // response — quem quiser detalhe de payload, ver os handlers em src/routes/*.rs.
@@ -145,14 +145,14 @@ pub fn build() -> OpenApi {
         // ── Ramo eletrônicos (tenant vrtech) ─────────────────────────────
         // App Next.js separado (não roda neste backend — repo
         // pablo9hierro/safari, deploy Vercel), proxiado por trás de
-        // resolutoo.com via rewrite. Documentado aqui, no MESMO Swagger da
+        // servitrine.pages.dev via rewrite. Documentado aqui, no MESMO Swagger da
         // plataforma, porque é o padrão pedido: um só lugar pra ver a API
-        // inteira do Resolutoo, mesmo com backends fisicamente diferentes.
-        // Selecione o server "https://resolutoo.com" (dropdown acima) pra
+        // inteira do Servitrine, mesmo com backends fisicamente diferentes.
+        // Selecione o server "https://servitrine.pages.dev" (dropdown acima) pra
         // testar estas rotas — os outros servers não têm essas rotas.
         // Autenticação: cookie de sessão (Supabase, mesma sessão da
         // plataforma) em vez de Bearer JWT — "Try it out" só funciona
-        // logado no navegador em resolutoo.com, não author aqui no Swagger.
+        // logado no navegador em servitrine.pages.dev, não author aqui no Swagger.
         ("/loja/eletronica-admin/api/agenda/day", Get, "[Eletrônicos] Slots disponíveis/ocupados de um dia", "Eletrônicos — Agenda", true, false),
         ("/loja/eletronica-admin/api/agenda/blocks", Get, "[Eletrônicos] Listar bloqueios de horário de um dia", "Eletrônicos — Agenda", true, false),
         ("/loja/eletronica-admin/api/agenda/blocks", Post, "[Eletrônicos] Bloquear um intervalo de horário", "Eletrônicos — Agenda", true, true),
@@ -217,10 +217,10 @@ pub fn build() -> OpenApi {
     OpenApiBuilder::new()
         .info(
             InfoBuilder::new()
-                .title("Resolutoo — API da Plataforma (ufersin-api)")
+                .title("Servitrine — API da Plataforma (ufersin-api)")
                 .version(env!("CARGO_PKG_VERSION"))
                 .description(Some(
-                    "API central do Resolutoo (resolutoo.com): assinaturas, onboarding de lojas, \
+                    "API central do Servitrine (servitrine.pages.dev): assinaturas, onboarding de lojas, \
                      Mercado Pago (lojista e plataforma), contratos, superadmin e conteúdo \
                      público. Autenticação via Bearer JWT (Supabase Auth) nas rotas marcadas com cadeado.",
                 ))
@@ -233,7 +233,7 @@ pub fn build() -> OpenApi {
             // proxiadas (Vercel rewrite) por trás do domínio da plataforma,
             // não deste backend. Selecione este server no dropdown do
             // Swagger UI antes de dar "Try it out" nelas.
-            Server::new("https://resolutoo.com"),
+            Server::new("https://servitrine.pages.dev"),
         ]))
         .paths(paths)
         .tags(Some(vec![

@@ -45,7 +45,7 @@ export default function AdminAssistenteMcp() {
             <p className="font-semibold text-amber-300">Copie agora: o token não será mostrado de novo.</p>
             <p className="font-mono break-all select-all" data-testid="mcp-token">{secret}</p>
             <p>Servidor HTTP: <span className="font-mono select-all">{tokens.data?.url}</span> (cabeçalho Authorization: Bearer)</p>
-            <p>Clientes stdio: <span className="font-mono">node mcp/stdio.mjs</span> com RESOLUTOO_MCP_TOKEN e RESOLUTOO_MCP_URL.</p>
+            <p>Clientes stdio: <span className="font-mono">node mcp/stdio.mjs</span> com SERVITRINE_MCP_TOKEN e SERVITRINE_MCP_URL.</p>
             <button className={small} onClick={() => setSecret(null)}>Já copiei</button>
           </div>
         )}

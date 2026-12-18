@@ -16,7 +16,7 @@
  *   FRONTEND_URL, API_URL, SUPABASE_URL, SUPABASE_ANON_KEY
  */
 
-const FRONTEND_URL = (process.env.FRONTEND_URL || 'https://resolutoo.com').replace(/\/$/, '')
+const FRONTEND_URL = (process.env.FRONTEND_URL || 'https://servitrine.pages.dev').replace(/\/$/, '')
 const API_URL = (process.env.API_URL || 'http://localhost:4001').replace(/\/$/, '')
 const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://migkkrwzykpztrakbfij.supabase.co').replace(/\/$/, '')
 const SUPABASE_ANON_KEY =

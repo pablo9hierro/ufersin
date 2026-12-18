@@ -17,7 +17,7 @@ export default function StorefrontStylePicker({
       <div>
         <p className="label mb-1">Estilo de layout</p>
         <p className="text-[11px] text-uf-silver-dim mb-3 leading-snug">
-          Como seus clientes vão ver a vitrine. Se não escolher, fica o padrão Resolutoo (Ufersin nativo). Dá pra trocar depois em Meu plano.
+          Como seus clientes vão ver a vitrine. Se não escolher, fica o padrão Servitrine (Ufersin nativo). Dá pra trocar depois em Meu plano.
         </p>
         <div className="grid grid-cols-2 gap-2.5">
           {STOREFRONT_STYLES.map((s) => {

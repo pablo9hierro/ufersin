@@ -9,7 +9,7 @@ const SIZES = {
   lg: 'h-40',
 }
 
-/** Logo Resolutoo: nome da loja, ou "Resolutoo" como último fallback --
+/** Logo Servitrine: nome da loja, ou "Servitrine" como último fallback --
  * nunca um ícone genérico (sempre texto). */
 export default function Logo({ size = 'md', className }: { size?: keyof typeof SIZES; className?: string }) {
   const tenantConfig = useTenantConfig()
@@ -17,7 +17,7 @@ export default function Logo({ size = 'md', className }: { size?: keyof typeof S
     return <DemoBrandMark className={clsx('w-auto', SIZES[size], className)} />
   }
   const name = brandName(tenantConfig?.loja_nome)
-  const label = name && name !== 'Minha loja' ? name : 'Resolutoo'
+  const label = name && name !== 'Minha loja' ? name : 'Servitrine'
   return (
     <span
       className={clsx(

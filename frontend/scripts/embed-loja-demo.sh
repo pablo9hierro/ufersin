@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Empacota o frontend do motor (ecommerce/) sob frontend/public/loja
-# pra a demo da Resolutoo abrir as vitrines mockadas no mesmo domínio
+# pra a demo da Servitrine abrir as vitrines mockadas no mesmo domínio
 # de produção (…/loja/demo-entrar), sem depender de localhost:5173.
 # Também é o painel real do assinante (…/loja/admin/login?tenant=…).
 set -eu
@@ -16,7 +16,7 @@ ROOT="$(cd "$FRONTEND_DIR/.." && pwd)"
 LOJA_SRC="$ROOT/ecommerce/frontend"
 LOJA_OUT="$FRONTEND_DIR/public/loja"
 
-# VITE_API_BASE_URL no projeto Vercel é a API Resolutoo (ufersin-api).
+# VITE_API_BASE_URL no projeto Vercel é a API Servitrine (ufersin-api).
 # O motor embutido precisa da API do ecommerce — NÃO herdar a errada.
 ECOM_API="${VITE_ECOMMERCE_API_URL:-http://localhost:4000}"
 RODO_API="${VITE_API_BASE_URL:-http://localhost:4001}"

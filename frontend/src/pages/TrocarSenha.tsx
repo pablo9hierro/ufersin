@@ -10,7 +10,7 @@ import PasswordField from '../components/PasswordField'
 import { resolveSessionHome } from '../lib/sessionHome'
 
 /** Trocar senha logado (/meu-plano → Trocar senha).
- * 1) Supabase Auth (login Resolutoo)
+ * 1) Supabase Auth (login Servitrine)
  * 2) /api/me/senha → Argon2 + sync admin ecommerce
  * Se o sync da loja falhar, mostra erro (não finge sucesso). */
 export default function TrocarSenha() {
@@ -47,7 +47,7 @@ export default function TrocarSenha() {
         const msg =
           syncErr instanceof ApiError
             ? syncErr.message
-            : 'Senha do Resolutoo atualizada, mas não sincronizou com o painel da loja. Tente de novo.'
+            : 'Senha do Servitrine atualizada, mas não sincronizou com o painel da loja. Tente de novo.'
         throw new Error(msg)
       }
       const dest = await resolveSessionHome().catch(() => '/meu-plano')
@@ -76,10 +76,10 @@ export default function TrocarSenha() {
       >
         <div className="text-center mb-8">
           <Link to="/meu-plano" className="text-2xl font-black uf-text">
-            Resolutoo
+            Servitrine
           </Link>
           <p className="text-uf-silver-dim text-sm mt-2">
-            Nova senha vale no Resolutoo e no painel da loja.
+            Nova senha vale no Servitrine e no painel da loja.
           </p>
         </div>
 

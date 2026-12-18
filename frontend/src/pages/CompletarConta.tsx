@@ -161,7 +161,7 @@ export default function CompletarConta() {
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md relative z-10">
         <div className="text-center mb-8">
           <Link to="/" className="text-2xl font-black uf-text">
-            Resolutoo
+            Servitrine
           </Link>
           <p className="text-uf-silver-dim text-sm mt-2">E-mail confirmado! Só falta completar os dados da loja.</p>
           {email && (

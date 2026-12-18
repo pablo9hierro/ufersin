@@ -17,7 +17,7 @@ const checksum = crypto.createHash('sha384').update(lf).digest()
 
 const client = new pg.Client({ connectionString: ufer.DATABASE_URL, ssl: { rejectUnauthorized: false } })
 await client.connect()
-await client.query('SET search_path TO resolutoo, public')
+await client.query('SET search_path TO servitrine, public')
 
 const sample = await client.query('SELECT * FROM _sqlx_migrations WHERE version = 10')
 console.log('sample_cols:', Object.keys(sample.rows[0] || {}))

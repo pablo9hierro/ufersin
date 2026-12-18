@@ -4,7 +4,7 @@
 -- default que preserva o comportamento atual: pedido sem nenhum desses
 -- campos preenchidos continua funcionando exatamente como hoje (sem nota,
 -- sem documento do cliente) -- ver PDV (pdv.rs) e checkout da vitrine
--- (resolutoo.create_order), que so passam a mandar isso se o lojista/
+-- (servitrine.create_order), que so passam a mandar isso se o lojista/
 -- cliente optar por "Emitir nota fiscal? Sim".
 ALTER TABLE orders
   ADD COLUMN IF NOT EXISTS emitir_nota_fiscal BOOLEAN NOT NULL DEFAULT false,

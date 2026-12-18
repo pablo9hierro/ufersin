@@ -4,7 +4,7 @@ import { migrateLocalStorageKey } from '../lib/migrateStorageKey'
 
 // Sessão do vendedor 100% separada da sessão admin (useAdminAuth) — chave
 // própria no localStorage, mesmo padrão já usado pro motoboy.
-export const LOJA_VENDEDOR_AUTH_KEY = 'resolutoo_loja_vendedor_auth'
+export const LOJA_VENDEDOR_AUTH_KEY = 'servitrine_loja_vendedor_auth'
 const LEGACY_VENDEDOR_AUTH_KEY = 'sonset_vendedor_auth'
 
 migrateLocalStorageKey(LEGACY_VENDEDOR_AUTH_KEY, LOJA_VENDEDOR_AUTH_KEY)

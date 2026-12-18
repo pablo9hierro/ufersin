@@ -169,7 +169,7 @@ impl JubiladosClient {
                     serie: serie.to_string(),
                     itens,
                     ambiente: ambiente_code.to_string(),
-                    informacao_complementar: Some(format!("Pedido Resolutoo #{order_reference}")),
+                    informacao_complementar: Some(format!("Pedido Servitrine #{order_reference}")),
                     valor_frete: frete.valor,
                     modalidade_frete: frete.modalidade.clone(),
                     forma_pagamento: frete.forma_pagamento.clone(),
@@ -200,7 +200,7 @@ impl JubiladosClient {
                     serie: serie.to_string(),
                     forma_pagamento: frete.forma_pagamento.clone(),
                     ambiente: ambiente_code.to_string(),
-                    informacao_complementar: Some(format!("Pedido Resolutoo #{order_reference}")),
+                    informacao_complementar: Some(format!("Pedido Servitrine #{order_reference}")),
                     valor_frete: frete.valor,
                     card_brand: frete.card_brand.clone(),
                     card_authorization_code: frete.card_authorization_code.clone(),
@@ -434,7 +434,7 @@ impl JubiladosClient {
     }
 
     /// Baixa o PDF da DANFE de uma nota (bytes crus -- o backend do
-    /// Resolutoo faz o proxy pro navegador, que não pode falar com o
+    /// Servitrine faz o proxy pro navegador, que não pode falar com o
     /// Jubilados direto, ele exige a chave interna).
     pub async fn baixar_danfe(&self, nota_fiscal_id: Uuid) -> Result<Vec<u8>, AppError> {
         let resp = self

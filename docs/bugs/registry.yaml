@@ -1,4 +1,4 @@
-# Registro de bugs, quebras e desvios de comportamento — Resolutoo
+# Registro de bugs, quebras e desvios de comportamento — Servitrine
 #
 # Fonte de verdade legível por máquina. Cada entrada aqui DEVE ter, se
 # severity=critical e status=fixed: um `regression_test_id` que aparece
@@ -433,8 +433,8 @@
     Pedido de auditoria completa do fluxo de funcionário (vendedor/motoboy).
     Achados: (1) tabela `vendedores` não existia em produção -- cadastro de
     vendedor sempre falhava. (2) login de motoboy E vendedor chamava RPCs
-    Supabase legadas (`resolutoo.motoboy_login`/`vendedor_login`) que
-    consultam tabelas `resolutoo.motoboys`/`resolutoo.vendedores` --
+    Supabase legadas (`servitrine.motoboy_login`/`vendedor_login`) que
+    consultam tabelas `servitrine.motoboys`/`servitrine.vendedores` --
     schema antigo, single-tenant, SEM NENHUMA relação com as tabelas reais
     (`motoboys`/`vendedores` no schema `loja`, tenant-scoped) que o
     cadastro admin escreve -- login de funcionário estava quebrado mesmo
@@ -446,7 +446,7 @@
     multi-tenant (schema `loja`) em CRUD (cadastro do admin), mas o LOGIN
     do funcionário nunca foi migrado junto -- continuou chamando as RPCs
     Supabase antigas de uma época pré-multi-tenant, que vivem noutro
-    schema (`resolutoo`) inteiramente desconectado. `vendedores` (schema
+    schema (`servitrine`) inteiramente desconectado. `vendedores` (schema
     `loja`) nunca foi criada porque o cadastro de vendedor nunca tinha
     rota Rust própria (só a RPC legada, também quebrada pelo mesmo
     motivo) -- confirmado via leitura direta do banco (information_schema
@@ -562,10 +562,10 @@
   fixed_at: "2026-08-30"
   symptom: >
     Sessão do painel caiu sozinha e voltou pra tela de login mostrando
-    "loja offline — assine novamente no Resolutoo pra reativar o painel",
+    "loja offline — assine novamente no Servitrine pra reativar o painel",
     SEM o usuário ter feito logout manual. Confirmado que a assinatura do
     tenant (resusu) estava genuinamente ativa e paga (status='ativo' em
-    resolutoo.subscribers) no momento -- não era falta de pagamento real.
+    servitrine.subscribers) no momento -- não era falta de pagamento real.
   root_cause: >
     fetchTenantConfig() tentava buscar a config do tenant (Supabase RPC +
     fallback ecommerce-api) UMA única vez em paralelo; se as duas
@@ -599,7 +599,7 @@
     LOGADO no painel do tenant B, usando o token do tenant A.
   root_cause: >
     useAdminAuth (Zustand) persiste a sessão num ÚNICO registro global no
-    localStorage (resolutoo_loja_admin_auth), não namespaced por tenant.
+    localStorage (servitrine_loja_admin_auth), não namespaced por tenant.
     AdminLayout.tsx (o layout usado pela maioria dos tenants, incluindo
     resusu) só checava "existe token?" pra decidir "logado" -- nunca
     comparava o tenant_id/tenantSlug que o token carrega contra o tenant

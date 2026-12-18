@@ -23,7 +23,7 @@ export default function AssinarPreviewShell() {
       <div className="uf-mesh" />
       <div className="w-full max-w-md relative z-10">
         <div className="text-center mb-8">
-          <p className="text-2xl font-black uf-text">Resolutoo</p>
+          <p className="text-2xl font-black uf-text">Servitrine</p>
           <CmsText contentKey="assinar.title" as="p" className="text-uf-silver-dim text-sm mt-2 block" />
           <CmsText contentKey="assinar.sub" as="p" className="text-[11px] text-uf-silver-dim/80 mt-1 block" />
         </div>

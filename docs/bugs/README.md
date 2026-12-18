@@ -1,4 +1,4 @@
-# Documentação de bugs, quebras e mudanças de comportamento — Resolutoo
+# Documentação de bugs, quebras e mudanças de comportamento — Servitrine
 
 Este módulo tem dois objetivos:
 

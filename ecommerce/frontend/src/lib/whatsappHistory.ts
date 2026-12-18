@@ -50,7 +50,7 @@ export function classifyWaHistoryError(err: unknown): {
     return {
       kind: 'schema_missing',
       message:
-        'Histórico indisponível no servidor (migração/tabela ou rota). Status pode aparecer Conectado mesmo assim — avise o suporte Resolutoo.',
+        'Histórico indisponível no servidor (migração/tabela ou rota). Status pode aparecer Conectado mesmo assim — avise o suporte Servitrine.',
     }
   }
   return { kind: 'error', message: 'Não foi possível carregar o histórico.' }

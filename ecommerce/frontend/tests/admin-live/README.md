@@ -30,8 +30,8 @@ WhatsApp: suite calls `GET /status`, `GET /connection-events`, and (when `ADMIN_
 
 | Tenant | Notes |
 |--------|--------|
-| `resolutoo-demo` | Seed: `admin@resolutoo-demo.com` / seed password from `ecommerce/backend/src/seed.rs` (local/dev) |
-| `resusu` | Live store on resolutoo.com/loja — use real admin email/password via env (never commit) |
+| `servitrine-demo` | Seed: `admin@servitrine-demo.com` / seed password from `ecommerce/backend/src/seed.rs` (local/dev) |
+| `resusu` | Live store on servitrine.pages.dev/loja — use real admin email/password via env (never commit) |
 
 ## Run
 
@@ -56,15 +56,15 @@ PowerShell example:
 
 ```powershell
 $env:ADMIN_TEST_BASE_URL="https://your-api.up.railway.app"
-$env:ADMIN_TEST_EMAIL="admin@resolutoo-demo.com"
+$env:ADMIN_TEST_EMAIL="admin@servitrine-demo.com"
 $env:ADMIN_TEST_PASSWORD="…"
-$env:ADMIN_TEST_TENANT="resolutoo-demo"
+$env:ADMIN_TEST_TENANT="servitrine-demo"
 # optional:
 $env:ADMIN_TEST_DATABASE_URL="postgres://…"
 npm run test:admin
 ```
 
-Use the seeded demo tenant slug **`resolutoo-demo`** (see `ecommerce/backend/src/seed.rs`) unless you intentionally target another tenant.
+Use the seeded demo tenant slug **`servitrine-demo`** (see `ecommerce/backend/src/seed.rs`) unless you intentionally target another tenant.
 ## What it covers
 
 1. **Login** — `POST /api/auth/admin/login` → JWT  

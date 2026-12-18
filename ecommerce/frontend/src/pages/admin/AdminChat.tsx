@@ -204,7 +204,7 @@ export default function AdminChat() {
 
   // Chat é componente genérico compartilhado por todos os verticais --
   // reveste com a identidade vrtech (preto/vermelho) quando o tenant é
-  // eletrônica em vez do tema padrão da Resolutoo (verde/dourado), sem
+  // eletrônica em vez do tema padrão da Servitrine (verde/dourado), sem
   // afetar as demais lojas.
   const isEletronica = tenantConfig?.vertical === 'eletronicos'
   const t = {

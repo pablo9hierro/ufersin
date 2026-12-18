@@ -9,10 +9,10 @@ export default function Footer() {
     <footer className="border-t border-white/5 py-10 px-5">
       <div className="uf-container flex flex-col sm:flex-row items-center justify-between gap-4">
         <Link to="/" className="text-lg font-black uf-text">
-          Resolutoo
+          Servitrine
         </Link>
         <p className="text-xs text-uf-silver-dim text-center">
-          © {new Date().getFullYear()} Resolutoo.{' '}
+          © {new Date().getFullYear()} Servitrine.{' '}
           <CmsText contentKey="footer.tagline">A plataforma que coloca sua loja online em dias.</CmsText>
         </p>
         <div className="flex items-center gap-5 text-xs text-uf-silver-dim">

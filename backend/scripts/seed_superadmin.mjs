@@ -1,5 +1,5 @@
 /**
- * Seed SOMENTE o superadmin (Auth Supabase + resolutoo.platform_admins).
+ * Seed SOMENTE o superadmin (Auth Supabase + servitrine.platform_admins).
  * Não cria planos.
  *
  * Ideal: SUPABASE_SERVICE_ROLE_KEY (confirma e-mail + cria/atualiza senha).
@@ -182,15 +182,15 @@ const client = new pg.Client({
   ssl: { rejectUnauthorized: false },
 })
 await client.connect()
-await client.query(`SET search_path TO resolutoo, public`)
+await client.query(`SET search_path TO servitrine, public`)
 
 const tableExists = await client.query(
   `SELECT 1 FROM information_schema.tables
-   WHERE table_schema = 'resolutoo' AND table_name = 'platform_admins'`,
+   WHERE table_schema = 'servitrine' AND table_name = 'platform_admins'`,
 )
 if (tableExists.rowCount === 0) {
   await client.query(`
-    CREATE TABLE resolutoo.platform_admins (
+    CREATE TABLE servitrine.platform_admins (
       user_id    text PRIMARY KEY,
       email      text NOT NULL UNIQUE,
       created_at timestamptz NOT NULL DEFAULT now()
@@ -198,20 +198,20 @@ if (tableExists.rowCount === 0) {
 }
 
 await client.query(
-  `INSERT INTO resolutoo.platform_admins (user_id, email) VALUES ($1, $2)
+  `INSERT INTO servitrine.platform_admins (user_id, email) VALUES ($1, $2)
    ON CONFLICT (user_id) DO UPDATE SET email = EXCLUDED.email`,
   [userId, email],
 )
 
 const check = await client.query(
-  `SELECT user_id, email FROM resolutoo.platform_admins WHERE user_id = $1`,
+  `SELECT user_id, email FROM servitrine.platform_admins WHERE user_id = $1`,
   [userId],
 )
 await client.end()
 
-console.log('OK superadmin seeded (Auth + resolutoo.platform_admins)')
+console.log('OK superadmin seeded (Auth + servitrine.platform_admins)')
 console.log(`email=${email}`)
 console.log(`user_id=${userId}`)
 console.log(`row=${JSON.stringify(check.rows[0])}`)
-console.log('Login: https://resolutoo.com/login → /dashboard')
+console.log('Login: https://servitrine.pages.dev/login → /dashboard')
 console.log('Troque a senha depois (foi usada no chat).')

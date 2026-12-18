@@ -1,6 +1,6 @@
 # Imagem ÚNICA para hospedagem grátis (Render free = 1 serviço, 512 MB).
 # Contém os 2 backends Rust + Caddy como roteador interno:
-#   /u/*  -> backend  (API Resolutoo/ufersin)   porta interna 8081
+#   /u/*  -> backend  (API Servitrine/ufersin)   porta interna 8081
 #   /e/*  -> ecommerce/backend (motor lojas)    porta interna 8082
 # Build a partir da RAIZ do repo:  docker build -f deploy/render/Dockerfile .
 FROM rust:1.88-bookworm AS build-u

@@ -1,7 +1,7 @@
 /** Faixa fixa "AMBIENTE DE TESTES (local)" — só aparece em `npm run dev`
  * (import.meta.env.DEV), nunca no build de produção. Pedido explícito do
- * usuário depois de confusão entre localhost e resolutoo.com em produção —
- * e aqui é ainda mais importante: Supabase (auth + schema `resolutoo`) é
+ * usuário depois de confusão entre localhost e servitrine.pages.dev em produção —
+ * e aqui é ainda mais importante: Supabase (auth + schema `servitrine`) é
  * o MESMO projeto de produção mesmo rodando local, então cadastro/login/
  * checkout de cliente feitos localmente gravam em dados reais. */
 export default function EnvironmentBanner() {

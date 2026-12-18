@@ -15,7 +15,7 @@ export default function Demo() {
         >
           <span className="uf-eyebrow mb-4"><CmsText contentKey="demo.eyebrow">Demonstração</CmsText></span>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black mt-4">
-            <CmsText contentKey="demo.headline">Veja a Resolutoo por dentro</CmsText>
+            <CmsText contentKey="demo.headline">Veja a Servitrine por dentro</CmsText>
           </h2>
           <p className="mt-4 text-uf-silver-dim max-w-xl mx-auto">
             <CmsText contentKey="demo.description">

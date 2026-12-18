@@ -18,7 +18,7 @@ const MOCK_PIX_PREFIX: &str = "mock-pix-";
 
 pub struct SubscriptionResult {
     pub preapproval_id: String,
-    /// Legado — NÃO usar pra redirecionar. Assinar Resolutoo é on-site.
+    /// Legado — NÃO usar pra redirecionar. Assinar Servitrine é on-site.
     pub init_point: String,
 }
 
@@ -149,7 +149,7 @@ fn fake_pix_copia_cola(reason: &str) -> String {
     let chunk = uuid::Uuid::new_v4().simple().to_string().to_uppercase();
     let nome: String = reason.chars().take(25).collect::<String>().to_uppercase();
     let nome = if nome.is_empty() {
-        "RESOLUTOO".to_string()
+        "SERVITRINE".to_string()
     } else {
         nome
     };

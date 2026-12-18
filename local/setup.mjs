@@ -1,4 +1,4 @@
-// Sobe a Resolutoo inteira no computador local.
+// Sobe a Servitrine inteira no computador local.
 //   node local/setup.mjs          -> sobe (idempotente)
 //   node local/setup.mjs down     -> para tudo (dados preservados nos volumes)
 //   node local/setup.mjs status   -> health checks
@@ -15,9 +15,9 @@ const envFile = path.join(here, '.env')
 const supabaseBin = path.join(here, 'node_modules', 'supabase', 'bin', process.platform === 'win32' ? 'supabase.exe' : 'supabase')
 const DB_URL = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
 const SUPABASE_URL = 'http://127.0.0.1:54321'
-const SUPERADMIN = { email: 'superadmin@resolutoo.local', password: 'resolutoo123' }
+const SUPERADMIN = { email: 'superadmin@servitrine.local', password: 'servitrine123' }
 
-const log = (msg) => console.log(`\x1b[36m[resolutoo]\x1b[0m ${msg}`)
+const log = (msg) => console.log(`\x1b[36m[servitrine]\x1b[0m ${msg}`)
 
 function run(cmd, args, opts = {}) {
   const r = spawnSync(cmd, args, { stdio: 'inherit', cwd: root, ...opts })
@@ -159,7 +159,7 @@ async function seedSuperadmin(env) {
     log('superadmin criado no Auth local')
   }
   await withDb((c) =>
-    c.query('INSERT INTO resolutoo.platform_admins (user_id, email) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET email = EXCLUDED.email', [id, SUPERADMIN.email]),
+    c.query('INSERT INTO servitrine.platform_admins (user_id, email) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET email = EXCLUDED.email', [id, SUPERADMIN.email]),
   )
 }
 
@@ -191,7 +191,7 @@ async function up() {
   checkDependencies()
   ensureSigningKey()
   const env = writeEnv(ensureSupabase())
-  const fresh = !(await withDb((c) => hasTable(c, 'resolutoo.admins')))
+  const fresh = !(await withDb((c) => hasTable(c, 'servitrine.admins')))
   if (fresh) await applyKit('pre')
   log('compilando e subindo as APIs (primeira vez demora alguns minutos)...')
   // Um build por vez: compilar os dois Rust juntos estoura a memória do Docker.
@@ -211,10 +211,10 @@ async function up() {
   await waitFor('http://localhost:5174/', 'Plataforma')
   await waitFor('http://localhost:5173/', 'Lojas')
   console.log(`
-  Plataforma Resolutoo ........ http://localhost:5174
+  Plataforma Servitrine ........ http://localhost:5174
   Super Admin ................. http://localhost:5174/login   ${SUPERADMIN.email} / ${SUPERADMIN.password}
-  Loja demo (vitrine) ......... http://localhost:5173/?tenant=resolutoo-demo
-  Loja demo (painel) .......... http://localhost:5173/admin/login?tenant=resolutoo-demo   admin@resolutoo-demo.com / admin123
+  Loja demo (vitrine) ......... http://localhost:5173/?tenant=servitrine-demo
+  Loja demo (painel) .......... http://localhost:5173/admin/login?tenant=servitrine-demo   admin@servitrine-demo.com / admin123
   Supabase Studio (banco) ..... http://localhost:54323
   E-mails locais .............. http://localhost:54324
   API do motor / plataforma ... http://localhost:4000/api/docs  |  http://localhost:4001/api/docs
@@ -232,6 +232,6 @@ try {
     await up()
   }
 } catch (e) {
-  console.error(`\x1b[31m[resolutoo] ${e.message}\x1b[0m`)
+  console.error(`\x1b[31m[servitrine] ${e.message}\x1b[0m`)
   process.exit(1)
 }

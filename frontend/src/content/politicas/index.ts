@@ -1,4 +1,4 @@
-/** Textos de consentimento / responsabilidades Resolutoo (produto). */
+/** Textos de consentimento / responsabilidades Servitrine (produto). */
 
 export type PoliticaSlug =
   | 'compra'
@@ -34,14 +34,14 @@ export const politicaCompra: PoliticaDoc = {
   slug: 'compra',
   title: 'Termos de compra — cliente',
   subtitle:
-    'Consentimento do cliente ao finalizar um pedido na vitrine da loja. A Resolutoo orquestra o checkout; o pagamento Pix da compra vai para a conta Mercado Pago do lojista.',
+    'Consentimento do cliente ao finalizar um pedido na vitrine da loja. A Servitrine orquestra o checkout; o pagamento Pix da compra vai para a conta Mercado Pago do lojista.',
   updatedLabel: UPDATED,
   sections: [
     {
       title: 'Quem faz o quê',
       paragraphs: [
-        'Você (cliente) compra produtos ou serviços oferecidos pela loja (lojista) por meio da plataforma Resolutoo.',
-        'A Resolutoo é o provedor da plataforma: disponibiliza a vitrine, o carrinho e a orquestração do pagamento. O valor da compra em Pix é cobrado na conta Mercado Pago do lojista — não na conta da Resolutoo.',
+        'Você (cliente) compra produtos ou serviços oferecidos pela loja (lojista) por meio da plataforma Servitrine.',
+        'A Servitrine é o provedor da plataforma: disponibiliza a vitrine, o carrinho e a orquestração do pagamento. O valor da compra em Pix é cobrado na conta Mercado Pago do lojista — não na conta da Servitrine.',
       ],
     },
     {
@@ -59,7 +59,7 @@ export const politicaCompra: PoliticaDoc = {
       title: 'Reembolso de Pix pago',
       paragraphs: [
         'Se o pedido pago via Pix (Mercado Pago da loja) for cancelado com direito a estorno, o reembolso é processado automaticamente pelo Mercado Pago, conforme as regras e prazos desse provedor.',
-        'Problemas de conta, saldo, saque ou estorno no Mercado Pago do lojista são tratados entre lojista e Mercado Pago — a Resolutoo não opera a conta MP da loja.',
+        'Problemas de conta, saldo, saque ou estorno no Mercado Pago do lojista são tratados entre lojista e Mercado Pago — a Servitrine não opera a conta MP da loja.',
       ],
     },
     {
@@ -106,14 +106,14 @@ export const politicaLojista: PoliticaDoc = {
   slug: 'lojista',
   title: 'Responsabilidades do lojista',
   subtitle:
-    'Regras do comerciante que opera a vitrine Resolutoo: pagamentos na sua conta Mercado Pago, cancelamentos tardios e limites da plataforma.',
+    'Regras do comerciante que opera a vitrine Servitrine: pagamentos na sua conta Mercado Pago, cancelamentos tardios e limites da plataforma.',
   updatedLabel: UPDATED,
   sections: [
     {
       title: 'Pagamentos da loja',
       paragraphs: [
         'Os pagamentos Pix das compras dos clientes são recebidos na conta Mercado Pago do lojista (sua conta). Saques, limites, dados cadastrais e gestão dessa conta são de responsabilidade do lojista perante o Mercado Pago.',
-        'Problemas na conta Mercado Pago (bloqueios, falhas de saque, disputas, dados incorretos etc.) devem ser tratados com o suporte do Mercado Pago. A Resolutoo não é responsável por esses problemas e não administra a conta MP do lojista.',
+        'Problemas na conta Mercado Pago (bloqueios, falhas de saque, disputas, dados incorretos etc.) devem ser tratados com o suporte do Mercado Pago. A Servitrine não é responsável por esses problemas e não administra a conta MP do lojista.',
       ],
     },
     {
@@ -124,10 +124,10 @@ export const politicaLojista: PoliticaDoc = {
       ],
     },
     {
-      title: 'Papel da Resolutoo',
+      title: 'Papel da Servitrine',
       paragraphs: [
-        'A Resolutoo é o provedor da plataforma (vitrine, painel, orquestração do checkout). A assinatura do plano da plataforma é cobrada pela Resolutoo; o dinheiro das vendas da loja segue para a conta MP do lojista.',
-        'Com plano assinado válido, a Resolutoo garante o funcionamento ininterrupto do site da loja; bugs ou erros de funcionamento têm prazo de até 3 horas para resolução (detalhes em /politicas-de-privacidade/plano-essential).',
+        'A Servitrine é o provedor da plataforma (vitrine, painel, orquestração do checkout). A assinatura do plano da plataforma é cobrada pela Servitrine; o dinheiro das vendas da loja segue para a conta MP do lojista.',
+        'Com plano assinado válido, a Servitrine garante o funcionamento ininterrupto do site da loja; bugs ou erros de funcionamento têm prazo de até 3 horas para resolução (detalhes em /politicas-de-privacidade/plano-essential).',
       ],
     },
   ],
@@ -137,21 +137,21 @@ export const politicaPlanoEssential: PoliticaDoc = {
   slug: 'plano-essential',
   title: 'Termos de assinatura — Plano Essential',
   subtitle:
-    'Consentimento do lojista ao assinar o Plano Essential (e demais planos da plataforma) em resolutoo.com. Cobre a relação com a Resolutoo como provedora — não substitui as responsabilidades do lojista na operação da loja.',
+    'Consentimento do lojista ao assinar o Plano Essential (e demais planos da plataforma) em servitrine.pages.dev. Cobre a relação com a Servitrine como provedora — não substitui as responsabilidades do lojista na operação da loja.',
   updatedLabel: UPDATED,
   sections: [
     {
       title: 'Assinatura da plataforma',
       paragraphs: [
-        'Ao assinar o Plano Essential (ou outro plano Resolutoo), você contrata o acesso à plataforma: vitrine, painel administrativo e recursos do plano escolhido, conforme a oferta vigente no momento da contratação.',
-        'O pagamento da assinatura é processado pela Resolutoo (provedor da plataforma), pelos meios disponibilizados em /assinar — distinto do Pix das vendas, que vai para a sua conta Mercado Pago.',
+        'Ao assinar o Plano Essential (ou outro plano Servitrine), você contrata o acesso à plataforma: vitrine, painel administrativo e recursos do plano escolhido, conforme a oferta vigente no momento da contratação.',
+        'O pagamento da assinatura é processado pela Servitrine (provedor da plataforma), pelos meios disponibilizados em /assinar — distinto do Pix das vendas, que vai para a sua conta Mercado Pago.',
       ],
     },
     {
       title: 'Cancelamento e reembolso (7 dias)',
       paragraphs: [
-        'Você pode cancelar a assinatura em até 7 (sete) dias corridos contados da data da assinatura / contratação do plano. Nesse prazo, a Resolutoo promove o estorno / reembolso do valor pago da assinatura via Mercado Pago (ou o mesmo provedor usado na cobrança), observados os prazos desse provedor.',
-        'Após 7 dias, você pode cancelar o plano pelos meios da plataforma, sem direito a reembolso, estorno ou devolução proporcional do valor já pago do período em curso, salvo obrigação legal diversa ou política promocional expressa da Resolutoo.',
+        'Você pode cancelar a assinatura em até 7 (sete) dias corridos contados da data da assinatura / contratação do plano. Nesse prazo, a Servitrine promove o estorno / reembolso do valor pago da assinatura via Mercado Pago (ou o mesmo provedor usado na cobrança), observados os prazos desse provedor.',
+        'Após 7 dias, você pode cancelar o plano pelos meios da plataforma, sem direito a reembolso, estorno ou devolução proporcional do valor já pago do período em curso, salvo obrigação legal diversa ou política promocional expressa da Servitrine.',
       ],
       bullets: [
         'Até 7 dias da assinatura: cancelamento com estorno via Mercado Pago.',
@@ -161,7 +161,7 @@ export const politicaPlanoEssential: PoliticaDoc = {
     {
       title: 'Disponibilidade do site e correção de erros',
       paragraphs: [
-        'Durante o período do plano assinado válido, a Resolutoo garante o funcionamento ininterrupto do site da loja na plataforma.',
+        'Durante o período do plano assinado válido, a Servitrine garante o funcionamento ininterrupto do site da loja na plataforma.',
         'Eventuais bugs ou erros de funcionamento têm prazo de até 3 (três) horas para resolução, contadas a partir do registro / comunicação do problema pelos canais de suporte da plataforma.',
       ],
       bullets: [
@@ -170,13 +170,13 @@ export const politicaPlanoEssential: PoliticaDoc = {
       ],
     },
     {
-      title: 'O que a Resolutoo faz e o que não faz',
+      title: 'O que a Servitrine faz e o que não faz',
       paragraphs: [
-        'A Resolutoo orquestra o checkout da vitrine e encaminha o pagamento das compras para a conta Mercado Pago do lojista.',
-        'A Resolutoo não é responsável por problemas na conta Mercado Pago do lojista (saques, bloqueios, suporte MP, cadastro). Esses temas são entre lojista e Mercado Pago.',
+        'A Servitrine orquestra o checkout da vitrine e encaminha o pagamento das compras para a conta Mercado Pago do lojista.',
+        'A Servitrine não é responsável por problemas na conta Mercado Pago do lojista (saques, bloqueios, suporte MP, cadastro). Esses temas são entre lojista e Mercado Pago.',
       ],
       bullets: [
-        'Assinatura do plano: cobrança pela plataforma Resolutoo.',
+        'Assinatura do plano: cobrança pela plataforma Servitrine.',
         'Vendas na vitrine: Pix na conta Mercado Pago do lojista.',
         'Conta MP: gestão e suporte com o Mercado Pago.',
       ],

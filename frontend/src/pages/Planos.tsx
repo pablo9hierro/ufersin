@@ -38,7 +38,7 @@ export default function Planos() {
           className="text-center mb-12"
         >
           <Link to="/" className="text-2xl font-black uf-text">
-            Resolutoo
+            Servitrine
           </Link>
           <h1 className="text-3xl sm:text-4xl font-black mt-4">Escolha seu plano</h1>
           <p className="mt-3 text-uf-silver-dim max-w-xl mx-auto">

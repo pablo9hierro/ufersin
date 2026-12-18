@@ -11,7 +11,7 @@ import {
   type WaHistoryEvent,
 } from '../../lib/whatsappHistory'
 
-// Troca de senha do admin saiu daqui — fica só em /meu-plano (Resolutoo),
+// Troca de senha do admin saiu daqui — fica só em /meu-plano (Servitrine),
 // que já sincroniza a senha com o painel da loja (ver RedefinirSenha.tsx /
 // TrocarSenha.tsx + POST /internal/sync-admin-password). Duas telas pra
 // trocar a mesma senha só criava risco de ficarem dessincronizadas.

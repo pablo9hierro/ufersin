@@ -119,7 +119,7 @@ export default function Dashboard() {
   const [newCostLabel, setNewCostLabel] = useState('')
   const [newCostAmount, setNewCostAmount] = useState('')
 
-  // Conta Mercado Pago DA RESOLUTOO (recebe as assinaturas dos lojistas) —
+  // Conta Mercado Pago DA SERVITRINE (recebe as assinaturas dos lojistas) —
   // nunca a conta MP de um lojista individual (essa fica em /onboarding e
   // /meu-plano/financeiro, separada de propósito).
   const [mpConnected, setMpConnected] = useState(false)
@@ -318,7 +318,7 @@ export default function Dashboard() {
     return (
       <main className="min-h-screen bg-uf-black text-uf-silver flex items-center justify-center px-5 text-center">
         <div>
-          <p className="text-lg font-black mb-2">Painel Resolutoo (superadmin)</p>
+          <p className="text-lg font-black mb-2">Painel Servitrine (superadmin)</p>
           <p className="text-uf-silver-dim mb-4">{error || 'Falha ao verificar permissão.'}</p>
           <button type="button" className="btn-secondary text-sm px-4 py-2" onClick={() => window.location.reload()}>
             Tentar de novo
@@ -695,7 +695,7 @@ export default function Dashboard() {
     <main className="min-h-screen bg-uf-black text-uf-silver flex">
       <aside className="w-56 shrink-0 border-r border-white/5 p-4 flex flex-col gap-1">
         <Link to="/" className="text-lg font-black uf-text px-3 py-2 mb-1 block">
-          Resolutoo
+          Servitrine
         </Link>
         <p className="text-[10px] uppercase tracking-wider text-uf-silver-dim px-3 mb-4">Painel superadmin</p>
         {NAV.map(({ id, label, icon: Icon, path }) => (
@@ -925,7 +925,7 @@ export default function Dashboard() {
           {section === 'financeiro' && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
               <section className="uf-glass rounded-2xl p-5">
-                <h2 className="font-bold text-sm mb-1">Mercado Pago da Resolutoo</h2>
+                <h2 className="font-bold text-sm mb-1">Mercado Pago da Servitrine</h2>
                 <p className="text-xs text-uf-silver-dim mb-4">
                   Conta que RECEBE as assinaturas pagas pelos lojistas — nunca a conta Mercado Pago de uma loja
                   específica (essa cada lojista conecta na conta dele, em Onboarding/Meu Plano).
@@ -958,7 +958,7 @@ export default function Dashboard() {
                 ) : (
                   <div className="uf-glass rounded-xl p-4 border border-white/10">
                     <p className="label flex items-center gap-1.5 mb-1">
-                      <CreditCard className="w-3.5 h-3.5" /> Conecte a conta Mercado Pago da Resolutoo
+                      <CreditCard className="w-3.5 h-3.5" /> Conecte a conta Mercado Pago da Servitrine
                     </p>
                     <p className="text-[11px] text-uf-silver-dim mb-3">
                       Sem isso, novas cobranças de assinatura ficam em modo mock (sem cobrança de verdade).

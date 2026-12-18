@@ -1,4 +1,4 @@
-//! Preços e metadados dos planos Resolutoo — sempre do banco (`platform_plans`).
+//! Preços e metadados dos planos Servitrine — sempre do banco (`platform_plans`).
 
 use serde::Serialize;
 use sqlx::PgPool;

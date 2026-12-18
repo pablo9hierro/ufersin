@@ -1,8 +1,8 @@
--- BOOTSTRAP schema resolutoo (projeto Supabase migkkrwzykpzrakbfij)
+-- BOOTSTRAP schema servitrine (projeto Supabase migkkrwzykpzrakbfij)
 -- Isolado do schema jubilados. Gerado de 0000_bootstrap_ufersin_schema.sql
 
-CREATE SCHEMA IF NOT EXISTS resolutoo;
-SET search_path TO resolutoo, public, extensions;
+CREATE SCHEMA IF NOT EXISTS servitrine;
+SET search_path TO servitrine, public, extensions;
 
 -- ───────────────────────────────────────────────────────────────────
 -- [migration] 0001_init.sql
@@ -101,7 +101,7 @@ CREATE TABLE neighborhood_shipping_rates (
 -- Execute no SQL Editor do MESMO projeto Supabase que já é
 -- compartilhado com o VRTech.
 --
--- ISOLAMENTO: tudo abaixo é escopado ao schema `resolutoo` — nada
+-- ISOLAMENTO: tudo abaixo é escopado ao schema `servitrine` — nada
 -- aqui cria, altera ou remove qualquer tabela/função/policy dos
 -- schemas `vrtech` ou `public`. As tabelas do Sunset já existem
 -- (criadas pelo backend Rust via sqlx migrate), este script só
@@ -109,40 +109,40 @@ CREATE TABLE neighborhood_shipping_rates (
 --
 -- IMPORTANTE (fazer manualmente DEPOIS de rodar este SQL):
 --   Supabase Dashboard → Settings → API → Data API Settings →
---   "Exposed schemas" → ADICIONAR "resolutoo" na lista, mantendo
+--   "Exposed schemas" → ADICIONAR "servitrine" na lista, mantendo
 --   "public" e "vrtech" que já estão lá (não remover nenhum).
 -- =====================================================
 
-GRANT USAGE ON SCHEMA resolutoo TO anon, authenticated;
+GRANT USAGE ON SCHEMA servitrine TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- 1. RLS — habilita em todas as tabelas do Sunset
 -- ─────────────────────────────────────────────────────
 
-ALTER TABLE resolutoo.products                    ENABLE ROW LEVEL SECURITY;
-ALTER TABLE resolutoo.categories                  ENABLE ROW LEVEL SECURITY;
-ALTER TABLE resolutoo.neighborhood_shipping_rates ENABLE ROW LEVEL SECURITY;
-ALTER TABLE resolutoo.orders                      ENABLE ROW LEVEL SECURITY;
-ALTER TABLE resolutoo.order_items                 ENABLE ROW LEVEL SECURITY;
-ALTER TABLE resolutoo.customers                   ENABLE ROW LEVEL SECURITY;
-ALTER TABLE resolutoo.admins                      ENABLE ROW LEVEL SECURITY;
-ALTER TABLE resolutoo.motoboys                    ENABLE ROW LEVEL SECURITY;
+ALTER TABLE servitrine.products                    ENABLE ROW LEVEL SECURITY;
+ALTER TABLE servitrine.categories                  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE servitrine.neighborhood_shipping_rates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE servitrine.orders                      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE servitrine.order_items                 ENABLE ROW LEVEL SECURITY;
+ALTER TABLE servitrine.customers                   ENABLE ROW LEVEL SECURITY;
+ALTER TABLE servitrine.admins                      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE servitrine.motoboys                    ENABLE ROW LEVEL SECURITY;
 
 -- Catálogo: leitura pública direta (equivalente às rotas GET sem
 -- autenticação que hoje existem no backend Rust).
-GRANT SELECT ON resolutoo.products TO anon, authenticated;
-DROP POLICY IF EXISTS "sunset_anon_select_active_products" ON resolutoo.products;
-CREATE POLICY "sunset_anon_select_active_products" ON resolutoo.products
+GRANT SELECT ON servitrine.products TO anon, authenticated;
+DROP POLICY IF EXISTS "sunset_anon_select_active_products" ON servitrine.products;
+CREATE POLICY "sunset_anon_select_active_products" ON servitrine.products
   FOR SELECT TO anon, authenticated USING (active = 1);
 
-GRANT SELECT ON resolutoo.categories TO anon, authenticated;
-DROP POLICY IF EXISTS "sunset_anon_select_categories" ON resolutoo.categories;
-CREATE POLICY "sunset_anon_select_categories" ON resolutoo.categories
+GRANT SELECT ON servitrine.categories TO anon, authenticated;
+DROP POLICY IF EXISTS "sunset_anon_select_categories" ON servitrine.categories;
+CREATE POLICY "sunset_anon_select_categories" ON servitrine.categories
   FOR SELECT TO anon, authenticated USING (true);
 
-GRANT SELECT ON resolutoo.neighborhood_shipping_rates TO anon, authenticated;
-DROP POLICY IF EXISTS "sunset_anon_select_shipping_rates" ON resolutoo.neighborhood_shipping_rates;
-CREATE POLICY "sunset_anon_select_shipping_rates" ON resolutoo.neighborhood_shipping_rates
+GRANT SELECT ON servitrine.neighborhood_shipping_rates TO anon, authenticated;
+DROP POLICY IF EXISTS "sunset_anon_select_shipping_rates" ON servitrine.neighborhood_shipping_rates;
+CREATE POLICY "sunset_anon_select_shipping_rates" ON servitrine.neighborhood_shipping_rates
   FOR SELECT TO anon, authenticated USING (true);
 
 -- orders / order_items / customers / admins / motoboys: SEM policy de
@@ -156,7 +156,7 @@ CREATE POLICY "sunset_anon_select_shipping_rates" ON resolutoo.neighborhood_ship
 -- 2. RPC: criar pedido (calcula tudo server-side)
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.create_order(
+CREATE OR REPLACE FUNCTION servitrine.create_order(
   p_customer_name text,
   p_customer_whatsapp text,
   p_delivery_type text,
@@ -168,11 +168,11 @@ CREATE OR REPLACE FUNCTION resolutoo.create_order(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = resolutoo, public
+SET search_path = servitrine, public
 AS $$
 DECLARE
   v_item        jsonb;
-  v_product     resolutoo.products%ROWTYPE;
+  v_product     servitrine.products%ROWTYPE;
   v_quantity    bigint;
   v_total       double precision := 0;
   v_shipping    double precision := 0;
@@ -200,7 +200,7 @@ BEGIN
       RAISE EXCEPTION 'item quantity must be positive';
     END IF;
 
-    SELECT * INTO v_product FROM resolutoo.products
+    SELECT * INTO v_product FROM servitrine.products
       WHERE id = (v_item->>'product_id') FOR UPDATE;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'product % not found', v_item->>'product_id';
@@ -218,22 +218,22 @@ BEGIN
   -- frete: só pra entrega, buscado server-side (nunca confia no
   -- valor vindo do cliente)
   IF p_delivery_type = 'entrega' AND p_neighborhood IS NOT NULL AND trim(p_neighborhood) <> '' THEN
-    SELECT price INTO v_shipping FROM resolutoo.neighborhood_shipping_rates
+    SELECT price INTO v_shipping FROM servitrine.neighborhood_shipping_rates
       WHERE neighborhood = p_neighborhood;
     v_shipping := COALESCE(v_shipping, 0);
   END IF;
   v_total := v_total + v_shipping;
 
   -- upsert do cliente por whatsapp
-  SELECT id INTO v_customer_id FROM resolutoo.customers WHERE whatsapp = p_customer_whatsapp;
+  SELECT id INTO v_customer_id FROM servitrine.customers WHERE whatsapp = p_customer_whatsapp;
   IF v_customer_id IS NULL THEN
     v_customer_id := gen_random_uuid()::text;
-    INSERT INTO resolutoo.customers (id, name, whatsapp) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp);
+    INSERT INTO servitrine.customers (id, name, whatsapp) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp);
   ELSE
-    UPDATE resolutoo.customers SET name = p_customer_name WHERE id = v_customer_id;
+    UPDATE servitrine.customers SET name = p_customer_name WHERE id = v_customer_id;
   END IF;
 
-  INSERT INTO resolutoo.orders (
+  INSERT INTO servitrine.orders (
     id, customer_id, customer_name, customer_whatsapp, delivery_type,
     neighborhood, address, payment_method, payment_status, status,
     shipping_price, total
@@ -244,32 +244,32 @@ BEGIN
   );
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
-    SELECT * INTO v_product FROM resolutoo.products WHERE id = (v_item->>'product_id');
+    SELECT * INTO v_product FROM servitrine.products WHERE id = (v_item->>'product_id');
     v_quantity := (v_item->>'quantity')::bigint;
     v_item_id := gen_random_uuid()::text;
 
-    INSERT INTO resolutoo.order_items (id, order_id, product_id, product_name, unit_price, quantity)
+    INSERT INTO servitrine.order_items (id, order_id, product_id, product_name, unit_price, quantity)
       VALUES (v_item_id, v_order_id, v_product.id, v_product.name, v_product.price, v_quantity);
 
-    UPDATE resolutoo.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
+    UPDATE servitrine.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
   END LOOP;
 
-  RETURN resolutoo.get_order(v_order_id);
+  RETURN servitrine.get_order(v_order_id);
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION resolutoo.create_order(text,text,text,text,text,text,jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.create_order(text,text,text,text,text,text,jsonb) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- 3. RPC: buscar 1 pedido por id (com itens embutidos)
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.get_order(p_order_id text)
+CREATE OR REPLACE FUNCTION servitrine.get_order(p_order_id text)
 RETURNS jsonb
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = resolutoo, public
+SET search_path = servitrine, public
 AS $$
   SELECT jsonb_build_object(
     'id', o.id,
@@ -296,39 +296,39 @@ AS $$
         'unit_price', oi.unit_price,
         'quantity', oi.quantity
       ))
-      FROM resolutoo.order_items oi WHERE oi.order_id = o.id
+      FROM servitrine.order_items oi WHERE oi.order_id = o.id
     ), '[]'::jsonb)
   )
-  FROM resolutoo.orders o
+  FROM servitrine.orders o
   WHERE o.id = p_order_id;
 $$;
 
-GRANT EXECUTE ON FUNCTION resolutoo.get_order(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.get_order(text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- 4. RPC: rastrear pedidos por telefone (tela /consultar)
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.track_orders_by_phone(p_whatsapp text)
+CREATE OR REPLACE FUNCTION servitrine.track_orders_by_phone(p_whatsapp text)
 RETURNS jsonb
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = resolutoo, public
+SET search_path = servitrine, public
 AS $$
-  SELECT COALESCE(jsonb_agg(resolutoo.get_order(o.id) ORDER BY o.created_at DESC), '[]'::jsonb)
-  FROM resolutoo.orders o
+  SELECT COALESCE(jsonb_agg(servitrine.get_order(o.id) ORDER BY o.created_at DESC), '[]'::jsonb)
+  FROM servitrine.orders o
   WHERE o.customer_whatsapp = p_whatsapp;
 $$;
 
-GRANT EXECUTE ON FUNCTION resolutoo.track_orders_by_phone(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.track_orders_by_phone(text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_admin_auth.sql
 -- ───────────────────────────────────────────────────────────────────
 -- =====================================================
 -- ecommerce — login de admin/motoboy 100% dentro do
--- schema `resolutoo`, SEM usar o Supabase Auth (auth.users).
+-- schema `servitrine`, SEM usar o Supabase Auth (auth.users).
 --
 -- POR QUÊ NÃO USAR auth.users: ele é compartilhado por TODO o
 -- projeto Supabase (o mesmo projeto usado pelo VRTech). Além de
@@ -337,7 +337,7 @@ GRANT EXECUTE ON FUNCTION resolutoo.track_orders_by_phone(text) TO anon, authent
 -- — ou seja, qualquer login feito ali (inclusive um admin do
 -- Sunset) passaria a enxergar dados do VRTech também. Pra não
 -- criar esse vazamento entre os dois projetos, o Sunset usa sua
--- própria tabela de sessões dentro do schema `resolutoo`, nunca
+-- própria tabela de sessões dentro do schema `servitrine`, nunca
 -- toca no papel "authenticated" do Postgres, e continua 100%
 -- isolado — igual products/orders/etc já são.
 --
@@ -355,7 +355,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 -- 1. Tabela de sessões (token opaco, sem JWT)
 -- ─────────────────────────────────────────────────────
 
-CREATE TABLE IF NOT EXISTS resolutoo.sessions (
+CREATE TABLE IF NOT EXISTS servitrine.sessions (
   token text PRIMARY KEY,
   role text NOT NULL CHECK (role IN ('admin', 'motoboy')),
   subject_id text NOT NULL,
@@ -363,7 +363,7 @@ CREATE TABLE IF NOT EXISTS resolutoo.sessions (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
-ALTER TABLE resolutoo.sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE servitrine.sessions ENABLE ROW LEVEL SECURITY;
 -- Sem nenhuma policy pra anon/authenticated de propósito: essa
 -- tabela só é lida/escrita pelas funções SECURITY DEFINER abaixo,
 -- nunca diretamente pela API REST.
@@ -372,99 +372,99 @@ ALTER TABLE resolutoo.sessions ENABLE ROW LEVEL SECURITY;
 -- mantendo só a linha mais antiga entre os e-mails de teste conhecidos —
 -- evita "duplicate key" no UPDATE logo abaixo, não importa quantas vezes
 -- esse arquivo já foi rodado antes.
-DELETE FROM resolutoo.admins a
-  USING resolutoo.admins b
-  WHERE a.email IN ('admin@resolutoo-demo.com', 'resolutoo@gmail.com', 'pablo2@gmail.com')
-    AND b.email IN ('admin@resolutoo-demo.com', 'resolutoo@gmail.com', 'pablo2@gmail.com')
+DELETE FROM servitrine.admins a
+  USING servitrine.admins b
+  WHERE a.email IN ('admin@servitrine-demo.com', 'servitrine@gmail.com', 'pablo2@gmail.com')
+    AND b.email IN ('admin@servitrine-demo.com', 'servitrine@gmail.com', 'pablo2@gmail.com')
     AND a.created_at > b.created_at;
 
 -- Re-hash das credenciais seedadas pelo backend Rust em argon2 (que o
 -- Postgres não verifica nativamente) pra bcrypt via pgcrypto, e troca o
 -- admin de teste pro e-mail/senha reais. WHERE cobre os e-mails antigos e o
 -- novo pra esse UPDATE poder ser re-executado sem erro.
-UPDATE resolutoo.admins SET email = 'pablo2@gmail.com', password_hash = crypt('123456', gen_salt('bf'))
-  WHERE email IN ('admin@resolutoo-demo.com', 'resolutoo@gmail.com', 'pablo2@gmail.com');
-UPDATE resolutoo.motoboys SET password_hash = crypt('motoboy123', gen_salt('bf'))
-  WHERE email = 'motoboy@resolutoo-demo.com';
+UPDATE servitrine.admins SET email = 'pablo2@gmail.com', password_hash = crypt('123456', gen_salt('bf'))
+  WHERE email IN ('admin@servitrine-demo.com', 'servitrine@gmail.com', 'pablo2@gmail.com');
+UPDATE servitrine.motoboys SET password_hash = crypt('motoboy123', gen_salt('bf'))
+  WHERE email = 'motoboy@servitrine-demo.com';
 
 -- ─────────────────────────────────────────────────────
 -- 2. Login
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_login(p_email text, p_password text)
+CREATE OR REPLACE FUNCTION servitrine.admin_login(p_email text, p_password text)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = resolutoo, public, extensions
+SET search_path = servitrine, public, extensions
 AS $$
 DECLARE
-  v_admin resolutoo.admins%ROWTYPE;
+  v_admin servitrine.admins%ROWTYPE;
   v_token text;
 BEGIN
-  SELECT * INTO v_admin FROM resolutoo.admins WHERE email = p_email;
+  SELECT * INTO v_admin FROM servitrine.admins WHERE email = p_email;
   IF NOT FOUND OR v_admin.password_hash <> crypt(p_password, v_admin.password_hash) THEN
     RAISE EXCEPTION 'invalid credentials';
   END IF;
 
   v_token := encode(gen_random_bytes(32), 'hex');
-  INSERT INTO resolutoo.sessions (token, role, subject_id) VALUES (v_token, 'admin', v_admin.id);
+  INSERT INTO servitrine.sessions (token, role, subject_id) VALUES (v_token, 'admin', v_admin.id);
 
   RETURN jsonb_build_object('token', v_token, 'name', v_admin.name);
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION resolutoo.admin_login(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_login(text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.motoboy_login(p_email text, p_password text)
+CREATE OR REPLACE FUNCTION servitrine.motoboy_login(p_email text, p_password text)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = resolutoo, public, extensions
+SET search_path = servitrine, public, extensions
 AS $$
 DECLARE
-  v_m resolutoo.motoboys%ROWTYPE;
+  v_m servitrine.motoboys%ROWTYPE;
   v_token text;
 BEGIN
-  SELECT * INTO v_m FROM resolutoo.motoboys WHERE email = p_email;
+  SELECT * INTO v_m FROM servitrine.motoboys WHERE email = p_email;
   IF NOT FOUND OR v_m.active = 0 OR v_m.password_hash <> crypt(p_password, v_m.password_hash) THEN
     RAISE EXCEPTION 'invalid credentials';
   END IF;
 
   v_token := encode(gen_random_bytes(32), 'hex');
-  INSERT INTO resolutoo.sessions (token, role, subject_id) VALUES (v_token, 'motoboy', v_m.id);
+  INSERT INTO servitrine.sessions (token, role, subject_id) VALUES (v_token, 'motoboy', v_m.id);
 
   RETURN jsonb_build_object('token', v_token, 'name', v_m.name);
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION resolutoo.motoboy_login(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.motoboy_login(text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.logout(p_token text)
+CREATE OR REPLACE FUNCTION servitrine.logout(p_token text)
 RETURNS void
 LANGUAGE sql
 SECURITY DEFINER
-SET search_path = resolutoo, public, extensions
+SET search_path = servitrine, public, extensions
 AS $$
-  DELETE FROM resolutoo.sessions WHERE token = p_token;
+  DELETE FROM servitrine.sessions WHERE token = p_token;
 $$;
 
-GRANT EXECUTE ON FUNCTION resolutoo.logout(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.logout(text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- 3. Helpers internos (usados pelas próximas RPCs de CRUD do
 --    admin/motoboy — não chamados direto pelo frontend)
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo._require_admin(p_token text)
+CREATE OR REPLACE FUNCTION servitrine._require_admin(p_token text)
 RETURNS text
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = resolutoo, public, extensions
+SET search_path = servitrine, public, extensions
 AS $$
 DECLARE
   v_subject text;
 BEGIN
-  SELECT subject_id INTO v_subject FROM resolutoo.sessions
+  SELECT subject_id INTO v_subject FROM servitrine.sessions
     WHERE token = p_token AND role = 'admin' AND expires_at > now();
   IF v_subject IS NULL THEN
     RAISE EXCEPTION 'unauthorized';
@@ -473,16 +473,16 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo._require_motoboy(p_token text)
+CREATE OR REPLACE FUNCTION servitrine._require_motoboy(p_token text)
 RETURNS text
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = resolutoo, public, extensions
+SET search_path = servitrine, public, extensions
 AS $$
 DECLARE
   v_subject text;
 BEGIN
-  SELECT subject_id INTO v_subject FROM resolutoo.sessions
+  SELECT subject_id INTO v_subject FROM servitrine.sessions
     WHERE token = p_token AND role = 'motoboy' AND expires_at > now();
   IF v_subject IS NULL THEN
     RAISE EXCEPTION 'unauthorized';
@@ -498,31 +498,31 @@ $$;
 --    por aqui (fixo no seed).
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_set_password(p_token text, p_new_password text)
+CREATE OR REPLACE FUNCTION servitrine.admin_set_password(p_token text, p_new_password text)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = resolutoo, public, extensions
+SET search_path = servitrine, public, extensions
 AS $$
 DECLARE
-  v_admin_id text := resolutoo._require_admin(p_token);
+  v_admin_id text := servitrine._require_admin(p_token);
 BEGIN
   IF length(trim(p_new_password)) < 6 THEN
     RAISE EXCEPTION 'new password must be at least 6 characters';
   END IF;
-  UPDATE resolutoo.admins SET password_hash = crypt(p_new_password, gen_salt('bf')) WHERE id = v_admin_id;
+  UPDATE servitrine.admins SET password_hash = crypt(p_new_password, gen_salt('bf')) WHERE id = v_admin_id;
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION resolutoo.admin_set_password(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_set_password(text, text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_admin_crud.sql
 -- ───────────────────────────────────────────────────────────────────
 -- =====================================================
 -- ecommerce — CRUD do painel admin e fila do motoboy,
--- tudo via RPC (SECURITY DEFINER) escopado ao schema `resolutoo`,
--- usando o mesmo token de resolutoo.sessions (ver
+-- tudo via RPC (SECURITY DEFINER) escopado ao schema `servitrine`,
+-- usando o mesmo token de servitrine.sessions (ver
 -- sunset_admin_auth.sql). Substitui as rotas /api/admin/* e
 -- /api/motoboy/* do backend Rust no Railway.
 --
@@ -540,61 +540,61 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_set_password(text, text) TO anon, auth
 -- 1. Categorias
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_list_categories(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_list_categories(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   RETURN COALESCE(
-    (SELECT jsonb_agg(jsonb_build_object('id', id, 'name', name) ORDER BY name) FROM resolutoo.categories),
+    (SELECT jsonb_agg(jsonb_build_object('id', id, 'name', name) ORDER BY name) FROM servitrine.categories),
     '[]'::jsonb
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_list_categories(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_list_categories(text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_category(p_token text, p_name text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_create_category(p_token text, p_name text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_name) = '' THEN
     RAISE EXCEPTION 'name is required';
   END IF;
   BEGIN
-    INSERT INTO resolutoo.categories (id, name) VALUES (v_id, p_name);
+    INSERT INTO servitrine.categories (id, name) VALUES (v_id, p_name);
   EXCEPTION WHEN unique_violation THEN
     RAISE EXCEPTION 'category name already exists';
   END;
   RETURN jsonb_build_object('id', v_id, 'name', p_name);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_category(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_category(text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_category(p_token text, p_id text, p_name text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_update_category(p_token text, p_id text, p_name text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  UPDATE resolutoo.categories SET name = p_name WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  UPDATE servitrine.categories SET name = p_name WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'category not found';
   END IF;
   RETURN jsonb_build_object('id', p_id, 'name', p_name);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_category(text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_category(text, text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_delete_category(p_token text, p_id text)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_delete_category(p_token text, p_id text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  DELETE FROM resolutoo.categories WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  DELETE FROM servitrine.categories WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'category not found';
   END IF;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_delete_category(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_delete_category(text, text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- 2. Produtos
@@ -605,86 +605,86 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_delete_category(text, text) TO anon, a
 -- coloca o produto na lista "precisa repor" do /admin/produtos). Ambas
 -- opcionais -- produto sem esses dados preenchidos simplesmente não
 -- entra nos totais/nunca aparece como "precisa repor".
-ALTER TABLE resolutoo.products ADD COLUMN IF NOT EXISTS cost_price double precision;
-ALTER TABLE resolutoo.products ADD COLUMN IF NOT EXISTS low_stock_threshold bigint;
+ALTER TABLE servitrine.products ADD COLUMN IF NOT EXISTS cost_price double precision;
+ALTER TABLE servitrine.products ADD COLUMN IF NOT EXISTS low_stock_threshold bigint;
 
-CREATE OR REPLACE FUNCTION resolutoo._product_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine._product_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
   SELECT jsonb_build_object(
     'id', p.id, 'name', p.name, 'description', p.description, 'price', p.price,
     'quantity', p.quantity, 'image_url', p.image_url, 'category_id', p.category_id,
     'category_name', c.name, 'active', (p.active <> 0),
     'cost_price', p.cost_price, 'low_stock_threshold', p.low_stock_threshold
   )
-  FROM resolutoo.products p
-  LEFT JOIN resolutoo.categories c ON c.id = p.category_id
+  FROM servitrine.products p
+  LEFT JOIN servitrine.categories c ON c.id = p.category_id
   WHERE p.id = p_id;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_list_products(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_list_products(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   RETURN COALESCE(
-    (SELECT jsonb_agg(resolutoo._product_json(p.id) ORDER BY p.name) FROM resolutoo.products p),
+    (SELECT jsonb_agg(servitrine._product_json(p.id) ORDER BY p.name) FROM servitrine.products p),
     '[]'::jsonb
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_list_products(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_list_products(text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_get_product(p_token text, p_id text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_get_product(p_token text, p_id text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_result jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  v_result := resolutoo._product_json(p_id);
+  PERFORM servitrine._require_admin(p_token);
+  v_result := servitrine._product_json(p_id);
   IF v_result IS NULL THEN
     RAISE EXCEPTION 'product not found';
   END IF;
   RETURN v_result;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_get_product(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_get_product(text, text) TO anon, authenticated;
 
 -- DROP explícito da assinatura antiga antes do CREATE OR REPLACE --
 -- adicionar parâmetros no fim faria o Postgres tratar como uma NOVA
 -- função sobrecarregada (overload) em vez de substituir a antiga, o
 -- que deixaria as duas coexistindo e o PostgREST sem saber qual RPC
 -- escolher.
-DROP FUNCTION IF EXISTS resolutoo.admin_create_product(text, text, text, double precision, bigint, text, text, boolean);
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_product(
+DROP FUNCTION IF EXISTS servitrine.admin_create_product(text, text, text, double precision, bigint, text, text, boolean);
+CREATE OR REPLACE FUNCTION servitrine.admin_create_product(
   p_token text, p_name text, p_description text, p_price double precision,
   p_quantity bigint, p_image_url text, p_category_id text, p_active boolean DEFAULT true,
   p_cost_price double precision DEFAULT NULL, p_low_stock_threshold bigint DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_name) = '' THEN
     RAISE EXCEPTION 'name is required';
   END IF;
-  INSERT INTO resolutoo.products (id, name, description, price, quantity, image_url, category_id, active, cost_price, low_stock_threshold)
+  INSERT INTO servitrine.products (id, name, description, price, quantity, image_url, category_id, active, cost_price, low_stock_threshold)
     VALUES (v_id, p_name, p_description, p_price, p_quantity, p_image_url, p_category_id,
       CASE WHEN p_active THEN 1 ELSE 0 END, p_cost_price, p_low_stock_threshold);
-  RETURN resolutoo._product_json(v_id);
+  RETURN servitrine._product_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_product(text, text, text, double precision, bigint, text, text, boolean, double precision, bigint) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_product(text, text, text, double precision, bigint, text, text, boolean, double precision, bigint) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_update_product(text, text, text, text, double precision, bigint, text, text, boolean);
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_product(
+DROP FUNCTION IF EXISTS servitrine.admin_update_product(text, text, text, text, double precision, bigint, text, text, boolean);
+CREATE OR REPLACE FUNCTION servitrine.admin_update_product(
   p_token text, p_id text, p_name text, p_description text, p_price double precision,
   p_quantity bigint, p_image_url text, p_category_id text, p_active boolean DEFAULT true,
   p_cost_price double precision DEFAULT NULL, p_low_stock_threshold bigint DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  UPDATE resolutoo.products SET
+  PERFORM servitrine._require_admin(p_token);
+  UPDATE servitrine.products SET
     name = p_name, description = p_description, price = p_price, quantity = p_quantity,
     image_url = p_image_url, category_id = p_category_id, active = CASE WHEN p_active THEN 1 ELSE 0 END,
     cost_price = p_cost_price, low_stock_threshold = p_low_stock_threshold
@@ -692,108 +692,108 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'product not found';
   END IF;
-  RETURN resolutoo._product_json(p_id);
+  RETURN servitrine._product_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_product(text, text, text, text, double precision, bigint, text, text, boolean, double precision, bigint) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_product(text, text, text, text, double precision, bigint, text, text, boolean, double precision, bigint) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_delete_product(p_token text, p_id text)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_delete_product(p_token text, p_id text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  DELETE FROM resolutoo.products WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  DELETE FROM servitrine.products WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'product not found';
   END IF;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_delete_product(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_delete_product(text, text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- 3. Motoboys
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo._motoboy_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine._motoboy_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
   SELECT jsonb_build_object('id', id, 'name', name, 'phone', phone, 'email', email, 'active', (active <> 0))
-  FROM resolutoo.motoboys WHERE id = p_id;
+  FROM servitrine.motoboys WHERE id = p_id;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_list_motoboys(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_list_motoboys(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   RETURN COALESCE(
-    (SELECT jsonb_agg(resolutoo._motoboy_json(id) ORDER BY name) FROM resolutoo.motoboys),
+    (SELECT jsonb_agg(servitrine._motoboy_json(id) ORDER BY name) FROM servitrine.motoboys),
     '[]'::jsonb
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_list_motoboys(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_list_motoboys(text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_motoboy(p_token text, p_name text, p_phone text, p_email text, p_password text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_create_motoboy(p_token text, p_name text, p_phone text, p_email text, p_password text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_password IS NULL OR trim(p_password) = '' THEN
     RAISE EXCEPTION 'password is required to create a motoboy';
   END IF;
   BEGIN
-    INSERT INTO resolutoo.motoboys (id, name, phone, email, password_hash, active)
+    INSERT INTO servitrine.motoboys (id, name, phone, email, password_hash, active)
       VALUES (v_id, p_name, p_phone, p_email, crypt(p_password, gen_salt('bf')), 1);
   EXCEPTION WHEN unique_violation THEN
     RAISE EXCEPTION 'email already in use';
   END;
-  RETURN resolutoo._motoboy_json(v_id);
+  RETURN servitrine._motoboy_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_motoboy(text, text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_motoboy(text, text, text, text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_motoboy(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_motoboy(
   p_token text, p_id text, p_name text, p_phone text, p_email text,
   p_password text DEFAULT NULL, p_active boolean DEFAULT true
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_password IS NOT NULL AND trim(p_password) <> '' THEN
-    UPDATE resolutoo.motoboys SET
+    UPDATE servitrine.motoboys SET
       name = p_name, phone = p_phone, email = p_email,
       password_hash = crypt(p_password, gen_salt('bf')), active = CASE WHEN p_active THEN 1 ELSE 0 END
     WHERE id = p_id;
   ELSE
-    UPDATE resolutoo.motoboys SET
+    UPDATE servitrine.motoboys SET
       name = p_name, phone = p_phone, email = p_email, active = CASE WHEN p_active THEN 1 ELSE 0 END
     WHERE id = p_id;
   END IF;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'motoboy not found';
   END IF;
-  RETURN resolutoo._motoboy_json(p_id);
+  RETURN servitrine._motoboy_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_motoboy(text, text, text, text, text, text, boolean) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_motoboy(text, text, text, text, text, text, boolean) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_delete_motoboy(p_token text, p_id text)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_delete_motoboy(p_token text, p_id text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  DELETE FROM resolutoo.motoboys WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  DELETE FROM servitrine.motoboys WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'motoboy not found';
   END IF;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_delete_motoboy(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_delete_motoboy(text, text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- 4. Fluxo de status (portado de backend/src/status_flow.rs)
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo._confirm_payment_if_needed(p_payment_method text, p_payment_status text, p_payment_confirmed boolean)
-RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine._confirm_payment_if_needed(p_payment_method text, p_payment_status text, p_payment_confirmed boolean)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
   IF p_payment_method = 'pix' THEN
     IF p_payment_status <> 'pago' THEN
@@ -809,11 +809,11 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo._admin_apply_transition(
+CREATE OR REPLACE FUNCTION servitrine._admin_apply_transition(
   p_current_status text, p_target_status text, p_delivery_type text,
   p_payment_method text, p_payment_status text, p_payment_confirmed boolean
 )
-RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
   IF p_current_status = 'pendente' AND p_target_status = 'montando_pedido' THEN
     RETURN false;
@@ -828,28 +828,28 @@ BEGIN
     IF p_delivery_type <> 'retirada' THEN
       RAISE EXCEPTION 'only retirada orders can be concluded from retiradas';
     END IF;
-    RETURN resolutoo._confirm_payment_if_needed(p_payment_method, p_payment_status, p_payment_confirmed);
+    RETURN servitrine._confirm_payment_if_needed(p_payment_method, p_payment_status, p_payment_confirmed);
   ELSE
     RAISE EXCEPTION 'invalid status transition: % -> %', p_current_status, p_target_status;
   END IF;
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo._motoboy_apply_transition(
+CREATE OR REPLACE FUNCTION servitrine._motoboy_apply_transition(
   p_current_status text, p_target_status text,
   p_payment_method text, p_payment_status text, p_payment_confirmed boolean
 )
-RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
   IF p_current_status = 'aguardando_localizacao' AND p_target_status = 'em_rota_de_entrega' THEN
     RETURN false;
   ELSIF p_current_status = 'em_rota_de_entrega' AND p_target_status = 'entregue' THEN
-    RETURN resolutoo._confirm_payment_if_needed(p_payment_method, p_payment_status, p_payment_confirmed);
+    RETURN servitrine._confirm_payment_if_needed(p_payment_method, p_payment_status, p_payment_confirmed);
   ELSIF p_current_status = 'entregue' AND p_target_status = 'concluido' THEN
     IF p_payment_status = 'pago' THEN
       RETURN false;
     ELSE
-      RETURN resolutoo._confirm_payment_if_needed(p_payment_method, p_payment_status, p_payment_confirmed);
+      RETURN servitrine._confirm_payment_if_needed(p_payment_method, p_payment_status, p_payment_confirmed);
     END IF;
   ELSE
     RAISE EXCEPTION 'invalid status transition: % -> %', p_current_status, p_target_status;
@@ -861,81 +861,81 @@ $$;
 -- 5. Pedidos (admin)
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_list_orders(p_token text, p_status text DEFAULT NULL)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_list_orders(p_token text, p_status text DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   RETURN COALESCE(
-    (SELECT jsonb_agg(resolutoo.get_order(o.id) ORDER BY o.created_at DESC)
-     FROM resolutoo.orders o
+    (SELECT jsonb_agg(servitrine.get_order(o.id) ORDER BY o.created_at DESC)
+     FROM servitrine.orders o
      WHERE p_status IS NULL OR o.status = p_status),
     '[]'::jsonb
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_list_orders(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_list_orders(text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_order_status(p_token text, p_order_id text, p_status text, p_payment_confirmed boolean DEFAULT NULL)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_update_order_status(p_token text, p_order_id text, p_status text, p_payment_confirmed boolean DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_order resolutoo.orders%ROWTYPE;
+  v_order servitrine.orders%ROWTYPE;
   v_set_paid boolean;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_order FROM resolutoo.orders WHERE id = p_order_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_order FROM servitrine.orders WHERE id = p_order_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'order not found';
   END IF;
 
-  v_set_paid := resolutoo._admin_apply_transition(
+  v_set_paid := servitrine._admin_apply_transition(
     v_order.status, p_status, v_order.delivery_type, v_order.payment_method, v_order.payment_status, p_payment_confirmed
   );
 
   IF v_set_paid THEN
-    UPDATE resolutoo.orders SET status = p_status, payment_status = 'pago', updated_at = now()::text WHERE id = p_order_id;
+    UPDATE servitrine.orders SET status = p_status, payment_status = 'pago', updated_at = now()::text WHERE id = p_order_id;
   ELSE
-    UPDATE resolutoo.orders SET status = p_status, updated_at = now()::text WHERE id = p_order_id;
+    UPDATE servitrine.orders SET status = p_status, updated_at = now()::text WHERE id = p_order_id;
   END IF;
 
-  RETURN resolutoo.get_order(p_order_id);
+  RETURN servitrine.get_order(p_order_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_order_status(text, text, text, boolean) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_order_status(text, text, text, boolean) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- 6. Frete
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_list_shipping_rates(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_list_shipping_rates(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   RETURN COALESCE(
     (SELECT jsonb_agg(jsonb_build_object('neighborhood', neighborhood, 'price', price) ORDER BY neighborhood)
-     FROM resolutoo.neighborhood_shipping_rates),
+     FROM servitrine.neighborhood_shipping_rates),
     '[]'::jsonb
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_list_shipping_rates(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_list_shipping_rates(text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_shipping_rate(p_token text, p_neighborhood text, p_price double precision)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_update_shipping_rate(p_token text, p_neighborhood text, p_price double precision)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  INSERT INTO resolutoo.neighborhood_shipping_rates (neighborhood, price) VALUES (p_neighborhood, p_price)
+  PERFORM servitrine._require_admin(p_token);
+  INSERT INTO servitrine.neighborhood_shipping_rates (neighborhood, price) VALUES (p_neighborhood, p_price)
     ON CONFLICT (neighborhood) DO UPDATE SET price = EXCLUDED.price;
   RETURN jsonb_build_object('neighborhood', p_neighborhood, 'price', p_price);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_shipping_rate(text, text, double precision) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_shipping_rate(text, text, double precision) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- 7. Financeiro
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_financeiro(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_financeiro(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_total_revenue double precision;
   v_total_orders bigint;
@@ -943,14 +943,14 @@ DECLARE
   v_top_products jsonb;
   v_recent_orders jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
 
-  SELECT COALESCE(SUM(total), 0) INTO v_total_revenue FROM resolutoo.orders WHERE payment_status = 'pago';
-  SELECT COUNT(*) INTO v_total_orders FROM resolutoo.orders;
+  SELECT COALESCE(SUM(total), 0) INTO v_total_revenue FROM servitrine.orders WHERE payment_status = 'pago';
+  SELECT COUNT(*) INTO v_total_orders FROM servitrine.orders;
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object('status', status, 'count', cnt)), '[]'::jsonb)
     INTO v_status_counts
-    FROM (SELECT status, COUNT(*) AS cnt FROM resolutoo.orders GROUP BY status) s;
+    FROM (SELECT status, COUNT(*) AS cnt FROM servitrine.orders GROUP BY status) s;
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
       'product_id', product_id, 'product_name', product_name,
@@ -959,15 +959,15 @@ BEGIN
     INTO v_top_products
     FROM (
       SELECT oi.product_id, oi.product_name, SUM(oi.quantity) AS qty, SUM(oi.unit_price * oi.quantity) AS rev
-      FROM resolutoo.order_items oi JOIN resolutoo.orders o ON o.id = oi.order_id
+      FROM servitrine.order_items oi JOIN servitrine.orders o ON o.id = oi.order_id
       WHERE o.payment_status = 'pago'
       GROUP BY oi.product_id, oi.product_name
       ORDER BY qty DESC LIMIT 10
     ) t;
 
-  SELECT COALESCE(jsonb_agg(resolutoo.get_order(o.id) ORDER BY o.created_at DESC), '[]'::jsonb)
+  SELECT COALESCE(jsonb_agg(servitrine.get_order(o.id) ORDER BY o.created_at DESC), '[]'::jsonb)
     INTO v_recent_orders
-    FROM (SELECT id, created_at FROM resolutoo.orders ORDER BY created_at DESC LIMIT 20) o;
+    FROM (SELECT id, created_at FROM servitrine.orders ORDER BY created_at DESC LIMIT 20) o;
 
   RETURN jsonb_build_object(
     'total_revenue', v_total_revenue,
@@ -978,16 +978,16 @@ BEGIN
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_financeiro(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_financeiro(text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- 8. Fila do motoboy
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.motoboy_list_orders(p_token text, p_status text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.motoboy_list_orders(p_token text, p_status text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_motoboy_id text := resolutoo._require_motoboy(p_token);
+  v_motoboy_id text := servitrine._require_motoboy(p_token);
 BEGIN
   IF p_status NOT IN ('pedido_pronto', 'aguardando_localizacao', 'em_rota_de_entrega', 'concluido') THEN
     RAISE EXCEPTION 'invalid status filter';
@@ -995,41 +995,41 @@ BEGIN
 
   IF p_status = 'pedido_pronto' THEN
     RETURN COALESCE(
-      (SELECT jsonb_agg(resolutoo.get_order(o.id) ORDER BY o.created_at ASC)
-       FROM resolutoo.orders o
+      (SELECT jsonb_agg(servitrine.get_order(o.id) ORDER BY o.created_at ASC)
+       FROM servitrine.orders o
        WHERE o.delivery_type = 'entrega' AND o.status = 'pedido_pronto' AND o.motoboy_id IS NULL),
       '[]'::jsonb
     );
   ELSIF p_status = 'em_rota_de_entrega' THEN
     RETURN COALESCE(
-      (SELECT jsonb_agg(resolutoo.get_order(o.id) ORDER BY o.created_at DESC)
-       FROM resolutoo.orders o
+      (SELECT jsonb_agg(servitrine.get_order(o.id) ORDER BY o.created_at DESC)
+       FROM servitrine.orders o
        WHERE o.delivery_type = 'entrega' AND o.status IN ('em_rota_de_entrega', 'entregue') AND o.motoboy_id = v_motoboy_id),
       '[]'::jsonb
     );
   ELSE
     RETURN COALESCE(
-      (SELECT jsonb_agg(resolutoo.get_order(o.id) ORDER BY o.created_at DESC)
-       FROM resolutoo.orders o
+      (SELECT jsonb_agg(servitrine.get_order(o.id) ORDER BY o.created_at DESC)
+       FROM servitrine.orders o
        WHERE o.delivery_type = 'entrega' AND o.status = p_status AND o.motoboy_id = v_motoboy_id),
       '[]'::jsonb
     );
   END IF;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.motoboy_list_orders(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.motoboy_list_orders(text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.motoboy_request_location(p_token text, p_order_ids text[])
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.motoboy_request_location(p_token text, p_order_ids text[])
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_motoboy_id text := resolutoo._require_motoboy(p_token);
+  v_motoboy_id text := servitrine._require_motoboy(p_token);
   v_order_id text;
-  v_order resolutoo.orders%ROWTYPE;
+  v_order servitrine.orders%ROWTYPE;
   v_updated jsonb := '[]'::jsonb;
   v_skipped jsonb := '[]'::jsonb;
 BEGIN
   FOREACH v_order_id IN ARRAY p_order_ids LOOP
-    SELECT * INTO v_order FROM resolutoo.orders WHERE id = v_order_id;
+    SELECT * INTO v_order FROM servitrine.orders WHERE id = v_order_id;
 
     IF NOT FOUND THEN
       v_skipped := v_skipped || jsonb_build_object('id', v_order_id, 'reason', 'order not found');
@@ -1050,24 +1050,24 @@ BEGIN
       CONTINUE;
     END IF;
 
-    UPDATE resolutoo.orders SET motoboy_id = v_motoboy_id, status = 'aguardando_localizacao', updated_at = now()::text
+    UPDATE servitrine.orders SET motoboy_id = v_motoboy_id, status = 'aguardando_localizacao', updated_at = now()::text
       WHERE id = v_order_id;
-    v_updated := v_updated || resolutoo.get_order(v_order_id);
+    v_updated := v_updated || servitrine.get_order(v_order_id);
   END LOOP;
 
   RETURN jsonb_build_object('updated', v_updated, 'skipped', v_skipped);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.motoboy_request_location(text, text[]) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.motoboy_request_location(text, text[]) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.motoboy_update_order_status(p_token text, p_order_id text, p_status text, p_payment_confirmed boolean DEFAULT NULL)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.motoboy_update_order_status(p_token text, p_order_id text, p_status text, p_payment_confirmed boolean DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_motoboy_id text := resolutoo._require_motoboy(p_token);
-  v_order resolutoo.orders%ROWTYPE;
+  v_motoboy_id text := servitrine._require_motoboy(p_token);
+  v_order servitrine.orders%ROWTYPE;
   v_set_paid boolean;
 BEGIN
-  SELECT * INTO v_order FROM resolutoo.orders WHERE id = p_order_id;
+  SELECT * INTO v_order FROM servitrine.orders WHERE id = p_order_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'order not found';
   END IF;
@@ -1075,20 +1075,20 @@ BEGIN
     RAISE EXCEPTION 'order is not assigned to you';
   END IF;
 
-  v_set_paid := resolutoo._motoboy_apply_transition(
+  v_set_paid := servitrine._motoboy_apply_transition(
     v_order.status, p_status, v_order.payment_method, v_order.payment_status, p_payment_confirmed
   );
 
   IF v_set_paid THEN
-    UPDATE resolutoo.orders SET status = p_status, payment_status = 'pago', updated_at = now()::text WHERE id = p_order_id;
+    UPDATE servitrine.orders SET status = p_status, payment_status = 'pago', updated_at = now()::text WHERE id = p_order_id;
   ELSE
-    UPDATE resolutoo.orders SET status = p_status, updated_at = now()::text WHERE id = p_order_id;
+    UPDATE servitrine.orders SET status = p_status, updated_at = now()::text WHERE id = p_order_id;
   END IF;
 
-  RETURN resolutoo.get_order(p_order_id);
+  RETURN servitrine.get_order(p_order_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.motoboy_update_order_status(text, text, text, boolean) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.motoboy_update_order_status(text, text, text, boolean) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_motoboy_financeiro.sql
@@ -1104,65 +1104,65 @@ GRANT EXECUTE ON FUNCTION resolutoo.motoboy_update_order_status(text, text, text
 -- Execute no SQL Editor DEPOIS de sunset_admin_crud.sql.
 -- =====================================================
 
-ALTER TABLE resolutoo.motoboys ADD COLUMN IF NOT EXISTS whatsapp text;
-ALTER TABLE resolutoo.motoboys ADD COLUMN IF NOT EXISTS commission_percent double precision NOT NULL DEFAULT 0;
+ALTER TABLE servitrine.motoboys ADD COLUMN IF NOT EXISTS whatsapp text;
+ALTER TABLE servitrine.motoboys ADD COLUMN IF NOT EXISTS commission_percent double precision NOT NULL DEFAULT 0;
 
 -- Precisa trocar a assinatura (parâmetros novos) — CREATE OR REPLACE não
 -- troca lista de parâmetros, só sobrescreve se for idêntica, então dropa
 -- as versões antigas primeiro pra não ficar com as duas coexistindo.
-DROP FUNCTION IF EXISTS resolutoo._motoboy_json(text);
-DROP FUNCTION IF EXISTS resolutoo.admin_create_motoboy(text, text, text, text, text);
-DROP FUNCTION IF EXISTS resolutoo.admin_update_motoboy(text, text, text, text, text, text, boolean);
+DROP FUNCTION IF EXISTS servitrine._motoboy_json(text);
+DROP FUNCTION IF EXISTS servitrine.admin_create_motoboy(text, text, text, text, text);
+DROP FUNCTION IF EXISTS servitrine.admin_update_motoboy(text, text, text, text, text, text, boolean);
 
-CREATE OR REPLACE FUNCTION resolutoo._motoboy_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine._motoboy_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
   SELECT jsonb_build_object(
     'id', id, 'name', name, 'phone', phone, 'email', email, 'whatsapp', whatsapp,
     'commission_percent', commission_percent, 'active', (active <> 0)
   )
-  FROM resolutoo.motoboys WHERE id = p_id;
+  FROM servitrine.motoboys WHERE id = p_id;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_motoboy(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_motoboy(
   p_token text, p_name text, p_phone text, p_email text, p_password text,
   p_whatsapp text DEFAULT NULL, p_commission_percent double precision DEFAULT 0
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_password IS NULL OR trim(p_password) = '' THEN
     RAISE EXCEPTION 'password is required to create a motoboy';
   END IF;
   BEGIN
-    INSERT INTO resolutoo.motoboys (id, name, phone, email, password_hash, whatsapp, commission_percent, active)
+    INSERT INTO servitrine.motoboys (id, name, phone, email, password_hash, whatsapp, commission_percent, active)
       VALUES (v_id, p_name, p_phone, p_email, crypt(p_password, gen_salt('bf')), p_whatsapp, p_commission_percent, 1);
   EXCEPTION WHEN unique_violation THEN
     RAISE EXCEPTION 'email already in use';
   END;
-  RETURN resolutoo._motoboy_json(v_id);
+  RETURN servitrine._motoboy_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_motoboy(text, text, text, text, text, text, double precision) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_motoboy(text, text, text, text, text, text, double precision) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_motoboy(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_motoboy(
   p_token text, p_id text, p_name text, p_phone text, p_email text,
   p_password text DEFAULT NULL, p_active boolean DEFAULT true,
   p_whatsapp text DEFAULT NULL, p_commission_percent double precision DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_password IS NOT NULL AND trim(p_password) <> '' THEN
-    UPDATE resolutoo.motoboys SET
+    UPDATE servitrine.motoboys SET
       name = p_name, phone = p_phone, email = p_email,
       password_hash = crypt(p_password, gen_salt('bf')), active = CASE WHEN p_active THEN 1 ELSE 0 END,
       whatsapp = COALESCE(p_whatsapp, whatsapp),
       commission_percent = COALESCE(p_commission_percent, commission_percent)
     WHERE id = p_id;
   ELSE
-    UPDATE resolutoo.motoboys SET
+    UPDATE servitrine.motoboys SET
       name = p_name, phone = p_phone, email = p_email, active = CASE WHEN p_active THEN 1 ELSE 0 END,
       whatsapp = COALESCE(p_whatsapp, whatsapp),
       commission_percent = COALESCE(p_commission_percent, commission_percent)
@@ -1171,24 +1171,24 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'motoboy not found';
   END IF;
-  RETURN resolutoo._motoboy_json(p_id);
+  RETURN servitrine._motoboy_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_motoboy(text, text, text, text, text, text, boolean, text, double precision) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_motoboy(text, text, text, text, text, text, boolean, text, double precision) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- Financeiro do motoboy (própria fila)
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.motoboy_financeiro(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.motoboy_financeiro(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_motoboy_id text := resolutoo._require_motoboy(p_token);
+  v_motoboy_id text := servitrine._require_motoboy(p_token);
   v_commission double precision;
   v_deliveries jsonb;
   v_total_shipping double precision;
 BEGIN
-  SELECT commission_percent INTO v_commission FROM resolutoo.motoboys WHERE id = v_motoboy_id;
+  SELECT commission_percent INTO v_commission FROM servitrine.motoboys WHERE id = v_motoboy_id;
 
   SELECT
     COALESCE(jsonb_agg(jsonb_build_object(
@@ -1201,7 +1201,7 @@ BEGIN
     ) ORDER BY o.updated_at DESC), '[]'::jsonb),
     COALESCE(SUM(o.shipping_price), 0)
   INTO v_deliveries, v_total_shipping
-  FROM resolutoo.orders o
+  FROM servitrine.orders o
   WHERE o.motoboy_id = v_motoboy_id AND o.status = 'concluido' AND o.delivery_type = 'entrega';
 
   RETURN jsonb_build_object(
@@ -1213,15 +1213,15 @@ BEGIN
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.motoboy_financeiro(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.motoboy_financeiro(text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- Financeiro do admin — adiciona a seção "motoboys" (mesma
 -- assinatura de antes, então CREATE OR REPLACE substitui direto)
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_financeiro(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_financeiro(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_total_revenue double precision;
   v_total_orders bigint;
@@ -1230,14 +1230,14 @@ DECLARE
   v_recent_orders jsonb;
   v_motoboys jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
 
-  SELECT COALESCE(SUM(total), 0) INTO v_total_revenue FROM resolutoo.orders WHERE payment_status = 'pago';
-  SELECT COUNT(*) INTO v_total_orders FROM resolutoo.orders;
+  SELECT COALESCE(SUM(total), 0) INTO v_total_revenue FROM servitrine.orders WHERE payment_status = 'pago';
+  SELECT COUNT(*) INTO v_total_orders FROM servitrine.orders;
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object('status', status, 'count', cnt)), '[]'::jsonb)
     INTO v_status_counts
-    FROM (SELECT status, COUNT(*) AS cnt FROM resolutoo.orders GROUP BY status) s;
+    FROM (SELECT status, COUNT(*) AS cnt FROM servitrine.orders GROUP BY status) s;
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
       'product_id', product_id, 'product_name', product_name,
@@ -1246,15 +1246,15 @@ BEGIN
     INTO v_top_products
     FROM (
       SELECT oi.product_id, oi.product_name, SUM(oi.quantity) AS qty, SUM(oi.unit_price * oi.quantity) AS rev
-      FROM resolutoo.order_items oi JOIN resolutoo.orders o ON o.id = oi.order_id
+      FROM servitrine.order_items oi JOIN servitrine.orders o ON o.id = oi.order_id
       WHERE o.payment_status = 'pago'
       GROUP BY oi.product_id, oi.product_name
       ORDER BY qty DESC LIMIT 10
     ) t;
 
-  SELECT COALESCE(jsonb_agg(resolutoo.get_order(o.id) ORDER BY o.created_at DESC), '[]'::jsonb)
+  SELECT COALESCE(jsonb_agg(servitrine.get_order(o.id) ORDER BY o.created_at DESC), '[]'::jsonb)
     INTO v_recent_orders
-    FROM (SELECT id, created_at FROM resolutoo.orders ORDER BY created_at DESC LIMIT 20) o;
+    FROM (SELECT id, created_at FROM servitrine.orders ORDER BY created_at DESC LIMIT 20) o;
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
       'id', m.id, 'name', m.name, 'commission_percent', m.commission_percent,
@@ -1262,10 +1262,10 @@ BEGIN
       'total_earnings', round((d.total_shipping * m.commission_percent / 100)::numeric, 2)
     ) ORDER BY m.name), '[]'::jsonb)
     INTO v_motoboys
-    FROM resolutoo.motoboys m
+    FROM servitrine.motoboys m
     LEFT JOIN LATERAL (
       SELECT COUNT(*) AS cnt, COALESCE(SUM(o.shipping_price), 0) AS total_shipping
-      FROM resolutoo.orders o
+      FROM servitrine.orders o
       WHERE o.motoboy_id = m.id AND o.status = 'concluido' AND o.delivery_type = 'entrega'
     ) d ON true;
 
@@ -1279,7 +1279,7 @@ BEGIN
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_financeiro(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_financeiro(text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- [migration] 0002_order_geolocation.sql
@@ -1293,23 +1293,23 @@ ALTER TABLE orders ADD COLUMN customer_lng DOUBLE PRECISION;
 -- =====================================================
 -- ecommerce — expõe customer_lat/customer_lng (capturados via
 -- webhook da Evolution API quando o cliente compartilha localização
--- no WhatsApp) no retorno de resolutoo.get_order — usado por toda
+-- no WhatsApp) no retorno de servitrine.get_order — usado por toda
 -- consulta de pedido (admin, motoboy, financeiro), então essa
 -- única troca já propaga os campos novos pra tudo.
 --
 -- IMPORTANTE: rode isso DEPOIS que o backend Rust no Railway já
 -- tiver redeployado com a migration 0002_order_geolocation.sql
--- (cria as colunas customer_lat/customer_lng em resolutoo.orders — o
+-- (cria as colunas customer_lat/customer_lng em servitrine.orders — o
 -- Rust roda essa migration sozinho no boot). Se rodar este arquivo
 -- antes disso, vai dar erro "column does not exist".
 -- =====================================================
 
-CREATE OR REPLACE FUNCTION resolutoo.get_order(p_order_id text)
+CREATE OR REPLACE FUNCTION servitrine.get_order(p_order_id text)
 RETURNS jsonb
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = resolutoo, public
+SET search_path = servitrine, public
 AS $$
   SELECT jsonb_build_object(
     'id', o.id,
@@ -1338,14 +1338,14 @@ AS $$
         'unit_price', oi.unit_price,
         'quantity', oi.quantity
       ))
-      FROM resolutoo.order_items oi WHERE oi.order_id = o.id
+      FROM servitrine.order_items oi WHERE oi.order_id = o.id
     ), '[]'::jsonb)
   )
-  FROM resolutoo.orders o
+  FROM servitrine.orders o
   WHERE o.id = p_order_id;
 $$;
 
-GRANT EXECUTE ON FUNCTION resolutoo.get_order(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.get_order(text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_products_storage.sql
@@ -1359,12 +1359,12 @@ GRANT EXECUTE ON FUNCTION resolutoo.get_order(text) TO anon, authenticated;
 -- =====================================================
 
 INSERT INTO storage.buckets (id, name, public)
-VALUES ('resolutoo-products', 'resolutoo-products', true)
+VALUES ('servitrine-products', 'servitrine-products', true)
 ON CONFLICT (id) DO UPDATE SET public = true;
 
 DROP POLICY IF EXISTS "sunset_public_read_products" ON storage.objects;
 CREATE POLICY "sunset_public_read_products" ON storage.objects
-  FOR SELECT TO anon, authenticated USING (bucket_id = 'resolutoo-products');
+  FOR SELECT TO anon, authenticated USING (bucket_id = 'servitrine-products');
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_motoboy_counts.sql
@@ -1372,38 +1372,38 @@ CREATE POLICY "sunset_public_read_products" ON storage.objects
 -- =====================================================
 -- ecommerce — contagem de pedidos por status pro motoboy (mostra
 -- o número em cada aba da fila, tipo "Pedido pronto (3)"). Espelha
--- exatamente os mesmos WHERE de resolutoo.motoboy_list_orders, só que
+-- exatamente os mesmos WHERE de servitrine.motoboy_list_orders, só que
 -- devolve COUNT em vez da lista inteira — mais leve, principalmente
 -- pra "concluído" que só cresce com o tempo.
 -- =====================================================
 
-CREATE OR REPLACE FUNCTION resolutoo.motoboy_order_counts(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.motoboy_order_counts(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_motoboy_id text := resolutoo._require_motoboy(p_token);
+  v_motoboy_id text := servitrine._require_motoboy(p_token);
 BEGIN
   RETURN jsonb_build_object(
     'pedido_pronto', (
-      SELECT COUNT(*) FROM resolutoo.orders
+      SELECT COUNT(*) FROM servitrine.orders
       WHERE delivery_type = 'entrega' AND status = 'pedido_pronto' AND motoboy_id IS NULL
     ),
     'aguardando_localizacao', (
-      SELECT COUNT(*) FROM resolutoo.orders
+      SELECT COUNT(*) FROM servitrine.orders
       WHERE delivery_type = 'entrega' AND status = 'aguardando_localizacao' AND motoboy_id = v_motoboy_id
     ),
     'em_rota_de_entrega', (
-      SELECT COUNT(*) FROM resolutoo.orders
+      SELECT COUNT(*) FROM servitrine.orders
       WHERE delivery_type = 'entrega' AND status IN ('em_rota_de_entrega', 'entregue') AND motoboy_id = v_motoboy_id
     ),
     'concluido', (
-      SELECT COUNT(*) FROM resolutoo.orders
+      SELECT COUNT(*) FROM servitrine.orders
       WHERE delivery_type = 'entrega' AND status = 'concluido' AND motoboy_id = v_motoboy_id
     )
   );
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION resolutoo.motoboy_order_counts(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.motoboy_order_counts(text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- [migration] 0003_drop_neighborhood_shipping_rates.sql
@@ -1421,7 +1421,7 @@ DROP TABLE IF EXISTS neighborhood_shipping_rates;
 -- store_lat/store_lng são um ponto de referência dentro do bairro
 -- José Américo de Almeida (o endereço exato da loja não está
 -- mapeado no OpenStreetMap) — dá pra corrigir depois rodando um
--- UPDATE manual em resolutoo.shipping_settings se você tiver a
+-- UPDATE manual em servitrine.shipping_settings se você tiver a
 -- coordenada exata (ex.: soltando o pino no Google Maps e copiando
 -- lat/lng).
 --
@@ -1430,11 +1430,11 @@ DROP TABLE IF EXISTS neighborhood_shipping_rates;
 -- resolve isso também, tanto faz a ordem dessa vez).
 -- =====================================================
 
-DROP TABLE IF EXISTS resolutoo.neighborhood_shipping_rates CASCADE;
-DROP FUNCTION IF EXISTS resolutoo.admin_list_shipping_rates(text);
-DROP FUNCTION IF EXISTS resolutoo.admin_update_shipping_rate(text, text, double precision);
+DROP TABLE IF EXISTS servitrine.neighborhood_shipping_rates CASCADE;
+DROP FUNCTION IF EXISTS servitrine.admin_list_shipping_rates(text);
+DROP FUNCTION IF EXISTS servitrine.admin_update_shipping_rate(text, text, double precision);
 
-CREATE TABLE IF NOT EXISTS resolutoo.shipping_settings (
+CREATE TABLE IF NOT EXISTS servitrine.shipping_settings (
   id int PRIMARY KEY DEFAULT 1,
   price_per_km double precision NOT NULL DEFAULT 1.5,
   store_lat double precision NOT NULL,
@@ -1442,20 +1442,20 @@ CREATE TABLE IF NOT EXISTS resolutoo.shipping_settings (
   CHECK (id = 1)
 );
 
-INSERT INTO resolutoo.shipping_settings (id, price_per_km, store_lat, store_lng)
+INSERT INTO servitrine.shipping_settings (id, price_per_km, store_lat, store_lng)
 VALUES (1, 1.5, -7.1746, -34.8576)
 ON CONFLICT (id) DO NOTHING;
 
-ALTER TABLE resolutoo.shipping_settings ENABLE ROW LEVEL SECURITY;
-GRANT SELECT ON resolutoo.shipping_settings TO anon, authenticated;
-DROP POLICY IF EXISTS "sunset_anon_select_shipping_settings" ON resolutoo.shipping_settings;
-CREATE POLICY "sunset_anon_select_shipping_settings" ON resolutoo.shipping_settings
+ALTER TABLE servitrine.shipping_settings ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON servitrine.shipping_settings TO anon, authenticated;
+DROP POLICY IF EXISTS "sunset_anon_select_shipping_settings" ON servitrine.shipping_settings;
+CREATE POLICY "sunset_anon_select_shipping_settings" ON servitrine.shipping_settings
   FOR SELECT TO anon, authenticated USING (true);
 
 -- Distância em linha reta (Haversine), em km. IMMUTABLE = calculável sem
 -- tocar o banco, só matemática — mesma fórmula usada no frontend
 -- (frontend/src/lib/geo/rotas.ts) pra estimativa ao vivo no checkout.
-CREATE OR REPLACE FUNCTION resolutoo._distance_km(
+CREATE OR REPLACE FUNCTION servitrine._distance_km(
   lat1 double precision, lng1 double precision,
   lat2 double precision, lng2 double precision
 )
@@ -1470,34 +1470,34 @@ $$;
 -- cliente ajusta o pino, pra mostrar o valor do frete antes de confirmar
 -- o pedido. O valor final de verdade é recalculado de novo dentro de
 -- create_order (nunca confia no que o cliente mandou).
-CREATE OR REPLACE FUNCTION resolutoo.estimate_shipping(p_lat double precision, p_lng double precision)
-RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine.estimate_shipping(p_lat double precision, p_lng double precision)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
 DECLARE
-  v_settings resolutoo.shipping_settings%ROWTYPE;
+  v_settings servitrine.shipping_settings%ROWTYPE;
   v_km double precision;
 BEGIN
-  SELECT * INTO v_settings FROM resolutoo.shipping_settings WHERE id = 1;
-  v_km := resolutoo._distance_km(v_settings.store_lat, v_settings.store_lng, p_lat, p_lng);
+  SELECT * INTO v_settings FROM servitrine.shipping_settings WHERE id = 1;
+  v_km := servitrine._distance_km(v_settings.store_lat, v_settings.store_lng, p_lat, p_lng);
   RETURN jsonb_build_object(
     'km', round(v_km::numeric, 2),
     'price', round((v_km * v_settings.price_per_km)::numeric, 2)
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.estimate_shipping(double precision, double precision) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.estimate_shipping(double precision, double precision) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_shipping_settings(p_token text, p_price_per_km double precision)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_update_shipping_settings(p_token text, p_price_per_km double precision)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_price_per_km IS NULL OR p_price_per_km < 0 THEN
     RAISE EXCEPTION 'price_per_km must be a non-negative number';
   END IF;
-  UPDATE resolutoo.shipping_settings SET price_per_km = p_price_per_km WHERE id = 1;
+  UPDATE servitrine.shipping_settings SET price_per_km = p_price_per_km WHERE id = 1;
   RETURN jsonb_build_object('price_per_km', p_price_per_km);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_shipping_settings(text, double precision) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_shipping_settings(text, double precision) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- create_order — troca o lookup por bairro pelo cálculo por distância.
@@ -1506,9 +1506,9 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_update_shipping_settings(text, double 
 -- parâmetros, só sobrescreve se for idêntica.
 -- ─────────────────────────────────────────────────────
 
-DROP FUNCTION IF EXISTS resolutoo.create_order(text, text, text, text, text, text, jsonb);
+DROP FUNCTION IF EXISTS servitrine.create_order(text, text, text, text, text, text, jsonb);
 
-CREATE OR REPLACE FUNCTION resolutoo.create_order(
+CREATE OR REPLACE FUNCTION servitrine.create_order(
   p_customer_name text,
   p_customer_whatsapp text,
   p_delivery_type text,
@@ -1522,18 +1522,18 @@ CREATE OR REPLACE FUNCTION resolutoo.create_order(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = resolutoo, public
+SET search_path = servitrine, public
 AS $$
 DECLARE
   v_item        jsonb;
-  v_product     resolutoo.products%ROWTYPE;
+  v_product     servitrine.products%ROWTYPE;
   v_quantity    bigint;
   v_total       double precision := 0;
   v_shipping    double precision := 0;
   v_customer_id text;
   v_order_id    text := gen_random_uuid()::text;
   v_item_id     text;
-  v_settings    resolutoo.shipping_settings%ROWTYPE;
+  v_settings    servitrine.shipping_settings%ROWTYPE;
   v_km          double precision;
 BEGIN
   IF p_items IS NULL OR jsonb_array_length(p_items) = 0 THEN
@@ -1559,7 +1559,7 @@ BEGIN
       RAISE EXCEPTION 'item quantity must be positive';
     END IF;
 
-    SELECT * INTO v_product FROM resolutoo.products
+    SELECT * INTO v_product FROM servitrine.products
       WHERE id = (v_item->>'product_id') FOR UPDATE;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'product % not found', v_item->>'product_id';
@@ -1578,22 +1578,22 @@ BEGIN
   -- valor vindo do cliente, só nas coordenadas — o preço é recalculado
   -- aqui do zero)
   IF p_delivery_type = 'entrega' THEN
-    SELECT * INTO v_settings FROM resolutoo.shipping_settings WHERE id = 1;
-    v_km := resolutoo._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
+    SELECT * INTO v_settings FROM servitrine.shipping_settings WHERE id = 1;
+    v_km := servitrine._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
     v_shipping := round((v_km * v_settings.price_per_km)::numeric, 2);
   END IF;
   v_total := v_total + v_shipping;
 
   -- upsert do cliente por whatsapp
-  SELECT id INTO v_customer_id FROM resolutoo.customers WHERE whatsapp = p_customer_whatsapp;
+  SELECT id INTO v_customer_id FROM servitrine.customers WHERE whatsapp = p_customer_whatsapp;
   IF v_customer_id IS NULL THEN
     v_customer_id := gen_random_uuid()::text;
-    INSERT INTO resolutoo.customers (id, name, whatsapp) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp);
+    INSERT INTO servitrine.customers (id, name, whatsapp) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp);
   ELSE
-    UPDATE resolutoo.customers SET name = p_customer_name WHERE id = v_customer_id;
+    UPDATE servitrine.customers SET name = p_customer_name WHERE id = v_customer_id;
   END IF;
 
-  INSERT INTO resolutoo.orders (
+  INSERT INTO servitrine.orders (
     id, customer_id, customer_name, customer_whatsapp, delivery_type,
     neighborhood, address, payment_method, payment_status, status,
     shipping_price, total, customer_lat, customer_lng
@@ -1604,21 +1604,21 @@ BEGIN
   );
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
-    SELECT * INTO v_product FROM resolutoo.products WHERE id = (v_item->>'product_id');
+    SELECT * INTO v_product FROM servitrine.products WHERE id = (v_item->>'product_id');
     v_quantity := (v_item->>'quantity')::bigint;
     v_item_id := gen_random_uuid()::text;
 
-    INSERT INTO resolutoo.order_items (id, order_id, product_id, product_name, unit_price, quantity)
+    INSERT INTO servitrine.order_items (id, order_id, product_id, product_name, unit_price, quantity)
       VALUES (v_item_id, v_order_id, v_product.id, v_product.name, v_product.price, v_quantity);
 
-    UPDATE resolutoo.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
+    UPDATE servitrine.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
   END LOOP;
 
-  RETURN resolutoo.get_order(v_order_id);
+  RETURN servitrine.get_order(v_order_id);
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION resolutoo.create_order(text,text,text,text,text,text,jsonb,double precision,double precision) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.create_order(text,text,text,text,text,text,jsonb,double precision,double precision) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- [migration] 0004_order_reference_point.sql
@@ -1637,19 +1637,19 @@ ALTER TABLE orders ADD COLUMN reference_point TEXT;
 --
 -- IMPORTANTE: rode isso DEPOIS que o backend Rust no Railway já tiver
 -- redeployado com a migration 0004_order_reference_point.sql (cria a
--- coluna reference_point em resolutoo.orders). Se rodar antes, vai dar
+-- coluna reference_point em servitrine.orders). Se rodar antes, vai dar
 -- erro "column does not exist".
 -- =====================================================
 
 -- get_order alimenta admin_list_orders, motoboy_list_orders e
 -- track_orders_by_phone (todos chamam essa função por pedido) — uma
 -- única troca aqui já propaga o campo novo pra tudo.
-CREATE OR REPLACE FUNCTION resolutoo.get_order(p_order_id text)
+CREATE OR REPLACE FUNCTION servitrine.get_order(p_order_id text)
 RETURNS jsonb
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = resolutoo, public
+SET search_path = servitrine, public
 AS $$
   SELECT jsonb_build_object(
     'id', o.id,
@@ -1679,20 +1679,20 @@ AS $$
         'unit_price', oi.unit_price,
         'quantity', oi.quantity
       ))
-      FROM resolutoo.order_items oi WHERE oi.order_id = o.id
+      FROM servitrine.order_items oi WHERE oi.order_id = o.id
     ), '[]'::jsonb)
   )
-  FROM resolutoo.orders o
+  FROM servitrine.orders o
   WHERE o.id = p_order_id;
 $$;
 
-GRANT EXECUTE ON FUNCTION resolutoo.get_order(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.get_order(text) TO anon, authenticated;
 
 -- create_order — troca a assinatura de 9 pra 10 parâmetros (novo
 -- p_reference_point no fim) — precisa dropar a antiga primeiro.
-DROP FUNCTION IF EXISTS resolutoo.create_order(text, text, text, text, text, text, jsonb, double precision, double precision);
+DROP FUNCTION IF EXISTS servitrine.create_order(text, text, text, text, text, text, jsonb, double precision, double precision);
 
-CREATE OR REPLACE FUNCTION resolutoo.create_order(
+CREATE OR REPLACE FUNCTION servitrine.create_order(
   p_customer_name text,
   p_customer_whatsapp text,
   p_delivery_type text,
@@ -1707,18 +1707,18 @@ CREATE OR REPLACE FUNCTION resolutoo.create_order(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = resolutoo, public
+SET search_path = servitrine, public
 AS $$
 DECLARE
   v_item        jsonb;
-  v_product     resolutoo.products%ROWTYPE;
+  v_product     servitrine.products%ROWTYPE;
   v_quantity    bigint;
   v_total       double precision := 0;
   v_shipping    double precision := 0;
   v_customer_id text;
   v_order_id    text := gen_random_uuid()::text;
   v_item_id     text;
-  v_settings    resolutoo.shipping_settings%ROWTYPE;
+  v_settings    servitrine.shipping_settings%ROWTYPE;
   v_km          double precision;
 BEGIN
   IF p_items IS NULL OR jsonb_array_length(p_items) = 0 THEN
@@ -1744,7 +1744,7 @@ BEGIN
       RAISE EXCEPTION 'item quantity must be positive';
     END IF;
 
-    SELECT * INTO v_product FROM resolutoo.products
+    SELECT * INTO v_product FROM servitrine.products
       WHERE id = (v_item->>'product_id') FOR UPDATE;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'product % not found', v_item->>'product_id';
@@ -1763,22 +1763,22 @@ BEGIN
   -- valor vindo do cliente, só nas coordenadas — o preço é recalculado
   -- aqui do zero)
   IF p_delivery_type = 'entrega' THEN
-    SELECT * INTO v_settings FROM resolutoo.shipping_settings WHERE id = 1;
-    v_km := resolutoo._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
+    SELECT * INTO v_settings FROM servitrine.shipping_settings WHERE id = 1;
+    v_km := servitrine._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
     v_shipping := round((v_km * v_settings.price_per_km)::numeric, 2);
   END IF;
   v_total := v_total + v_shipping;
 
   -- upsert do cliente por whatsapp
-  SELECT id INTO v_customer_id FROM resolutoo.customers WHERE whatsapp = p_customer_whatsapp;
+  SELECT id INTO v_customer_id FROM servitrine.customers WHERE whatsapp = p_customer_whatsapp;
   IF v_customer_id IS NULL THEN
     v_customer_id := gen_random_uuid()::text;
-    INSERT INTO resolutoo.customers (id, name, whatsapp) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp);
+    INSERT INTO servitrine.customers (id, name, whatsapp) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp);
   ELSE
-    UPDATE resolutoo.customers SET name = p_customer_name WHERE id = v_customer_id;
+    UPDATE servitrine.customers SET name = p_customer_name WHERE id = v_customer_id;
   END IF;
 
-  INSERT INTO resolutoo.orders (
+  INSERT INTO servitrine.orders (
     id, customer_id, customer_name, customer_whatsapp, delivery_type,
     neighborhood, address, reference_point, payment_method, payment_status, status,
     shipping_price, total, customer_lat, customer_lng
@@ -1789,21 +1789,21 @@ BEGIN
   );
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
-    SELECT * INTO v_product FROM resolutoo.products WHERE id = (v_item->>'product_id');
+    SELECT * INTO v_product FROM servitrine.products WHERE id = (v_item->>'product_id');
     v_quantity := (v_item->>'quantity')::bigint;
     v_item_id := gen_random_uuid()::text;
 
-    INSERT INTO resolutoo.order_items (id, order_id, product_id, product_name, unit_price, quantity)
+    INSERT INTO servitrine.order_items (id, order_id, product_id, product_name, unit_price, quantity)
       VALUES (v_item_id, v_order_id, v_product.id, v_product.name, v_product.price, v_quantity);
 
-    UPDATE resolutoo.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
+    UPDATE servitrine.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
   END LOOP;
 
-  RETURN resolutoo.get_order(v_order_id);
+  RETURN servitrine.get_order(v_order_id);
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION resolutoo.create_order(text,text,text,text,text,text,jsonb,double precision,double precision,text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.create_order(text,text,text,text,text,text,jsonb,double precision,double precision,text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_motoboy_payout.sql
@@ -1820,78 +1820,78 @@ GRANT EXECUTE ON FUNCTION resolutoo.create_order(text,text,text,text,text,text,j
 -- Não depende de nenhuma migration do Rust — pode rodar isso direto.
 -- =====================================================
 
-ALTER TABLE resolutoo.orders ADD COLUMN IF NOT EXISTS motoboy_paid_at timestamptz;
+ALTER TABLE servitrine.orders ADD COLUMN IF NOT EXISTS motoboy_paid_at timestamptz;
 
-CREATE TABLE IF NOT EXISTS resolutoo.motoboy_settlements (
+CREATE TABLE IF NOT EXISTS servitrine.motoboy_settlements (
   id text PRIMARY KEY,
-  motoboy_id text NOT NULL REFERENCES resolutoo.motoboys(id) ON DELETE CASCADE,
+  motoboy_id text NOT NULL REFERENCES servitrine.motoboys(id) ON DELETE CASCADE,
   amount double precision NOT NULL,
   payment_method text NOT NULL CHECK (payment_method IN ('dinheiro','pix')),
   order_ids text[] NOT NULL,
   paid_at timestamptz NOT NULL DEFAULT now()
 );
-ALTER TABLE resolutoo.motoboy_settlements ENABLE ROW LEVEL SECURITY;
+ALTER TABLE servitrine.motoboy_settlements ENABLE ROW LEVEL SECURITY;
 -- Sem policies de propósito — só acessível via RPC SECURITY DEFINER,
--- mesmo padrão de resolutoo.orders/resolutoo.motoboys.
+-- mesmo padrão de servitrine.orders/servitrine.motoboys.
 
-ALTER TABLE resolutoo.motoboys DROP COLUMN IF EXISTS commission_percent;
+ALTER TABLE servitrine.motoboys DROP COLUMN IF EXISTS commission_percent;
 
 -- ─────────────────────────────────────────────────────
 -- CRUD de motoboy sem commission_percent — precisa trocar assinatura.
 -- ─────────────────────────────────────────────────────
 
-DROP FUNCTION IF EXISTS resolutoo._motoboy_json(text);
-DROP FUNCTION IF EXISTS resolutoo.admin_create_motoboy(text, text, text, text, text, text, double precision);
-DROP FUNCTION IF EXISTS resolutoo.admin_update_motoboy(text, text, text, text, text, text, boolean, text, double precision);
+DROP FUNCTION IF EXISTS servitrine._motoboy_json(text);
+DROP FUNCTION IF EXISTS servitrine.admin_create_motoboy(text, text, text, text, text, text, double precision);
+DROP FUNCTION IF EXISTS servitrine.admin_update_motoboy(text, text, text, text, text, text, boolean, text, double precision);
 
-CREATE OR REPLACE FUNCTION resolutoo._motoboy_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine._motoboy_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
   SELECT jsonb_build_object(
     'id', id, 'name', name, 'phone', phone, 'email', email, 'whatsapp', whatsapp,
     'active', (active <> 0)
   )
-  FROM resolutoo.motoboys WHERE id = p_id;
+  FROM servitrine.motoboys WHERE id = p_id;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_motoboy(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_motoboy(
   p_token text, p_name text, p_phone text, p_email text, p_password text,
   p_whatsapp text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_password IS NULL OR trim(p_password) = '' THEN
     RAISE EXCEPTION 'password is required to create a motoboy';
   END IF;
   BEGIN
-    INSERT INTO resolutoo.motoboys (id, name, phone, email, password_hash, whatsapp, active)
+    INSERT INTO servitrine.motoboys (id, name, phone, email, password_hash, whatsapp, active)
       VALUES (v_id, p_name, p_phone, p_email, crypt(p_password, gen_salt('bf')), p_whatsapp, 1);
   EXCEPTION WHEN unique_violation THEN
     RAISE EXCEPTION 'email already in use';
   END;
-  RETURN resolutoo._motoboy_json(v_id);
+  RETURN servitrine._motoboy_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_motoboy(text, text, text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_motoboy(text, text, text, text, text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_motoboy(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_motoboy(
   p_token text, p_id text, p_name text, p_phone text, p_email text,
   p_password text DEFAULT NULL, p_active boolean DEFAULT true,
   p_whatsapp text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_password IS NOT NULL AND trim(p_password) <> '' THEN
-    UPDATE resolutoo.motoboys SET
+    UPDATE servitrine.motoboys SET
       name = p_name, phone = p_phone, email = p_email,
       password_hash = crypt(p_password, gen_salt('bf')), active = CASE WHEN p_active THEN 1 ELSE 0 END,
       whatsapp = COALESCE(p_whatsapp, whatsapp)
     WHERE id = p_id;
   ELSE
-    UPDATE resolutoo.motoboys SET
+    UPDATE servitrine.motoboys SET
       name = p_name, phone = p_phone, email = p_email, active = CASE WHEN p_active THEN 1 ELSE 0 END,
       whatsapp = COALESCE(p_whatsapp, whatsapp)
     WHERE id = p_id;
@@ -1899,10 +1899,10 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'motoboy not found';
   END IF;
-  RETURN resolutoo._motoboy_json(p_id);
+  RETURN servitrine._motoboy_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_motoboy(text, text, text, text, text, text, boolean, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_motoboy(text, text, text, text, text, text, boolean, text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- Quanto cada motoboy tem a receber agora (entregas concluídas, ainda
@@ -1910,52 +1910,52 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_update_motoboy(text, text, text, text,
 -- indiretamente, pelo financeiro de cada um.
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo._motoboy_pending(p_motoboy_id text)
+CREATE OR REPLACE FUNCTION servitrine._motoboy_pending(p_motoboy_id text)
 RETURNS TABLE(order_ids text[], amount double precision)
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT COALESCE(array_agg(id), ARRAY[]::text[]), COALESCE(SUM(shipping_price), 0)
-  FROM resolutoo.orders
+  FROM servitrine.orders
   WHERE motoboy_id = p_motoboy_id AND status = 'concluido' AND delivery_type = 'entrega'
     AND motoboy_paid_at IS NULL;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_motoboy_pending(p_token text, p_id text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_motoboy_pending(p_token text, p_id text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_pending RECORD;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_pending FROM resolutoo._motoboy_pending(p_id);
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_pending FROM servitrine._motoboy_pending(p_id);
   RETURN jsonb_build_object(
     'pending_amount', v_pending.amount,
     'pending_deliveries', array_length(v_pending.order_ids, 1)
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_motoboy_pending(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_motoboy_pending(text, text) TO anon, authenticated;
 
 -- Dá baixa: marca as entregas pendentes como pagas e registra o acerto.
 -- Idempotente contra duplo-clique: se não há nada pendente, dá erro em
 -- vez de criar um settlement de R$0.
-CREATE OR REPLACE FUNCTION resolutoo.admin_pay_motoboy(p_token text, p_motoboy_id text, p_payment_method text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_pay_motoboy(p_token text, p_motoboy_id text, p_payment_method text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_pending RECORD;
   v_settlement_id text := gen_random_uuid()::text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_payment_method NOT IN ('dinheiro','pix') THEN
     RAISE EXCEPTION 'invalid payment_method';
   END IF;
 
-  SELECT * INTO v_pending FROM resolutoo._motoboy_pending(p_motoboy_id);
+  SELECT * INTO v_pending FROM servitrine._motoboy_pending(p_motoboy_id);
   IF v_pending.amount IS NULL OR v_pending.amount <= 0 THEN
     RAISE EXCEPTION 'motoboy has nothing pending to pay';
   END IF;
 
-  UPDATE resolutoo.orders SET motoboy_paid_at = now() WHERE id = ANY(v_pending.order_ids);
+  UPDATE servitrine.orders SET motoboy_paid_at = now() WHERE id = ANY(v_pending.order_ids);
 
-  INSERT INTO resolutoo.motoboy_settlements (id, motoboy_id, amount, payment_method, order_ids)
+  INSERT INTO servitrine.motoboy_settlements (id, motoboy_id, amount, payment_method, order_ids)
     VALUES (v_settlement_id, p_motoboy_id, v_pending.amount, p_payment_method, v_pending.order_ids);
 
   RETURN jsonb_build_object(
@@ -1963,16 +1963,16 @@ BEGIN
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_pay_motoboy(text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_pay_motoboy(text, text, text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- Financeiro do motoboy (própria fila) — 100% do frete, sem comissão.
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.motoboy_financeiro(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.motoboy_financeiro(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_motoboy_id text := resolutoo._require_motoboy(p_token);
+  v_motoboy_id text := servitrine._require_motoboy(p_token);
   v_deliveries jsonb;
   v_total_shipping double precision;
   v_pending RECORD;
@@ -1991,19 +1991,19 @@ BEGIN
     ) ORDER BY o.updated_at DESC), '[]'::jsonb),
     COALESCE(SUM(o.shipping_price), 0)
   INTO v_deliveries, v_total_shipping
-  FROM resolutoo.orders o
+  FROM servitrine.orders o
   WHERE o.motoboy_id = v_motoboy_id AND o.status = 'concluido' AND o.delivery_type = 'entrega';
 
-  SELECT * INTO v_pending FROM resolutoo._motoboy_pending(v_motoboy_id);
+  SELECT * INTO v_pending FROM servitrine._motoboy_pending(v_motoboy_id);
 
   SELECT COALESCE(SUM(amount), 0) INTO v_total_paid
-  FROM resolutoo.motoboy_settlements WHERE motoboy_id = v_motoboy_id;
+  FROM servitrine.motoboy_settlements WHERE motoboy_id = v_motoboy_id;
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
       'id', id, 'amount', amount, 'payment_method', payment_method, 'paid_at', paid_at
     ) ORDER BY paid_at DESC), '[]'::jsonb)
     INTO v_settlements
-    FROM resolutoo.motoboy_settlements WHERE motoboy_id = v_motoboy_id;
+    FROM servitrine.motoboy_settlements WHERE motoboy_id = v_motoboy_id;
 
   RETURN jsonb_build_object(
     'pending_amount', v_pending.amount,
@@ -2015,15 +2015,15 @@ BEGIN
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.motoboy_financeiro(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.motoboy_financeiro(text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- Financeiro do admin — troca comissão/total_earnings por
 -- pending_amount/total_paid por motoboy.
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_financeiro(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_financeiro(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_total_revenue double precision;
   v_total_orders bigint;
@@ -2032,14 +2032,14 @@ DECLARE
   v_recent_orders jsonb;
   v_motoboys jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
 
-  SELECT COALESCE(SUM(total), 0) INTO v_total_revenue FROM resolutoo.orders WHERE payment_status = 'pago';
-  SELECT COUNT(*) INTO v_total_orders FROM resolutoo.orders;
+  SELECT COALESCE(SUM(total), 0) INTO v_total_revenue FROM servitrine.orders WHERE payment_status = 'pago';
+  SELECT COUNT(*) INTO v_total_orders FROM servitrine.orders;
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object('status', status, 'count', cnt)), '[]'::jsonb)
     INTO v_status_counts
-    FROM (SELECT status, COUNT(*) AS cnt FROM resolutoo.orders GROUP BY status) s;
+    FROM (SELECT status, COUNT(*) AS cnt FROM servitrine.orders GROUP BY status) s;
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
       'product_id', product_id, 'product_name', product_name,
@@ -2048,15 +2048,15 @@ BEGIN
     INTO v_top_products
     FROM (
       SELECT oi.product_id, oi.product_name, SUM(oi.quantity) AS qty, SUM(oi.unit_price * oi.quantity) AS rev
-      FROM resolutoo.order_items oi JOIN resolutoo.orders o ON o.id = oi.order_id
+      FROM servitrine.order_items oi JOIN servitrine.orders o ON o.id = oi.order_id
       WHERE o.payment_status = 'pago'
       GROUP BY oi.product_id, oi.product_name
       ORDER BY qty DESC LIMIT 10
     ) t;
 
-  SELECT COALESCE(jsonb_agg(resolutoo.get_order(o.id) ORDER BY o.created_at DESC), '[]'::jsonb)
+  SELECT COALESCE(jsonb_agg(servitrine.get_order(o.id) ORDER BY o.created_at DESC), '[]'::jsonb)
     INTO v_recent_orders
-    FROM (SELECT id, created_at FROM resolutoo.orders ORDER BY created_at DESC LIMIT 20) o;
+    FROM (SELECT id, created_at FROM servitrine.orders ORDER BY created_at DESC LIMIT 20) o;
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
       'id', m.id, 'name', m.name,
@@ -2065,15 +2065,15 @@ BEGIN
       'total_paid', COALESCE(s.total_paid, 0)
     ) ORDER BY m.name), '[]'::jsonb)
     INTO v_motoboys
-    FROM resolutoo.motoboys m
+    FROM servitrine.motoboys m
     LEFT JOIN LATERAL (
       SELECT COUNT(*) AS cnt, COALESCE(SUM(o.shipping_price), 0) AS total_shipping
-      FROM resolutoo.orders o
+      FROM servitrine.orders o
       WHERE o.motoboy_id = m.id AND o.status = 'concluido' AND o.delivery_type = 'entrega'
     ) d ON true
-    LEFT JOIN LATERAL (SELECT * FROM resolutoo._motoboy_pending(m.id)) p ON true
+    LEFT JOIN LATERAL (SELECT * FROM servitrine._motoboy_pending(m.id)) p ON true
     LEFT JOIN LATERAL (
-      SELECT SUM(amount) AS total_paid FROM resolutoo.motoboy_settlements WHERE motoboy_id = m.id
+      SELECT SUM(amount) AS total_paid FROM servitrine.motoboy_settlements WHERE motoboy_id = m.id
     ) s ON true;
 
   RETURN jsonb_build_object(
@@ -2086,7 +2086,7 @@ BEGIN
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_financeiro(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_financeiro(text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_motoboy_runs.sql
@@ -2103,18 +2103,18 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_financeiro(text) TO anon, authenticate
 -- 100% em Supabase, sem dependência de deploy do Rust.
 --
 -- IMPORTANTE — ordem de execução: rode DEPOIS de sunset_motoboy_payout.sql
--- (usa resolutoo._motoboy_pending e resolutoo.motoboy_settlements) e depois que
--- a coluna resolutoo.orders.reference_point já existir (migration 0004 do
+-- (usa servitrine._motoboy_pending e servitrine.motoboy_settlements) e depois que
+-- a coluna servitrine.orders.reference_point já existir (migration 0004 do
 -- Rust já rodada — se você já rodou sunset_order_reference_point.sql com
 -- sucesso, está tudo certo).
 -- =====================================================
 
-ALTER TABLE resolutoo.orders ADD COLUMN IF NOT EXISTS delivery_started_at timestamptz;
-ALTER TABLE resolutoo.orders ADD COLUMN IF NOT EXISTS delivered_at timestamptz;
+ALTER TABLE servitrine.orders ADD COLUMN IF NOT EXISTS delivery_started_at timestamptz;
+ALTER TABLE servitrine.orders ADD COLUMN IF NOT EXISTS delivered_at timestamptz;
 
-CREATE TABLE IF NOT EXISTS resolutoo.motoboy_runs (
+CREATE TABLE IF NOT EXISTS servitrine.motoboy_runs (
   id text PRIMARY KEY,
-  motoboy_id text NOT NULL REFERENCES resolutoo.motoboys(id) ON DELETE CASCADE,
+  motoboy_id text NOT NULL REFERENCES servitrine.motoboys(id) ON DELETE CASCADE,
   order_ids text[] NOT NULL,
   current_index int NOT NULL DEFAULT 0,
   status text NOT NULL DEFAULT 'ativo' CHECK (status IN ('ativo', 'concluido')),
@@ -2129,9 +2129,9 @@ CREATE TABLE IF NOT EXISTS resolutoo.motoboy_runs (
 -- corrida: não existe como abrir uma segunda enquanto a primeira não
 -- terminar, e o front sempre consegue reidratar qual é a ativa.
 CREATE UNIQUE INDEX IF NOT EXISTS motoboy_runs_one_active_per_motoboy
-  ON resolutoo.motoboy_runs (motoboy_id) WHERE status = 'ativo';
+  ON servitrine.motoboy_runs (motoboy_id) WHERE status = 'ativo';
 
-ALTER TABLE resolutoo.motoboy_runs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE servitrine.motoboy_runs ENABLE ROW LEVEL SECURITY;
 -- Sem policies de propósito — só acessível via RPC SECURITY DEFINER.
 
 -- ─────────────────────────────────────────────────────
@@ -2139,10 +2139,10 @@ ALTER TABLE resolutoo.motoboy_runs ENABLE ROW LEVEL SECURITY;
 -- e O(n²), mais que suficiente pro tamanho real de um lote de entregas.
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo._optimize_route(p_order_ids text[])
-RETURNS text[] LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._optimize_route(p_order_ids text[])
+RETURNS text[] LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
 DECLARE
-  v_settings  resolutoo.shipping_settings%ROWTYPE;
+  v_settings  servitrine.shipping_settings%ROWTYPE;
   v_remaining text[] := p_order_ids;
   v_result    text[] := ARRAY[]::text[];
   v_cur_lat   double precision;
@@ -2154,7 +2154,7 @@ DECLARE
   v_lng       double precision;
   v_dist      double precision;
 BEGIN
-  SELECT * INTO v_settings FROM resolutoo.shipping_settings WHERE id = 1;
+  SELECT * INTO v_settings FROM servitrine.shipping_settings WHERE id = 1;
   v_cur_lat := v_settings.store_lat;
   v_cur_lng := v_settings.store_lng;
 
@@ -2162,15 +2162,15 @@ BEGIN
     v_best_id := NULL;
     v_best_dist := NULL;
     FOREACH v_id IN ARRAY v_remaining LOOP
-      SELECT customer_lat, customer_lng INTO v_lat, v_lng FROM resolutoo.orders WHERE id = v_id;
-      v_dist := resolutoo._distance_km(v_cur_lat, v_cur_lng, v_lat, v_lng);
+      SELECT customer_lat, customer_lng INTO v_lat, v_lng FROM servitrine.orders WHERE id = v_id;
+      v_dist := servitrine._distance_km(v_cur_lat, v_cur_lng, v_lat, v_lng);
       IF v_best_dist IS NULL OR v_dist < v_best_dist THEN
         v_best_dist := v_dist;
         v_best_id := v_id;
       END IF;
     END LOOP;
     v_result := v_result || v_best_id;
-    SELECT customer_lat, customer_lng INTO v_cur_lat, v_cur_lng FROM resolutoo.orders WHERE id = v_best_id;
+    SELECT customer_lat, customer_lng INTO v_cur_lat, v_cur_lng FROM servitrine.orders WHERE id = v_best_id;
     v_remaining := array_remove(v_remaining, v_best_id);
   END LOOP;
 
@@ -2178,8 +2178,8 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo._run_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._run_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', r.id,
     'status', r.status,
@@ -2191,11 +2191,11 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, 
     'started_at', r.started_at,
     'finished_at', r.finished_at,
     'orders', COALESCE((
-      SELECT jsonb_agg(resolutoo.get_order(oid))
+      SELECT jsonb_agg(servitrine.get_order(oid))
       FROM unnest(r.order_ids) AS oid
     ), '[]'::jsonb)
   )
-  FROM resolutoo.motoboy_runs r WHERE r.id = p_id;
+  FROM servitrine.motoboy_runs r WHERE r.id = p_id;
 $$;
 
 -- ─────────────────────────────────────────────────────
@@ -2205,117 +2205,117 @@ $$;
 -- Reidrata a corrida ativa (ou null) — chamado ao abrir qualquer página
 -- do dashboard do motoboy, é isso que garante que a corrida nunca "some"
 -- se ele sair da tela de mapa ou recarregar.
-CREATE OR REPLACE FUNCTION resolutoo.motoboy_active_run(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.motoboy_active_run(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_motoboy_id text := resolutoo._require_motoboy(p_token);
+  v_motoboy_id text := servitrine._require_motoboy(p_token);
   v_run_id text;
 BEGIN
-  SELECT id INTO v_run_id FROM resolutoo.motoboy_runs WHERE motoboy_id = v_motoboy_id AND status = 'ativo';
+  SELECT id INTO v_run_id FROM servitrine.motoboy_runs WHERE motoboy_id = v_motoboy_id AND status = 'ativo';
   IF v_run_id IS NULL THEN RETURN NULL; END IF;
-  RETURN resolutoo._run_json(v_run_id);
+  RETURN servitrine._run_json(v_run_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.motoboy_active_run(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.motoboy_active_run(text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.motoboy_start_run(p_token text, p_order_ids text[])
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.motoboy_start_run(p_token text, p_order_ids text[])
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_motoboy_id text := resolutoo._require_motoboy(p_token);
+  v_motoboy_id text := servitrine._require_motoboy(p_token);
   v_run_id text := gen_random_uuid()::text;
   v_sequence text[];
-  v_order resolutoo.orders%ROWTYPE;
+  v_order servitrine.orders%ROWTYPE;
   v_distinct_ids text[];
   v_found_count int;
 BEGIN
   IF p_order_ids IS NULL OR array_length(p_order_ids, 1) IS NULL THEN
     RAISE EXCEPTION 'select at least one order to start a run';
   END IF;
-  IF EXISTS (SELECT 1 FROM resolutoo.motoboy_runs WHERE motoboy_id = v_motoboy_id AND status = 'ativo') THEN
+  IF EXISTS (SELECT 1 FROM servitrine.motoboy_runs WHERE motoboy_id = v_motoboy_id AND status = 'ativo') THEN
     RAISE EXCEPTION 'you already have an active run — finish it before starting another';
   END IF;
 
   SELECT array_agg(DISTINCT x) INTO v_distinct_ids FROM unnest(p_order_ids) AS x;
-  SELECT COUNT(*) INTO v_found_count FROM resolutoo.orders WHERE id = ANY(v_distinct_ids);
+  SELECT COUNT(*) INTO v_found_count FROM servitrine.orders WHERE id = ANY(v_distinct_ids);
   IF v_found_count <> array_length(v_distinct_ids, 1) THEN
     RAISE EXCEPTION 'one or more order ids do not exist';
   END IF;
 
-  FOR v_order IN SELECT * FROM resolutoo.orders WHERE id = ANY(v_distinct_ids) LOOP
+  FOR v_order IN SELECT * FROM servitrine.orders WHERE id = ANY(v_distinct_ids) LOOP
     IF v_order.delivery_type <> 'entrega' OR v_order.status <> 'pedido_pronto' OR v_order.motoboy_id IS NOT NULL THEN
       RAISE EXCEPTION 'order % is not available to start a delivery run', v_order.id;
     END IF;
   END LOOP;
 
-  v_sequence := resolutoo._optimize_route(v_distinct_ids);
+  v_sequence := servitrine._optimize_route(v_distinct_ids);
 
-  UPDATE resolutoo.orders
+  UPDATE servitrine.orders
     SET motoboy_id = v_motoboy_id, status = 'em_rota_de_entrega',
         delivery_started_at = now(), updated_at = now()::text
     WHERE id = ANY(p_order_ids);
 
-  INSERT INTO resolutoo.motoboy_runs (id, motoboy_id, order_ids)
+  INSERT INTO servitrine.motoboy_runs (id, motoboy_id, order_ids)
     VALUES (v_run_id, v_motoboy_id, v_sequence);
 
-  RETURN resolutoo._run_json(v_run_id);
+  RETURN servitrine._run_json(v_run_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.motoboy_start_run(text, text[]) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.motoboy_start_run(text, text[]) TO anon, authenticated;
 
 -- Chamado com frequência (a cada poucos segundos) enquanto o motoboy
 -- navega — atualiza a posição ao vivo que o /consultar do cliente lê.
-CREATE OR REPLACE FUNCTION resolutoo.motoboy_update_run_position(
+CREATE OR REPLACE FUNCTION servitrine.motoboy_update_run_position(
   p_token text, p_lat double precision, p_lng double precision, p_heading double precision DEFAULT NULL
 )
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_motoboy_id text := resolutoo._require_motoboy(p_token);
+  v_motoboy_id text := servitrine._require_motoboy(p_token);
 BEGIN
-  UPDATE resolutoo.motoboy_runs
+  UPDATE servitrine.motoboy_runs
     SET motoboy_lat = p_lat, motoboy_lng = p_lng, motoboy_heading = p_heading, updated_at = now()
     WHERE motoboy_id = v_motoboy_id AND status = 'ativo';
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.motoboy_update_run_position(text, double precision, double precision, double precision) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.motoboy_update_run_position(text, double precision, double precision, double precision) TO anon, authenticated;
 
 -- Conclui a entrega ATUAL da corrida (current_index) e avança pra
 -- próxima; quando acaba a sequência, fecha a corrida inteira. Mesma
 -- regra de confirmação de pagamento que já existia (pix não precisa,
 -- cartão/dinheiro precisa do popup "recebeu?").
-CREATE OR REPLACE FUNCTION resolutoo.motoboy_complete_current_delivery(p_token text, p_payment_confirmed boolean DEFAULT NULL)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.motoboy_complete_current_delivery(p_token text, p_payment_confirmed boolean DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_motoboy_id text := resolutoo._require_motoboy(p_token);
-  v_run resolutoo.motoboy_runs%ROWTYPE;
+  v_motoboy_id text := servitrine._require_motoboy(p_token);
+  v_run servitrine.motoboy_runs%ROWTYPE;
   v_order_id text;
-  v_order resolutoo.orders%ROWTYPE;
+  v_order servitrine.orders%ROWTYPE;
 BEGIN
-  SELECT * INTO v_run FROM resolutoo.motoboy_runs WHERE motoboy_id = v_motoboy_id AND status = 'ativo';
+  SELECT * INTO v_run FROM servitrine.motoboy_runs WHERE motoboy_id = v_motoboy_id AND status = 'ativo';
   IF NOT FOUND THEN
     RAISE EXCEPTION 'no active run';
   END IF;
 
   v_order_id := v_run.order_ids[v_run.current_index + 1]; -- Postgres arrays são 1-indexados
-  SELECT * INTO v_order FROM resolutoo.orders WHERE id = v_order_id;
+  SELECT * INTO v_order FROM servitrine.orders WHERE id = v_order_id;
 
-  PERFORM resolutoo._confirm_payment_if_needed(v_order.payment_method, v_order.payment_status, p_payment_confirmed);
+  PERFORM servitrine._confirm_payment_if_needed(v_order.payment_method, v_order.payment_status, p_payment_confirmed);
 
-  UPDATE resolutoo.orders SET
+  UPDATE servitrine.orders SET
     status = 'concluido',
     payment_status = CASE WHEN v_order.payment_method = 'pix' THEN payment_status ELSE 'pago' END,
     delivered_at = now(), updated_at = now()::text
   WHERE id = v_order_id;
 
   IF v_run.current_index + 1 >= array_length(v_run.order_ids, 1) THEN
-    UPDATE resolutoo.motoboy_runs SET status = 'concluido', finished_at = now(), updated_at = now() WHERE id = v_run.id;
+    UPDATE servitrine.motoboy_runs SET status = 'concluido', finished_at = now(), updated_at = now() WHERE id = v_run.id;
   ELSE
-    UPDATE resolutoo.motoboy_runs SET current_index = current_index + 1, updated_at = now() WHERE id = v_run.id;
+    UPDATE servitrine.motoboy_runs SET current_index = current_index + 1, updated_at = now() WHERE id = v_run.id;
   END IF;
 
-  RETURN resolutoo._run_json(v_run.id);
+  RETURN servitrine._run_json(v_run.id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.motoboy_complete_current_delivery(text, boolean) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.motoboy_complete_current_delivery(text, boolean) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- Rastreamento público (tela /consultar do cliente) — poll a cada
@@ -2324,18 +2324,18 @@ GRANT EXECUTE ON FUNCTION resolutoo.motoboy_complete_current_delivery(text, bool
 -- específico (o cliente só tem o id do próprio pedido, não enumera).
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.track_delivery_position(p_order_id text)
-RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine.track_delivery_position(p_order_id text)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
 DECLARE
-  v_order resolutoo.orders%ROWTYPE;
-  v_run resolutoo.motoboy_runs%ROWTYPE;
+  v_order servitrine.orders%ROWTYPE;
+  v_run servitrine.motoboy_runs%ROWTYPE;
 BEGIN
-  SELECT * INTO v_order FROM resolutoo.orders WHERE id = p_order_id;
+  SELECT * INTO v_order FROM servitrine.orders WHERE id = p_order_id;
   IF NOT FOUND OR v_order.status <> 'em_rota_de_entrega' OR v_order.motoboy_id IS NULL THEN
     RETURN NULL;
   END IF;
 
-  SELECT * INTO v_run FROM resolutoo.motoboy_runs
+  SELECT * INTO v_run FROM servitrine.motoboy_runs
     WHERE motoboy_id = v_order.motoboy_id AND status = 'ativo' AND p_order_id = ANY(order_ids);
   IF NOT FOUND OR v_run.motoboy_lat IS NULL THEN
     RETURN NULL;
@@ -2350,18 +2350,18 @@ BEGIN
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.track_delivery_position(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.track_delivery_position(text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- get_order ganha delivery_started_at/delivered_at (duração da entrega).
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.get_order(p_order_id text)
+CREATE OR REPLACE FUNCTION servitrine.get_order(p_order_id text)
 RETURNS jsonb
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = resolutoo, public
+SET search_path = servitrine, public
 AS $$
   SELECT jsonb_build_object(
     'id', o.id,
@@ -2394,33 +2394,33 @@ AS $$
         'unit_price', oi.unit_price,
         'quantity', oi.quantity
       ))
-      FROM resolutoo.order_items oi WHERE oi.order_id = o.id
+      FROM servitrine.order_items oi WHERE oi.order_id = o.id
     ), '[]'::jsonb)
   )
-  FROM resolutoo.orders o
+  FROM servitrine.orders o
   WHERE o.id = p_order_id;
 $$;
 
-GRANT EXECUTE ON FUNCTION resolutoo.get_order(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.get_order(text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- Contagem da fila do motoboy sem mais aguardando_localizacao (fluxo
 -- extinto — a localização já vem do checkout).
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.motoboy_order_counts(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.motoboy_order_counts(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_motoboy_id text := resolutoo._require_motoboy(p_token);
+  v_motoboy_id text := servitrine._require_motoboy(p_token);
   v_pronto bigint;
   v_em_rota bigint;
   v_concluido bigint;
 BEGIN
-  SELECT COUNT(*) INTO v_pronto FROM resolutoo.orders
+  SELECT COUNT(*) INTO v_pronto FROM servitrine.orders
     WHERE delivery_type = 'entrega' AND status = 'pedido_pronto' AND motoboy_id IS NULL;
-  SELECT COUNT(*) INTO v_em_rota FROM resolutoo.orders
+  SELECT COUNT(*) INTO v_em_rota FROM servitrine.orders
     WHERE delivery_type = 'entrega' AND status IN ('em_rota_de_entrega', 'entregue') AND motoboy_id = v_motoboy_id;
-  SELECT COUNT(*) INTO v_concluido FROM resolutoo.orders
+  SELECT COUNT(*) INTO v_concluido FROM servitrine.orders
     WHERE delivery_type = 'entrega' AND status = 'concluido' AND motoboy_id = v_motoboy_id;
 
   RETURN jsonb_build_object(
@@ -2430,26 +2430,26 @@ BEGIN
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.motoboy_order_counts(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.motoboy_order_counts(text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- Duração média de entrega (estatística) — financeiro do admin e do
 -- motoboy passam a expor isso.
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo._avg_delivery_minutes(p_motoboy_id text DEFAULT NULL)
-RETURNS double precision LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._avg_delivery_minutes(p_motoboy_id text DEFAULT NULL)
+RETURNS double precision LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT AVG(EXTRACT(EPOCH FROM (delivered_at - delivery_started_at)) / 60)
-  FROM resolutoo.orders
+  FROM servitrine.orders
   WHERE delivery_type = 'entrega' AND status = 'concluido'
     AND delivery_started_at IS NOT NULL AND delivered_at IS NOT NULL
     AND (p_motoboy_id IS NULL OR motoboy_id = p_motoboy_id);
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo.motoboy_financeiro(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.motoboy_financeiro(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_motoboy_id text := resolutoo._require_motoboy(p_token);
+  v_motoboy_id text := servitrine._require_motoboy(p_token);
   v_deliveries jsonb;
   v_total_shipping double precision;
   v_pending RECORD;
@@ -2470,35 +2470,35 @@ BEGIN
     ) ORDER BY o.updated_at DESC), '[]'::jsonb),
     COALESCE(SUM(o.shipping_price), 0)
   INTO v_deliveries, v_total_shipping
-  FROM resolutoo.orders o
+  FROM servitrine.orders o
   WHERE o.motoboy_id = v_motoboy_id AND o.status = 'concluido' AND o.delivery_type = 'entrega';
 
-  SELECT * INTO v_pending FROM resolutoo._motoboy_pending(v_motoboy_id);
+  SELECT * INTO v_pending FROM servitrine._motoboy_pending(v_motoboy_id);
 
   SELECT COALESCE(SUM(amount), 0) INTO v_total_paid
-  FROM resolutoo.motoboy_settlements WHERE motoboy_id = v_motoboy_id;
+  FROM servitrine.motoboy_settlements WHERE motoboy_id = v_motoboy_id;
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
       'id', id, 'amount', amount, 'payment_method', payment_method, 'paid_at', paid_at
     ) ORDER BY paid_at DESC), '[]'::jsonb)
     INTO v_settlements
-    FROM resolutoo.motoboy_settlements WHERE motoboy_id = v_motoboy_id;
+    FROM servitrine.motoboy_settlements WHERE motoboy_id = v_motoboy_id;
 
   RETURN jsonb_build_object(
     'pending_amount', v_pending.amount,
     'total_paid', v_total_paid,
     'total_deliveries', jsonb_array_length(v_deliveries),
     'total_shipping', v_total_shipping,
-    'avg_delivery_minutes', round(COALESCE(resolutoo._avg_delivery_minutes(v_motoboy_id), 0)::numeric, 1),
+    'avg_delivery_minutes', round(COALESCE(servitrine._avg_delivery_minutes(v_motoboy_id), 0)::numeric, 1),
     'deliveries', v_deliveries,
     'settlements', v_settlements
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.motoboy_financeiro(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.motoboy_financeiro(text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_financeiro(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_financeiro(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_total_revenue double precision;
   v_total_orders bigint;
@@ -2507,14 +2507,14 @@ DECLARE
   v_recent_orders jsonb;
   v_motoboys jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
 
-  SELECT COALESCE(SUM(total), 0) INTO v_total_revenue FROM resolutoo.orders WHERE payment_status = 'pago';
-  SELECT COUNT(*) INTO v_total_orders FROM resolutoo.orders;
+  SELECT COALESCE(SUM(total), 0) INTO v_total_revenue FROM servitrine.orders WHERE payment_status = 'pago';
+  SELECT COUNT(*) INTO v_total_orders FROM servitrine.orders;
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object('status', status, 'count', cnt)), '[]'::jsonb)
     INTO v_status_counts
-    FROM (SELECT status, COUNT(*) AS cnt FROM resolutoo.orders GROUP BY status) s;
+    FROM (SELECT status, COUNT(*) AS cnt FROM servitrine.orders GROUP BY status) s;
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
       'product_id', product_id, 'product_name', product_name,
@@ -2523,33 +2523,33 @@ BEGIN
     INTO v_top_products
     FROM (
       SELECT oi.product_id, oi.product_name, SUM(oi.quantity) AS qty, SUM(oi.unit_price * oi.quantity) AS rev
-      FROM resolutoo.order_items oi JOIN resolutoo.orders o ON o.id = oi.order_id
+      FROM servitrine.order_items oi JOIN servitrine.orders o ON o.id = oi.order_id
       WHERE o.payment_status = 'pago'
       GROUP BY oi.product_id, oi.product_name
       ORDER BY qty DESC LIMIT 10
     ) t;
 
-  SELECT COALESCE(jsonb_agg(resolutoo.get_order(o.id) ORDER BY o.created_at DESC), '[]'::jsonb)
+  SELECT COALESCE(jsonb_agg(servitrine.get_order(o.id) ORDER BY o.created_at DESC), '[]'::jsonb)
     INTO v_recent_orders
-    FROM (SELECT id, created_at FROM resolutoo.orders ORDER BY created_at DESC LIMIT 20) o;
+    FROM (SELECT id, created_at FROM servitrine.orders ORDER BY created_at DESC LIMIT 20) o;
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
       'id', m.id, 'name', m.name,
       'total_deliveries', d.cnt, 'total_shipping', d.total_shipping,
       'pending_amount', p.amount,
       'total_paid', COALESCE(s.total_paid, 0),
-      'avg_delivery_minutes', round(COALESCE(resolutoo._avg_delivery_minutes(m.id), 0)::numeric, 1)
+      'avg_delivery_minutes', round(COALESCE(servitrine._avg_delivery_minutes(m.id), 0)::numeric, 1)
     ) ORDER BY m.name), '[]'::jsonb)
     INTO v_motoboys
-    FROM resolutoo.motoboys m
+    FROM servitrine.motoboys m
     LEFT JOIN LATERAL (
       SELECT COUNT(*) AS cnt, COALESCE(SUM(o.shipping_price), 0) AS total_shipping
-      FROM resolutoo.orders o
+      FROM servitrine.orders o
       WHERE o.motoboy_id = m.id AND o.status = 'concluido' AND o.delivery_type = 'entrega'
     ) d ON true
-    LEFT JOIN LATERAL (SELECT * FROM resolutoo._motoboy_pending(m.id)) p ON true
+    LEFT JOIN LATERAL (SELECT * FROM servitrine._motoboy_pending(m.id)) p ON true
     LEFT JOIN LATERAL (
-      SELECT SUM(amount) AS total_paid FROM resolutoo.motoboy_settlements WHERE motoboy_id = m.id
+      SELECT SUM(amount) AS total_paid FROM servitrine.motoboy_settlements WHERE motoboy_id = m.id
     ) s ON true;
 
   RETURN jsonb_build_object(
@@ -2559,11 +2559,11 @@ BEGIN
     'top_products', v_top_products,
     'recent_orders', v_recent_orders,
     'motoboys', v_motoboys,
-    'avg_delivery_minutes', round(COALESCE(resolutoo._avg_delivery_minutes(NULL), 0)::numeric, 1)
+    'avg_delivery_minutes', round(COALESCE(servitrine._avg_delivery_minutes(NULL), 0)::numeric, 1)
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_financeiro(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_financeiro(text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_track_position_privacy.sql
@@ -2579,19 +2579,19 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_financeiro(text) TO anon, authenticate
 -- 100% em Supabase, sem dependência de deploy do Rust.
 -- =====================================================
 
-CREATE OR REPLACE FUNCTION resolutoo.track_delivery_position(p_order_id text)
-RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine.track_delivery_position(p_order_id text)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
 DECLARE
-  v_order resolutoo.orders%ROWTYPE;
-  v_run resolutoo.motoboy_runs%ROWTYPE;
+  v_order servitrine.orders%ROWTYPE;
+  v_run servitrine.motoboy_runs%ROWTYPE;
   v_is_next boolean;
 BEGIN
-  SELECT * INTO v_order FROM resolutoo.orders WHERE id = p_order_id;
+  SELECT * INTO v_order FROM servitrine.orders WHERE id = p_order_id;
   IF NOT FOUND OR v_order.status <> 'em_rota_de_entrega' OR v_order.motoboy_id IS NULL THEN
     RETURN NULL;
   END IF;
 
-  SELECT * INTO v_run FROM resolutoo.motoboy_runs
+  SELECT * INTO v_run FROM servitrine.motoboy_runs
     WHERE motoboy_id = v_order.motoboy_id AND status = 'ativo' AND p_order_id = ANY(order_ids);
   IF NOT FOUND THEN
     RETURN NULL;
@@ -2617,7 +2617,7 @@ BEGIN
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.track_delivery_position(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.track_delivery_position(text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_max_radius_and_motoboy_contact.sql
@@ -2625,7 +2625,7 @@ GRANT EXECUTE ON FUNCTION resolutoo.track_delivery_position(text) TO anon, authe
 -- =====================================================
 -- ecommerce — raio máximo de entrega + contato do motoboy no /consultar
 --
--- 1) admin define uma distância máxima (km) de entrega em resolutoo.shipping_settings.
+-- 1) admin define uma distância máxima (km) de entrega em servitrine.shipping_settings.
 --    max_km NULL = sem limite (comportamento atual, compatível).
 --    Enforçado tanto em estimate_shipping (avisa o cliente antes de confirmar
 --    a localização) quanto em create_order (nunca confia só no front — barra
@@ -2635,18 +2635,18 @@ GRANT EXECUTE ON FUNCTION resolutoo.track_delivery_position(text) TO anon, authe
 --    já está em_rota_de_entrega.
 -- =====================================================
 
-ALTER TABLE resolutoo.shipping_settings ADD COLUMN IF NOT EXISTS max_km double precision;
+ALTER TABLE servitrine.shipping_settings ADD COLUMN IF NOT EXISTS max_km double precision;
 
 -- estimate_shipping — mesma assinatura, só passa a devolver max_km/within_range
 -- junto pro frontend avisar o cliente antes de ele confirmar a localização.
-CREATE OR REPLACE FUNCTION resolutoo.estimate_shipping(p_lat double precision, p_lng double precision)
-RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine.estimate_shipping(p_lat double precision, p_lng double precision)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
 DECLARE
-  v_settings resolutoo.shipping_settings%ROWTYPE;
+  v_settings servitrine.shipping_settings%ROWTYPE;
   v_km double precision;
 BEGIN
-  SELECT * INTO v_settings FROM resolutoo.shipping_settings WHERE id = 1;
-  v_km := resolutoo._distance_km(v_settings.store_lat, v_settings.store_lng, p_lat, p_lng);
+  SELECT * INTO v_settings FROM servitrine.shipping_settings WHERE id = 1;
+  v_km := servitrine._distance_km(v_settings.store_lat, v_settings.store_lng, p_lat, p_lng);
   RETURN jsonb_build_object(
     'km', round(v_km::numeric, 2),
     'price', round((v_km * v_settings.price_per_km)::numeric, 2),
@@ -2655,38 +2655,38 @@ BEGIN
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.estimate_shipping(double precision, double precision) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.estimate_shipping(double precision, double precision) TO anon, authenticated;
 
 -- admin_update_shipping_settings ganhou um parâmetro novo (p_max_km) — troca
 -- a lista de argumentos, então precisa dropar a assinatura antiga de 2
 -- parâmetros antes (CREATE OR REPLACE não troca assinatura, só sobrescreve
 -- se for idêntica).
-DROP FUNCTION IF EXISTS resolutoo.admin_update_shipping_settings(text, double precision);
+DROP FUNCTION IF EXISTS servitrine.admin_update_shipping_settings(text, double precision);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_shipping_settings(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_shipping_settings(
   p_token text,
   p_price_per_km double precision,
   p_max_km double precision DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_price_per_km IS NULL OR p_price_per_km < 0 THEN
     RAISE EXCEPTION 'price_per_km must be a non-negative number';
   END IF;
   IF p_max_km IS NOT NULL AND p_max_km <= 0 THEN
     RAISE EXCEPTION 'max_km must be a positive number';
   END IF;
-  UPDATE resolutoo.shipping_settings SET price_per_km = p_price_per_km, max_km = p_max_km WHERE id = 1;
+  UPDATE servitrine.shipping_settings SET price_per_km = p_price_per_km, max_km = p_max_km WHERE id = 1;
   RETURN jsonb_build_object('price_per_km', p_price_per_km, 'max_km', p_max_km);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_shipping_settings(text, double precision, double precision) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_shipping_settings(text, double precision, double precision) TO anon, authenticated;
 
 -- create_order — mesma assinatura de sunset_order_reference_point.sql, só
 -- adiciona a checagem do raio máximo antes de gravar o pedido. Nunca confia
 -- no front: recalcula a distância aqui de novo, igual já fazia pro preço.
-CREATE OR REPLACE FUNCTION resolutoo.create_order(
+CREATE OR REPLACE FUNCTION servitrine.create_order(
   p_customer_name text,
   p_customer_whatsapp text,
   p_delivery_type text,
@@ -2701,18 +2701,18 @@ CREATE OR REPLACE FUNCTION resolutoo.create_order(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = resolutoo, public
+SET search_path = servitrine, public
 AS $$
 DECLARE
   v_item        jsonb;
-  v_product     resolutoo.products%ROWTYPE;
+  v_product     servitrine.products%ROWTYPE;
   v_quantity    bigint;
   v_total       double precision := 0;
   v_shipping    double precision := 0;
   v_customer_id text;
   v_order_id    text := gen_random_uuid()::text;
   v_item_id     text;
-  v_settings    resolutoo.shipping_settings%ROWTYPE;
+  v_settings    servitrine.shipping_settings%ROWTYPE;
   v_km          double precision;
 BEGIN
   IF p_items IS NULL OR jsonb_array_length(p_items) = 0 THEN
@@ -2738,7 +2738,7 @@ BEGIN
       RAISE EXCEPTION 'item quantity must be positive';
     END IF;
 
-    SELECT * INTO v_product FROM resolutoo.products
+    SELECT * INTO v_product FROM servitrine.products
       WHERE id = (v_item->>'product_id') FOR UPDATE;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'product % not found', v_item->>'product_id';
@@ -2758,8 +2758,8 @@ BEGIN
   -- aqui do zero). Também barra o pedido se exceder o raio máximo
   -- configurado pelo admin.
   IF p_delivery_type = 'entrega' THEN
-    SELECT * INTO v_settings FROM resolutoo.shipping_settings WHERE id = 1;
-    v_km := resolutoo._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
+    SELECT * INTO v_settings FROM servitrine.shipping_settings WHERE id = 1;
+    v_km := servitrine._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
     IF v_settings.max_km IS NOT NULL AND v_km > v_settings.max_km THEN
       RAISE EXCEPTION 'delivery address is % km away, which exceeds the maximum delivery range of % km', round(v_km::numeric, 1), v_settings.max_km;
     END IF;
@@ -2768,15 +2768,15 @@ BEGIN
   v_total := v_total + v_shipping;
 
   -- upsert do cliente por whatsapp
-  SELECT id INTO v_customer_id FROM resolutoo.customers WHERE whatsapp = p_customer_whatsapp;
+  SELECT id INTO v_customer_id FROM servitrine.customers WHERE whatsapp = p_customer_whatsapp;
   IF v_customer_id IS NULL THEN
     v_customer_id := gen_random_uuid()::text;
-    INSERT INTO resolutoo.customers (id, name, whatsapp) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp);
+    INSERT INTO servitrine.customers (id, name, whatsapp) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp);
   ELSE
-    UPDATE resolutoo.customers SET name = p_customer_name WHERE id = v_customer_id;
+    UPDATE servitrine.customers SET name = p_customer_name WHERE id = v_customer_id;
   END IF;
 
-  INSERT INTO resolutoo.orders (
+  INSERT INTO servitrine.orders (
     id, customer_id, customer_name, customer_whatsapp, delivery_type,
     neighborhood, address, reference_point, payment_method, payment_status, status,
     shipping_price, total, customer_lat, customer_lng
@@ -2787,29 +2787,29 @@ BEGIN
   );
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
-    SELECT * INTO v_product FROM resolutoo.products WHERE id = (v_item->>'product_id');
+    SELECT * INTO v_product FROM servitrine.products WHERE id = (v_item->>'product_id');
     v_quantity := (v_item->>'quantity')::bigint;
     v_item_id := gen_random_uuid()::text;
 
-    INSERT INTO resolutoo.order_items (id, order_id, product_id, product_name, unit_price, quantity)
+    INSERT INTO servitrine.order_items (id, order_id, product_id, product_name, unit_price, quantity)
       VALUES (v_item_id, v_order_id, v_product.id, v_product.name, v_product.price, v_quantity);
 
-    UPDATE resolutoo.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
+    UPDATE servitrine.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
   END LOOP;
 
-  RETURN resolutoo.get_order(v_order_id);
+  RETURN servitrine.get_order(v_order_id);
 END;
 $$;
 
 -- get_order — mesma assinatura, só passa a trazer nome/whatsapp do motoboy
 -- responsável (LEFT JOIN, fica null se ainda não tiver motoboy atribuído)
 -- pro botão "Falar com motoboy" em /consultar.
-CREATE OR REPLACE FUNCTION resolutoo.get_order(p_order_id text)
+CREATE OR REPLACE FUNCTION servitrine.get_order(p_order_id text)
 RETURNS jsonb
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = resolutoo, public
+SET search_path = servitrine, public
 AS $$
   SELECT jsonb_build_object(
     'id', o.id,
@@ -2844,11 +2844,11 @@ AS $$
         'unit_price', oi.unit_price,
         'quantity', oi.quantity
       ))
-      FROM resolutoo.order_items oi WHERE oi.order_id = o.id
+      FROM servitrine.order_items oi WHERE oi.order_id = o.id
     ), '[]'::jsonb)
   )
-  FROM resolutoo.orders o
-  LEFT JOIN resolutoo.motoboys m ON m.id = o.motoboy_id
+  FROM servitrine.orders o
+  LEFT JOIN servitrine.motoboys m ON m.id = o.motoboy_id
   WHERE o.id = p_order_id;
 $$;
 
@@ -2856,7 +2856,7 @@ $$;
 -- sunset_motoboy_start_run_precomputed.sql
 -- ───────────────────────────────────────────────────────────────────
 -- =====================================================
--- resolutoo.motoboy_start_run ganha um 3º parâmetro opcional: a ordem de
+-- servitrine.motoboy_start_run ganha um 3º parâmetro opcional: a ordem de
 -- entrega JÁ CALCULADA pelo backend Rust via Google Routes API (distância
 -- real de rua, respeitando trânsito/mão-e-contramão) quando
 -- GOOGLE_ROUTES_API_KEY estiver configurada. Sem ela (hoje), o backend
@@ -2871,36 +2871,36 @@ $$;
 -- parâmetro muda a assinatura, CREATE OR REPLACE não troca isso sozinho.
 -- =====================================================
 
-DROP FUNCTION IF EXISTS resolutoo.motoboy_start_run(text, text[]);
+DROP FUNCTION IF EXISTS servitrine.motoboy_start_run(text, text[]);
 
-CREATE OR REPLACE FUNCTION resolutoo.motoboy_start_run(
+CREATE OR REPLACE FUNCTION servitrine.motoboy_start_run(
   p_token text,
   p_order_ids text[],
   p_precomputed_order text[] DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_motoboy_id text := resolutoo._require_motoboy(p_token);
+  v_motoboy_id text := servitrine._require_motoboy(p_token);
   v_run_id text := gen_random_uuid()::text;
   v_sequence text[];
-  v_order resolutoo.orders%ROWTYPE;
+  v_order servitrine.orders%ROWTYPE;
   v_distinct_ids text[];
   v_found_count int;
 BEGIN
   IF p_order_ids IS NULL OR array_length(p_order_ids, 1) IS NULL THEN
     RAISE EXCEPTION 'select at least one order to start a run';
   END IF;
-  IF EXISTS (SELECT 1 FROM resolutoo.motoboy_runs WHERE motoboy_id = v_motoboy_id AND status = 'ativo') THEN
+  IF EXISTS (SELECT 1 FROM servitrine.motoboy_runs WHERE motoboy_id = v_motoboy_id AND status = 'ativo') THEN
     RAISE EXCEPTION 'you already have an active run — finish it before starting another';
   END IF;
 
   SELECT array_agg(DISTINCT x) INTO v_distinct_ids FROM unnest(p_order_ids) AS x;
-  SELECT COUNT(*) INTO v_found_count FROM resolutoo.orders WHERE id = ANY(v_distinct_ids);
+  SELECT COUNT(*) INTO v_found_count FROM servitrine.orders WHERE id = ANY(v_distinct_ids);
   IF v_found_count <> array_length(v_distinct_ids, 1) THEN
     RAISE EXCEPTION 'one or more order ids do not exist';
   END IF;
 
-  FOR v_order IN SELECT * FROM resolutoo.orders WHERE id = ANY(v_distinct_ids) LOOP
+  FOR v_order IN SELECT * FROM servitrine.orders WHERE id = ANY(v_distinct_ids) LOOP
     IF v_order.delivery_type <> 'entrega' OR v_order.status <> 'pedido_pronto' OR v_order.motoboy_id IS NOT NULL THEN
       RAISE EXCEPTION 'order % is not available to start a delivery run', v_order.id;
     END IF;
@@ -2917,21 +2917,21 @@ BEGIN
     END IF;
     v_sequence := p_precomputed_order;
   ELSE
-    v_sequence := resolutoo._optimize_route(v_distinct_ids);
+    v_sequence := servitrine._optimize_route(v_distinct_ids);
   END IF;
 
-  UPDATE resolutoo.orders
+  UPDATE servitrine.orders
     SET motoboy_id = v_motoboy_id, status = 'em_rota_de_entrega',
         delivery_started_at = now(), updated_at = now()::text
     WHERE id = ANY(p_order_ids);
 
-  INSERT INTO resolutoo.motoboy_runs (id, motoboy_id, order_ids)
+  INSERT INTO servitrine.motoboy_runs (id, motoboy_id, order_ids)
     VALUES (v_run_id, v_motoboy_id, v_sequence);
 
-  RETURN resolutoo._run_json(v_run_id);
+  RETURN servitrine._run_json(v_run_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.motoboy_start_run(text, text[], text[]) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.motoboy_start_run(text, text[], text[]) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_vendedor_pdv.sql
@@ -2946,13 +2946,13 @@ GRANT EXECUTE ON FUNCTION resolutoo.motoboy_start_run(text, text[], text[]) TO a
 -- =====================================================
 
 -- 1. sessions ganha o papel 'vendedor' ------------------------------------
-ALTER TABLE resolutoo.sessions DROP CONSTRAINT IF EXISTS sessions_role_check;
-ALTER TABLE resolutoo.sessions ADD CONSTRAINT sessions_role_check CHECK (role IN ('admin', 'motoboy', 'vendedor'));
+ALTER TABLE servitrine.sessions DROP CONSTRAINT IF EXISTS sessions_role_check;
+ALTER TABLE servitrine.sessions ADD CONSTRAINT sessions_role_check CHECK (role IN ('admin', 'motoboy', 'vendedor'));
 
--- 2. tabela vendedores (espelha resolutoo.motoboys, sem telefone/whatsapp —
+-- 2. tabela vendedores (espelha servitrine.motoboys, sem telefone/whatsapp —
 --    vendedor não tem instância própria de WhatsApp; toda mensagem de
 --    venda no PDV sai do número da LOJA) -----------------------------------
-CREATE TABLE IF NOT EXISTS resolutoo.vendedores (
+CREATE TABLE IF NOT EXISTS servitrine.vendedores (
   id            TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
   name          TEXT NOT NULL,
   email         TEXT NOT NULL UNIQUE,
@@ -2961,36 +2961,36 @@ CREATE TABLE IF NOT EXISTS resolutoo.vendedores (
   created_at    TEXT NOT NULL DEFAULT (now()::text)
 );
 
-CREATE OR REPLACE FUNCTION resolutoo.vendedor_login(p_email text, p_password text)
+CREATE OR REPLACE FUNCTION servitrine.vendedor_login(p_email text, p_password text)
 RETURNS jsonb
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_v resolutoo.vendedores%ROWTYPE;
+  v_v servitrine.vendedores%ROWTYPE;
   v_token text;
 BEGIN
-  SELECT * INTO v_v FROM resolutoo.vendedores WHERE email = p_email;
+  SELECT * INTO v_v FROM servitrine.vendedores WHERE email = p_email;
   IF NOT FOUND OR v_v.active = 0 OR v_v.password_hash <> crypt(p_password, v_v.password_hash) THEN
     RAISE EXCEPTION 'invalid credentials';
   END IF;
 
   v_token := encode(gen_random_bytes(32), 'hex');
-  INSERT INTO resolutoo.sessions (token, role, subject_id) VALUES (v_token, 'vendedor', v_v.id);
+  INSERT INTO servitrine.sessions (token, role, subject_id) VALUES (v_token, 'vendedor', v_v.id);
 
   RETURN jsonb_build_object('token', v_token, 'name', v_v.name);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.vendedor_login(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.vendedor_login(text, text) TO anon, authenticated;
 
 -- Aceita admin OU vendedor — usado pelo PDV e pelos relatórios, que os
 -- dois papéis acessam (cada um vê o recorte de dados certo dentro da RPC).
-CREATE OR REPLACE FUNCTION resolutoo._require_admin_or_vendedor(p_token text)
+CREATE OR REPLACE FUNCTION servitrine._require_admin_or_vendedor(p_token text)
 RETURNS TABLE(subject_id text, role text)
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_subject text;
   v_role text;
 BEGIN
-  SELECT s.subject_id, s.role INTO v_subject, v_role FROM resolutoo.sessions s
+  SELECT s.subject_id, s.role INTO v_subject, v_role FROM servitrine.sessions s
     WHERE s.token = p_token AND s.role IN ('admin', 'vendedor') AND s.expires_at > now();
   IF v_subject IS NULL THEN
     RAISE EXCEPTION 'unauthorized';
@@ -3000,27 +3000,27 @@ END;
 $$;
 
 -- 3. CRUD de vendedores (só admin) -----------------------------------------
-CREATE OR REPLACE FUNCTION resolutoo._vendedor_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._vendedor_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object('id', id, 'name', name, 'email', email, 'active', (active <> 0))
-  FROM resolutoo.vendedores WHERE id = p_id;
+  FROM servitrine.vendedores WHERE id = p_id;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_list_vendedores(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_list_vendedores(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  RETURN COALESCE((SELECT jsonb_agg(resolutoo._vendedor_json(id) ORDER BY name) FROM resolutoo.vendedores), '[]'::jsonb);
+  PERFORM servitrine._require_admin(p_token);
+  RETURN COALESCE((SELECT jsonb_agg(servitrine._vendedor_json(id) ORDER BY name) FROM servitrine.vendedores), '[]'::jsonb);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_list_vendedores(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_list_vendedores(text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_vendedor(p_token text, p_name text, p_email text, p_password text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_create_vendedor(p_token text, p_name text, p_email text, p_password text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_name) = '' OR trim(p_email) = '' THEN
     RAISE EXCEPTION 'name and email are required';
   END IF;
@@ -3028,109 +3028,109 @@ BEGIN
     RAISE EXCEPTION 'password is required to create a vendedor';
   END IF;
   BEGIN
-    INSERT INTO resolutoo.vendedores (id, name, email, password_hash)
+    INSERT INTO servitrine.vendedores (id, name, email, password_hash)
       VALUES (v_id, p_name, p_email, crypt(p_password, gen_salt('bf')));
   EXCEPTION WHEN unique_violation THEN
     RAISE EXCEPTION 'email already in use';
   END;
-  RETURN resolutoo._vendedor_json(v_id);
+  RETURN servitrine._vendedor_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_vendedor(text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_vendedor(text, text, text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_vendedor(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_vendedor(
   p_token text, p_id text, p_name text, p_email text, p_active boolean DEFAULT true, p_password text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_password IS NOT NULL AND trim(p_password) <> '' THEN
-    UPDATE resolutoo.vendedores SET
+    UPDATE servitrine.vendedores SET
       name = p_name, email = p_email, active = CASE WHEN p_active THEN 1 ELSE 0 END,
       password_hash = crypt(p_password, gen_salt('bf'))
     WHERE id = p_id;
   ELSE
-    UPDATE resolutoo.vendedores SET
+    UPDATE servitrine.vendedores SET
       name = p_name, email = p_email, active = CASE WHEN p_active THEN 1 ELSE 0 END
     WHERE id = p_id;
   END IF;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'vendedor not found';
   END IF;
-  RETURN resolutoo._vendedor_json(p_id);
+  RETURN servitrine._vendedor_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_vendedor(text, text, text, text, boolean, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_vendedor(text, text, text, text, boolean, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_delete_vendedor(p_token text, p_id text)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_delete_vendedor(p_token text, p_id text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  DELETE FROM resolutoo.vendedores WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  DELETE FROM servitrine.vendedores WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'vendedor not found';
   END IF;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_delete_vendedor(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_delete_vendedor(text, text) TO anon, authenticated;
 
 -- 4. código de barras nos produtos ------------------------------------------
-ALTER TABLE resolutoo.products ADD COLUMN IF NOT EXISTS barcode text;
-CREATE UNIQUE INDEX IF NOT EXISTS idx_products_barcode ON resolutoo.products (barcode) WHERE barcode IS NOT NULL;
+ALTER TABLE servitrine.products ADD COLUMN IF NOT EXISTS barcode text;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_products_barcode ON servitrine.products (barcode) WHERE barcode IS NOT NULL;
 
-CREATE OR REPLACE FUNCTION resolutoo._product_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine._product_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
   SELECT jsonb_build_object(
     'id', p.id, 'name', p.name, 'description', p.description, 'price', p.price,
     'quantity', p.quantity, 'image_url', p.image_url, 'category_id', p.category_id,
     'category_name', c.name, 'active', (p.active <> 0), 'barcode', p.barcode
   )
-  FROM resolutoo.products p
-  LEFT JOIN resolutoo.categories c ON c.id = p.category_id
+  FROM servitrine.products p
+  LEFT JOIN servitrine.categories c ON c.id = p.category_id
   WHERE p.id = p_id;
 $$;
 
 -- admin_create_product/admin_update_product ganham p_barcode — muda
 -- assinatura, precisa dropar a antiga primeiro.
-DROP FUNCTION IF EXISTS resolutoo.admin_create_product(text, text, text, double precision, bigint, text, text, boolean);
+DROP FUNCTION IF EXISTS servitrine.admin_create_product(text, text, text, double precision, bigint, text, text, boolean);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_product(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_product(
   p_token text, p_name text, p_description text, p_price double precision,
   p_quantity bigint, p_image_url text, p_category_id text, p_active boolean DEFAULT true,
   p_barcode text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_name) = '' THEN
     RAISE EXCEPTION 'name is required';
   END IF;
   BEGIN
-    INSERT INTO resolutoo.products (id, name, description, price, quantity, image_url, category_id, active, barcode)
+    INSERT INTO servitrine.products (id, name, description, price, quantity, image_url, category_id, active, barcode)
       VALUES (v_id, p_name, p_description, p_price, p_quantity, p_image_url, p_category_id,
         CASE WHEN p_active THEN 1 ELSE 0 END, NULLIF(trim(p_barcode), ''));
   EXCEPTION WHEN unique_violation THEN
     RAISE EXCEPTION 'barcode already in use by another product';
   END;
-  RETURN resolutoo._product_json(v_id);
+  RETURN servitrine._product_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_product(text, text, text, double precision, bigint, text, text, boolean, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_product(text, text, text, double precision, bigint, text, text, boolean, text) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_update_product(text, text, text, text, double precision, bigint, text, text, boolean);
+DROP FUNCTION IF EXISTS servitrine.admin_update_product(text, text, text, text, double precision, bigint, text, text, boolean);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_product(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_product(
   p_token text, p_id text, p_name text, p_description text, p_price double precision,
   p_quantity bigint, p_image_url text, p_category_id text, p_active boolean DEFAULT true,
   p_barcode text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   BEGIN
-    UPDATE resolutoo.products SET
+    UPDATE servitrine.products SET
       name = p_name, description = p_description, price = p_price, quantity = p_quantity,
       image_url = p_image_url, category_id = p_category_id, active = CASE WHEN p_active THEN 1 ELSE 0 END,
       barcode = NULLIF(trim(p_barcode), '')
@@ -3141,26 +3141,26 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'product not found';
   END IF;
-  RETURN resolutoo._product_json(p_id);
+  RETURN servitrine._product_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_product(text, text, text, text, double precision, bigint, text, text, boolean, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_product(text, text, text, text, double precision, bigint, text, text, boolean, text) TO anon, authenticated;
 
 -- 5. orders ganha colunas de atribuição de venda PDV + 'balcao' como
 --    delivery_type válido (venda direta no balcão, sem entrega nem
 --    retirada de pedido feito online) --------------------------------------
-ALTER TABLE resolutoo.orders ADD COLUMN IF NOT EXISTS sold_by_role text;
-ALTER TABLE resolutoo.orders ADD COLUMN IF NOT EXISTS sold_by_id text;
+ALTER TABLE servitrine.orders ADD COLUMN IF NOT EXISTS sold_by_role text;
+ALTER TABLE servitrine.orders ADD COLUMN IF NOT EXISTS sold_by_id text;
 
-ALTER TABLE resolutoo.orders DROP CONSTRAINT IF EXISTS orders_delivery_type_check;
-ALTER TABLE resolutoo.orders ADD CONSTRAINT orders_delivery_type_check CHECK (delivery_type IN ('entrega', 'retirada', 'balcao'));
+ALTER TABLE servitrine.orders DROP CONSTRAINT IF EXISTS orders_delivery_type_check;
+ALTER TABLE servitrine.orders ADD CONSTRAINT orders_delivery_type_check CHECK (delivery_type IN ('entrega', 'retirada', 'balcao'));
 
 -- 6. criar venda no PDV -----------------------------------------------------
 -- Nome/WhatsApp do cliente são OPCIONAIS (cliente de balcão pode não
 -- querer informar) — sem eles, "Cliente balcão" é usado só como rótulo,
--- SEM vincular/criar registro em resolutoo.customers (evita amontoar
+-- SEM vincular/criar registro em servitrine.customers (evita amontoar
 -- "clientes" fantasmas sem WhatsApp de verdade).
-CREATE OR REPLACE FUNCTION resolutoo.pdv_create_sale(
+CREATE OR REPLACE FUNCTION servitrine.pdv_create_sale(
   p_token text,
   p_items jsonb,
   p_payment_method text,
@@ -3170,13 +3170,13 @@ CREATE OR REPLACE FUNCTION resolutoo.pdv_create_sale(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = resolutoo, public, extensions
+SET search_path = servitrine, public, extensions
 AS $$
 DECLARE
   v_subject     text;
   v_role        text;
   v_item        jsonb;
-  v_product     resolutoo.products%ROWTYPE;
+  v_product     servitrine.products%ROWTYPE;
   v_quantity    bigint;
   v_total       double precision := 0;
   v_customer_id text;
@@ -3185,7 +3185,7 @@ DECLARE
   v_name        text;
   v_whatsapp    text;
 BEGIN
-  SELECT * INTO v_subject, v_role FROM resolutoo._require_admin_or_vendedor(p_token);
+  SELECT * INTO v_subject, v_role FROM servitrine._require_admin_or_vendedor(p_token);
 
   IF p_items IS NULL OR jsonb_array_length(p_items) = 0 THEN
     RAISE EXCEPTION 'sale must have at least one item';
@@ -3203,7 +3203,7 @@ BEGIN
       RAISE EXCEPTION 'item quantity must be positive';
     END IF;
 
-    SELECT * INTO v_product FROM resolutoo.products WHERE id = (v_item->>'product_id') FOR UPDATE;
+    SELECT * INTO v_product FROM servitrine.products WHERE id = (v_item->>'product_id') FOR UPDATE;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'product % not found', v_item->>'product_id';
     END IF;
@@ -3218,18 +3218,18 @@ BEGIN
   END LOOP;
 
   IF v_whatsapp IS NOT NULL THEN
-    SELECT id INTO v_customer_id FROM resolutoo.customers WHERE whatsapp = v_whatsapp;
+    SELECT id INTO v_customer_id FROM servitrine.customers WHERE whatsapp = v_whatsapp;
     IF v_customer_id IS NULL THEN
       v_customer_id := gen_random_uuid()::text;
-      INSERT INTO resolutoo.customers (id, name, whatsapp) VALUES (v_customer_id, v_name, v_whatsapp);
+      INSERT INTO servitrine.customers (id, name, whatsapp) VALUES (v_customer_id, v_name, v_whatsapp);
     ELSE
-      UPDATE resolutoo.customers SET name = v_name WHERE id = v_customer_id;
+      UPDATE servitrine.customers SET name = v_name WHERE id = v_customer_id;
     END IF;
   END IF;
 
   -- Venda de balcão já nasce paga e concluída — não existe fluxo de
   -- preparo/entrega pra ela, é um só passo (diferente do checkout online).
-  INSERT INTO resolutoo.orders (
+  INSERT INTO servitrine.orders (
     id, customer_id, customer_name, customer_whatsapp, delivery_type,
     payment_method, payment_status, status, shipping_price, total,
     sold_by_role, sold_by_id
@@ -3240,26 +3240,26 @@ BEGIN
   );
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
-    SELECT * INTO v_product FROM resolutoo.products WHERE id = (v_item->>'product_id');
+    SELECT * INTO v_product FROM servitrine.products WHERE id = (v_item->>'product_id');
     v_quantity := (v_item->>'quantity')::bigint;
     v_item_id := gen_random_uuid()::text;
 
-    INSERT INTO resolutoo.order_items (id, order_id, product_id, product_name, unit_price, quantity)
+    INSERT INTO servitrine.order_items (id, order_id, product_id, product_name, unit_price, quantity)
       VALUES (v_item_id, v_order_id, v_product.id, v_product.name, v_product.price, v_quantity);
 
-    UPDATE resolutoo.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
+    UPDATE servitrine.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
   END LOOP;
 
-  RETURN resolutoo.get_order(v_order_id);
+  RETURN servitrine.get_order(v_order_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.pdv_create_sale(text, jsonb, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.pdv_create_sale(text, jsonb, text, text, text) TO anon, authenticated;
 
 -- 7. relatório de vendas — vendedor só vê as próprias vendas de balcão;
 --    admin vê todas (de qualquer vendedor + as que ele mesmo bateu) -------
-CREATE OR REPLACE FUNCTION resolutoo.vendedor_relatorio(p_token text)
+CREATE OR REPLACE FUNCTION servitrine.vendedor_relatorio(p_token text)
 RETURNS jsonb
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_subject     text;
   v_role        text;
@@ -3267,11 +3267,11 @@ DECLARE
   v_total_count bigint;
   v_sales       jsonb;
 BEGIN
-  SELECT * INTO v_subject, v_role FROM resolutoo._require_admin_or_vendedor(p_token);
+  SELECT * INTO v_subject, v_role FROM servitrine._require_admin_or_vendedor(p_token);
 
   SELECT COALESCE(SUM(total), 0), COUNT(*)
     INTO v_total_sales, v_total_count
-    FROM resolutoo.orders
+    FROM servitrine.orders
     WHERE delivery_type = 'balcao'
       AND (v_role = 'admin' OR (sold_by_role = 'vendedor' AND sold_by_id = v_subject));
 
@@ -3282,12 +3282,12 @@ BEGIN
       'items', COALESCE((
         SELECT jsonb_agg(jsonb_build_object(
           'product_name', oi.product_name, 'quantity', oi.quantity, 'unit_price', oi.unit_price
-        )) FROM resolutoo.order_items oi WHERE oi.order_id = o.id
+        )) FROM servitrine.order_items oi WHERE oi.order_id = o.id
       ), '[]'::jsonb)
     ) ORDER BY o.created_at DESC), '[]'::jsonb)
     INTO v_sales
     FROM (
-      SELECT * FROM resolutoo.orders
+      SELECT * FROM servitrine.orders
       WHERE delivery_type = 'balcao'
         AND (v_role = 'admin' OR (sold_by_role = 'vendedor' AND sold_by_id = v_subject))
       ORDER BY created_at DESC
@@ -3297,7 +3297,7 @@ BEGIN
   RETURN jsonb_build_object('total_sales', v_total_sales, 'total_count', v_total_count, 'sales', v_sales);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.vendedor_relatorio(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.vendedor_relatorio(text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_pdv_fix_customer_id.sql
@@ -3309,14 +3309,14 @@ GRANT EXECUTE ON FUNCTION resolutoo.vendedor_relatorio(text) TO anon, authentica
 -- fixo e reutilizado ("Cliente balcão"), em vez de inventar um novo
 -- registro por venda.
 --
--- De quebra, habilita RLS em resolutoo.vendedores (esqueci no script
--- original) — sem política nenhuma, igual resolutoo.sessions/motoboys: só
+-- De quebra, habilita RLS em servitrine.vendedores (esqueci no script
+-- original) — sem política nenhuma, igual servitrine.sessions/motoboys: só
 -- alcançável via função SECURITY DEFINER, nunca direto pelo cliente.
 -- =====================================================
 
-ALTER TABLE resolutoo.vendedores ENABLE ROW LEVEL SECURITY;
+ALTER TABLE servitrine.vendedores ENABLE ROW LEVEL SECURITY;
 
-INSERT INTO resolutoo.customers (id, name, whatsapp)
+INSERT INTO servitrine.customers (id, name, whatsapp)
 VALUES ('pdv-balcao-anonimo', 'Cliente balcão', 'pdv-balcao-anonimo')
 ON CONFLICT (id) DO NOTHING;
 
@@ -3324,8 +3324,8 @@ ON CONFLICT (id) DO NOTHING;
 -- o Postgres tratar como uma NOVA função sobrecarregada em vez de
 -- substituir a antiga (mesmo problema já resolvido em admin_create_product
 -- /admin_update_product, ver sunset_admin_crud.sql).
-DROP FUNCTION IF EXISTS resolutoo.pdv_create_sale(text, jsonb, text, text, text);
-CREATE OR REPLACE FUNCTION resolutoo.pdv_create_sale(
+DROP FUNCTION IF EXISTS servitrine.pdv_create_sale(text, jsonb, text, text, text);
+CREATE OR REPLACE FUNCTION servitrine.pdv_create_sale(
   p_token text,
   p_items jsonb,
   p_payment_method text,
@@ -3337,13 +3337,13 @@ CREATE OR REPLACE FUNCTION resolutoo.pdv_create_sale(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = resolutoo, public, extensions
+SET search_path = servitrine, public, extensions
 AS $$
 DECLARE
   v_subject     text;
   v_role        text;
   v_item        jsonb;
-  v_product     resolutoo.products%ROWTYPE;
+  v_product     servitrine.products%ROWTYPE;
   v_quantity    bigint;
   v_subtotal    double precision := 0;
   v_discount    double precision := 0;
@@ -3354,7 +3354,7 @@ DECLARE
   v_name        text;
   v_whatsapp    text;
 BEGIN
-  SELECT * INTO v_subject, v_role FROM resolutoo._require_admin_or_vendedor(p_token);
+  SELECT * INTO v_subject, v_role FROM servitrine._require_admin_or_vendedor(p_token);
 
   IF p_items IS NULL OR jsonb_array_length(p_items) = 0 THEN
     RAISE EXCEPTION 'sale must have at least one item';
@@ -3375,7 +3375,7 @@ BEGIN
       RAISE EXCEPTION 'item quantity must be positive';
     END IF;
 
-    SELECT * INTO v_product FROM resolutoo.products WHERE id = (v_item->>'product_id') FOR UPDATE;
+    SELECT * INTO v_product FROM servitrine.products WHERE id = (v_item->>'product_id') FOR UPDATE;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'product % not found', v_item->>'product_id';
     END IF;
@@ -3402,18 +3402,18 @@ BEGIN
   v_total := v_subtotal - v_discount;
 
   IF v_whatsapp IS NOT NULL THEN
-    SELECT id INTO v_customer_id FROM resolutoo.customers WHERE whatsapp = v_whatsapp;
+    SELECT id INTO v_customer_id FROM servitrine.customers WHERE whatsapp = v_whatsapp;
     IF v_customer_id IS NULL THEN
       v_customer_id := gen_random_uuid()::text;
-      INSERT INTO resolutoo.customers (id, name, whatsapp) VALUES (v_customer_id, v_name, v_whatsapp);
+      INSERT INTO servitrine.customers (id, name, whatsapp) VALUES (v_customer_id, v_name, v_whatsapp);
     ELSE
-      UPDATE resolutoo.customers SET name = v_name WHERE id = v_customer_id;
+      UPDATE servitrine.customers SET name = v_name WHERE id = v_customer_id;
     END IF;
   ELSE
     v_customer_id := 'pdv-balcao-anonimo';
   END IF;
 
-  INSERT INTO resolutoo.orders (
+  INSERT INTO servitrine.orders (
     id, customer_id, customer_name, customer_whatsapp, delivery_type,
     payment_method, payment_status, status, shipping_price, total, discount_amount,
     sold_by_role, sold_by_id
@@ -3424,20 +3424,20 @@ BEGIN
   );
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
-    SELECT * INTO v_product FROM resolutoo.products WHERE id = (v_item->>'product_id');
+    SELECT * INTO v_product FROM servitrine.products WHERE id = (v_item->>'product_id');
     v_quantity := (v_item->>'quantity')::bigint;
     v_item_id := gen_random_uuid()::text;
 
-    INSERT INTO resolutoo.order_items (id, order_id, product_id, product_name, unit_price, quantity)
+    INSERT INTO servitrine.order_items (id, order_id, product_id, product_name, unit_price, quantity)
       VALUES (v_item_id, v_order_id, v_product.id, v_product.name, v_product.price, v_quantity);
 
-    UPDATE resolutoo.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
+    UPDATE servitrine.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
   END LOOP;
 
-  RETURN resolutoo.get_order(v_order_id);
+  RETURN servitrine.get_order(v_order_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.pdv_create_sale(text, jsonb, text, text, text, text, double precision) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.pdv_create_sale(text, jsonb, text, text, text, text, double precision) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_vendedor_pedidos_access.sql
@@ -3450,51 +3450,51 @@ GRANT EXECUTE ON FUNCTION resolutoo.pdv_create_sale(text, jsonb, text, text, tex
 -- (nenhum vendedor específico), então a listagem não é filtrada por quem
 -- está logado — admin e vendedor enxergam a mesma fila.
 --
--- Reaproveita resolutoo._require_admin_or_vendedor (já criada em
+-- Reaproveita servitrine._require_admin_or_vendedor (já criada em
 -- sunset_vendedor_pdv.sql) só trocando _require_admin por ela nessas duas
 -- funções.
 -- =====================================================
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_list_orders(p_token text, p_status text DEFAULT NULL)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_list_orders(p_token text, p_status text DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin_or_vendedor(p_token);
+  PERFORM servitrine._require_admin_or_vendedor(p_token);
   RETURN COALESCE(
-    (SELECT jsonb_agg(resolutoo.get_order(o.id) ORDER BY o.created_at DESC)
-     FROM resolutoo.orders o
+    (SELECT jsonb_agg(servitrine.get_order(o.id) ORDER BY o.created_at DESC)
+     FROM servitrine.orders o
      WHERE p_status IS NULL OR o.status = p_status),
     '[]'::jsonb
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_list_orders(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_list_orders(text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_order_status(p_token text, p_order_id text, p_status text, p_payment_confirmed boolean DEFAULT NULL)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_update_order_status(p_token text, p_order_id text, p_status text, p_payment_confirmed boolean DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_order resolutoo.orders%ROWTYPE;
+  v_order servitrine.orders%ROWTYPE;
   v_set_paid boolean;
 BEGIN
-  PERFORM resolutoo._require_admin_or_vendedor(p_token);
-  SELECT * INTO v_order FROM resolutoo.orders WHERE id = p_order_id;
+  PERFORM servitrine._require_admin_or_vendedor(p_token);
+  SELECT * INTO v_order FROM servitrine.orders WHERE id = p_order_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'order not found';
   END IF;
 
-  v_set_paid := resolutoo._admin_apply_transition(
+  v_set_paid := servitrine._admin_apply_transition(
     v_order.status, p_status, v_order.delivery_type, v_order.payment_method, v_order.payment_status, p_payment_confirmed
   );
 
   IF v_set_paid THEN
-    UPDATE resolutoo.orders SET status = p_status, payment_status = 'pago', updated_at = now()::text WHERE id = p_order_id;
+    UPDATE servitrine.orders SET status = p_status, payment_status = 'pago', updated_at = now()::text WHERE id = p_order_id;
   ELSE
-    UPDATE resolutoo.orders SET status = p_status, updated_at = now()::text WHERE id = p_order_id;
+    UPDATE servitrine.orders SET status = p_status, updated_at = now()::text WHERE id = p_order_id;
   END IF;
 
-  RETURN resolutoo.get_order(p_order_id);
+  RETURN servitrine.get_order(p_order_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_order_status(text, text, text, boolean) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_order_status(text, text, text, boolean) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_checkout_birthdate.sql
@@ -3506,15 +3506,15 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_update_order_status(text, text, text, 
 -- nunca só no front.
 -- =====================================================
 
-ALTER TABLE resolutoo.customers ADD COLUMN IF NOT EXISTS birthdate text;
+ALTER TABLE servitrine.customers ADD COLUMN IF NOT EXISTS birthdate text;
 
 -- create_order ganha um parâmetro novo (p_customer_birthdate) — precisa
 -- dropar a assinatura antiga de 10 parâmetros antes (CREATE OR REPLACE só
 -- sobrescreve se a lista de parâmetros for idêntica, senão cria um segundo
 -- overload e o antigo continua "vivo" e chamável).
-DROP FUNCTION IF EXISTS resolutoo.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text);
+DROP FUNCTION IF EXISTS servitrine.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.create_order(
+CREATE OR REPLACE FUNCTION servitrine.create_order(
   p_customer_name text,
   p_customer_whatsapp text,
   p_delivery_type text,
@@ -3530,18 +3530,18 @@ CREATE OR REPLACE FUNCTION resolutoo.create_order(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = resolutoo, public
+SET search_path = servitrine, public
 AS $$
 DECLARE
   v_item        jsonb;
-  v_product     resolutoo.products%ROWTYPE;
+  v_product     servitrine.products%ROWTYPE;
   v_quantity    bigint;
   v_total       double precision := 0;
   v_shipping    double precision := 0;
   v_customer_id text;
   v_order_id    text := gen_random_uuid()::text;
   v_item_id     text;
-  v_settings    resolutoo.shipping_settings%ROWTYPE;
+  v_settings    servitrine.shipping_settings%ROWTYPE;
   v_km          double precision;
   v_birthdate   date;
 BEGIN
@@ -3583,7 +3583,7 @@ BEGIN
       RAISE EXCEPTION 'item quantity must be positive';
     END IF;
 
-    SELECT * INTO v_product FROM resolutoo.products
+    SELECT * INTO v_product FROM servitrine.products
       WHERE id = (v_item->>'product_id') FOR UPDATE;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'product % not found', v_item->>'product_id';
@@ -3603,8 +3603,8 @@ BEGIN
   -- aqui do zero). Também barra o pedido se exceder o raio máximo
   -- configurado pelo admin.
   IF p_delivery_type = 'entrega' THEN
-    SELECT * INTO v_settings FROM resolutoo.shipping_settings WHERE id = 1;
-    v_km := resolutoo._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
+    SELECT * INTO v_settings FROM servitrine.shipping_settings WHERE id = 1;
+    v_km := servitrine._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
     IF v_settings.max_km IS NOT NULL AND v_km > v_settings.max_km THEN
       RAISE EXCEPTION 'delivery address is % km away, which exceeds the maximum delivery range of % km', round(v_km::numeric, 1), v_settings.max_km;
     END IF;
@@ -3613,15 +3613,15 @@ BEGIN
   v_total := v_total + v_shipping;
 
   -- upsert do cliente por whatsapp
-  SELECT id INTO v_customer_id FROM resolutoo.customers WHERE whatsapp = p_customer_whatsapp;
+  SELECT id INTO v_customer_id FROM servitrine.customers WHERE whatsapp = p_customer_whatsapp;
   IF v_customer_id IS NULL THEN
     v_customer_id := gen_random_uuid()::text;
-    INSERT INTO resolutoo.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
+    INSERT INTO servitrine.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
   ELSE
-    UPDATE resolutoo.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
+    UPDATE servitrine.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
   END IF;
 
-  INSERT INTO resolutoo.orders (
+  INSERT INTO servitrine.orders (
     id, customer_id, customer_name, customer_whatsapp, delivery_type,
     neighborhood, address, reference_point, payment_method, payment_status, status,
     shipping_price, total, customer_lat, customer_lng
@@ -3632,20 +3632,20 @@ BEGIN
   );
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
-    SELECT * INTO v_product FROM resolutoo.products WHERE id = (v_item->>'product_id');
+    SELECT * INTO v_product FROM servitrine.products WHERE id = (v_item->>'product_id');
     v_quantity := (v_item->>'quantity')::bigint;
     v_item_id := gen_random_uuid()::text;
 
-    INSERT INTO resolutoo.order_items (id, order_id, product_id, product_name, unit_price, quantity)
+    INSERT INTO servitrine.order_items (id, order_id, product_id, product_name, unit_price, quantity)
       VALUES (v_item_id, v_order_id, v_product.id, v_product.name, v_product.price, v_quantity);
 
-    UPDATE resolutoo.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
+    UPDATE servitrine.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
   END LOOP;
 
-  RETURN resolutoo.get_order(v_order_id);
+  RETURN servitrine.get_order(v_order_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_campanhas_cupons.sql
@@ -3668,7 +3668,7 @@ GRANT EXECUTE ON FUNCTION resolutoo.create_order(text, text, text, text, text, t
 -- absorve o desconto é o lojista.
 -- =====================================================
 
-CREATE TABLE IF NOT EXISTS resolutoo.coupons (
+CREATE TABLE IF NOT EXISTS servitrine.coupons (
   id                       TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
   code                     TEXT NOT NULL UNIQUE,
   kind                     TEXT NOT NULL DEFAULT 'desconto' CHECK (kind IN ('desconto', 'frete')),
@@ -3682,9 +3682,9 @@ CREATE TABLE IF NOT EXISTS resolutoo.coupons (
   created_at               TEXT NOT NULL DEFAULT (now()::text),
   CONSTRAINT coupons_desconto_needs_type CHECK (kind = 'frete' OR (discount_type IS NOT NULL AND discount_value IS NOT NULL))
 );
-ALTER TABLE resolutoo.coupons ENABLE ROW LEVEL SECURITY;
+ALTER TABLE servitrine.coupons ENABLE ROW LEVEL SECURITY;
 
-CREATE TABLE IF NOT EXISTS resolutoo.campaigns (
+CREATE TABLE IF NOT EXISTS servitrine.campaigns (
   id              TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
   title           TEXT NOT NULL,
   image_url       TEXT NOT NULL,
@@ -3699,50 +3699,50 @@ CREATE TABLE IF NOT EXISTS resolutoo.campaigns (
   CONSTRAINT campaigns_has_discount CHECK ((discount_type IS NOT NULL AND discount_value IS NOT NULL) OR free_shipping <> 0),
   CONSTRAINT campaigns_has_products CHECK (array_length(product_ids, 1) > 0)
 );
-ALTER TABLE resolutoo.campaigns ENABLE ROW LEVEL SECURITY;
+ALTER TABLE servitrine.campaigns ENABLE ROW LEVEL SECURITY;
 
 -- Rastreio no pedido: shipping_price NUNCA muda (é o que o motoboy recebe);
 -- discount_amount/shipping_discount são só o quanto o CLIENTE deixou de
 -- pagar, financiado pelo lojista.
-ALTER TABLE resolutoo.orders ADD COLUMN IF NOT EXISTS discount_amount double precision NOT NULL DEFAULT 0;
-ALTER TABLE resolutoo.orders ADD COLUMN IF NOT EXISTS shipping_discount double precision NOT NULL DEFAULT 0;
-ALTER TABLE resolutoo.orders ADD COLUMN IF NOT EXISTS coupon_code text;
-ALTER TABLE resolutoo.orders ADD COLUMN IF NOT EXISTS campaign_id text;
+ALTER TABLE servitrine.orders ADD COLUMN IF NOT EXISTS discount_amount double precision NOT NULL DEFAULT 0;
+ALTER TABLE servitrine.orders ADD COLUMN IF NOT EXISTS shipping_discount double precision NOT NULL DEFAULT 0;
+ALTER TABLE servitrine.orders ADD COLUMN IF NOT EXISTS coupon_code text;
+ALTER TABLE servitrine.orders ADD COLUMN IF NOT EXISTS campaign_id text;
 
 -- ─────────────────────────────────────────────────────
 -- Cupons — CRUD admin
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo._coupon_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._coupon_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', id, 'code', code, 'kind', kind, 'discount_type', discount_type, 'discount_value', discount_value,
     'allow_campaign_checkout', (allow_campaign_checkout <> 0), 'active', (active <> 0),
     'expires_at', expires_at, 'max_uses', max_uses, 'used_count', used_count, 'created_at', created_at
-  ) FROM resolutoo.coupons WHERE id = p_id;
+  ) FROM servitrine.coupons WHERE id = p_id;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_list_coupons(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_list_coupons(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  RETURN COALESCE((SELECT jsonb_agg(resolutoo._coupon_json(id) ORDER BY created_at DESC) FROM resolutoo.coupons), '[]'::jsonb);
+  PERFORM servitrine._require_admin(p_token);
+  RETURN COALESCE((SELECT jsonb_agg(servitrine._coupon_json(id) ORDER BY created_at DESC) FROM servitrine.coupons), '[]'::jsonb);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_list_coupons(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_list_coupons(text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_coupon(
   p_token text, p_code text, p_kind text,
   p_discount_type text DEFAULT NULL, p_discount_value double precision DEFAULT NULL,
   p_allow_campaign_checkout boolean DEFAULT false,
   p_expires_at text DEFAULT NULL, p_max_uses bigint DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
   v_code text := upper(trim(p_code));
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF v_code = '' THEN
     RAISE EXCEPTION 'code is required';
   END IF;
@@ -3767,7 +3767,7 @@ BEGIN
     RAISE EXCEPTION 'max_uses must be positive';
   END IF;
   BEGIN
-    INSERT INTO resolutoo.coupons (id, code, kind, discount_type, discount_value, allow_campaign_checkout, expires_at, max_uses)
+    INSERT INTO servitrine.coupons (id, code, kind, discount_type, discount_value, allow_campaign_checkout, expires_at, max_uses)
       VALUES (
         v_id, v_code, p_kind,
         CASE WHEN p_kind = 'frete' THEN NULL ELSE p_discount_type END,
@@ -3778,22 +3778,22 @@ BEGIN
   EXCEPTION WHEN unique_violation THEN
     RAISE EXCEPTION 'a coupon with this code already exists';
   END;
-  RETURN resolutoo._coupon_json(v_id);
+  RETURN servitrine._coupon_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_coupon(text, text, text, text, double precision, boolean, text, bigint) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_coupon(text, text, text, text, double precision, boolean, text, bigint) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_coupon(
   p_token text, p_id text, p_active boolean, p_allow_campaign_checkout boolean,
   p_expires_at text DEFAULT NULL, p_max_uses bigint DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_max_uses IS NOT NULL AND p_max_uses <= 0 THEN
     RAISE EXCEPTION 'max_uses must be positive';
   END IF;
-  UPDATE resolutoo.coupons SET
+  UPDATE servitrine.coupons SET
     active = CASE WHEN p_active THEN 1 ELSE 0 END,
     allow_campaign_checkout = CASE WHEN p_allow_campaign_checkout THEN 1 ELSE 0 END,
     expires_at = NULLIF(trim(p_expires_at), ''),
@@ -3802,53 +3802,53 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'coupon not found';
   END IF;
-  RETURN resolutoo._coupon_json(p_id);
+  RETURN servitrine._coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_coupon(text, text, boolean, boolean, text, bigint) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_coupon(text, text, boolean, boolean, text, bigint) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_delete_coupon(p_token text, p_id text)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_delete_coupon(p_token text, p_id text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  DELETE FROM resolutoo.coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  DELETE FROM servitrine.coupons WHERE id = p_id;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_delete_coupon(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_delete_coupon(text, text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- Campanhas — CRUD admin
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo._campaign_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._campaign_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', id, 'title', title, 'image_url', image_url, 'product_ids', to_jsonb(product_ids),
     'discount_type', discount_type, 'discount_value', discount_value, 'free_shipping', (free_shipping <> 0),
     'active', (active <> 0), 'starts_at', starts_at, 'expires_at', expires_at, 'created_at', created_at
-  ) FROM resolutoo.campaigns WHERE id = p_id;
+  ) FROM servitrine.campaigns WHERE id = p_id;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_list_campaigns(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_list_campaigns(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  RETURN COALESCE((SELECT jsonb_agg(resolutoo._campaign_json(id) ORDER BY created_at DESC) FROM resolutoo.campaigns), '[]'::jsonb);
+  PERFORM servitrine._require_admin(p_token);
+  RETURN COALESCE((SELECT jsonb_agg(servitrine._campaign_json(id) ORDER BY created_at DESC) FROM servitrine.campaigns), '[]'::jsonb);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_list_campaigns(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_list_campaigns(text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_campaign(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_campaign(
   p_token text, p_title text, p_image_url text, p_product_ids text[],
   p_discount_type text DEFAULT NULL, p_discount_value double precision DEFAULT NULL,
   p_free_shipping boolean DEFAULT false,
   p_starts_at text DEFAULT NULL, p_expires_at text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_title) = '' THEN
     RAISE EXCEPTION 'title is required';
   END IF;
@@ -3870,24 +3870,24 @@ BEGIN
   IF p_discount_type = 'fixed' AND p_discount_value <= 0 THEN
     RAISE EXCEPTION 'fixed discount must be positive';
   END IF;
-  INSERT INTO resolutoo.campaigns (id, title, image_url, product_ids, discount_type, discount_value, free_shipping, starts_at, expires_at)
+  INSERT INTO servitrine.campaigns (id, title, image_url, product_ids, discount_type, discount_value, free_shipping, starts_at, expires_at)
     VALUES (
       v_id, trim(p_title), p_image_url, p_product_ids, p_discount_type, p_discount_value,
       CASE WHEN p_free_shipping THEN 1 ELSE 0 END, NULLIF(trim(p_starts_at), ''), NULLIF(trim(p_expires_at), '')
     );
-  RETURN resolutoo._campaign_json(v_id);
+  RETURN servitrine._campaign_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_campaign(text, text, text, text[], text, double precision, boolean, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_campaign(text, text, text, text[], text, double precision, boolean, text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_campaign(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_campaign(
   p_token text, p_id text, p_title text, p_image_url text, p_product_ids text[],
   p_discount_type text, p_discount_value double precision, p_free_shipping boolean, p_active boolean,
   p_starts_at text DEFAULT NULL, p_expires_at text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_title) = '' THEN
     RAISE EXCEPTION 'title is required';
   END IF;
@@ -3900,7 +3900,7 @@ BEGIN
   IF NOT p_free_shipping AND (p_discount_type IS NULL OR p_discount_value IS NULL) THEN
     RAISE EXCEPTION 'a campaign needs a product discount and/or free shipping';
   END IF;
-  UPDATE resolutoo.campaigns SET
+  UPDATE servitrine.campaigns SET
     title = trim(p_title), image_url = p_image_url, product_ids = p_product_ids,
     discount_type = p_discount_type, discount_value = p_discount_value,
     free_shipping = CASE WHEN p_free_shipping THEN 1 ELSE 0 END,
@@ -3910,63 +3910,63 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campaign not found';
   END IF;
-  RETURN resolutoo._campaign_json(p_id);
+  RETURN servitrine._campaign_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_campaign(text, text, text, text, text[], text, double precision, boolean, boolean, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_campaign(text, text, text, text, text[], text, double precision, boolean, boolean, text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_delete_campaign(p_token text, p_id text)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_delete_campaign(p_token text, p_id text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  DELETE FROM resolutoo.campaigns WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  DELETE FROM servitrine.campaigns WHERE id = p_id;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_delete_campaign(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_delete_campaign(text, text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- Público — carrossel da landing + checkout
 -- ─────────────────────────────────────────────────────
 
 -- Carrossel da landing: só campanhas ativas e dentro da janela de validade.
-CREATE OR REPLACE FUNCTION resolutoo.list_active_campaigns()
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine.list_active_campaigns()
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
     'id', id, 'title', title, 'image_url', image_url, 'product_ids', to_jsonb(product_ids),
     'discount_type', discount_type, 'discount_value', discount_value, 'free_shipping', (free_shipping <> 0),
     'expires_at', expires_at
   ) ORDER BY created_at DESC), '[]'::jsonb)
-  FROM resolutoo.campaigns
+  FROM servitrine.campaigns
   WHERE active <> 0
     AND (starts_at IS NULL OR starts_at::timestamptz <= now())
     AND (expires_at IS NULL OR expires_at::timestamptz > now());
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.list_active_campaigns() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.list_active_campaigns() TO anon, authenticated;
 
 -- Clique no banner -> checkout busca os dados certos da campanha (produtos
 -- reais, preço, desconto) direto daqui, nunca confia no que veio da URL.
-CREATE OR REPLACE FUNCTION resolutoo.get_campaign(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine.get_campaign(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', id, 'title', title, 'image_url', image_url, 'product_ids', to_jsonb(product_ids),
     'discount_type', discount_type, 'discount_value', discount_value, 'free_shipping', (free_shipping <> 0),
     'expires_at', expires_at
   )
-  FROM resolutoo.campaigns
+  FROM servitrine.campaigns
   WHERE id = p_id AND active <> 0
     AND (starts_at IS NULL OR starts_at::timestamptz <= now())
     AND (expires_at IS NULL OR expires_at::timestamptz > now());
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.get_campaign(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.get_campaign(text) TO anon, authenticated;
 
 -- Preview do cupom no checkout (não incrementa used_count — só reserva de
 -- verdade quando o pedido é criado em create_order).
-CREATE OR REPLACE FUNCTION resolutoo.validate_coupon(p_code text, p_campaign_id text DEFAULT NULL)
-RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine.validate_coupon(p_code text, p_campaign_id text DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
 DECLARE
-  v_coupon resolutoo.coupons%ROWTYPE;
+  v_coupon servitrine.coupons%ROWTYPE;
 BEGIN
-  SELECT * INTO v_coupon FROM resolutoo.coupons WHERE upper(code) = upper(trim(p_code));
+  SELECT * INTO v_coupon FROM servitrine.coupons WHERE upper(code) = upper(trim(p_code));
   IF NOT FOUND THEN
     RAISE EXCEPTION 'coupon not found';
   END IF;
@@ -3988,15 +3988,15 @@ BEGIN
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.validate_coupon(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.validate_coupon(text, text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- create_order ganha cupom + campanha
 -- ─────────────────────────────────────────────────────
 
-DROP FUNCTION IF EXISTS resolutoo.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text);
+DROP FUNCTION IF EXISTS servitrine.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.create_order(
+CREATE OR REPLACE FUNCTION servitrine.create_order(
   p_customer_name text,
   p_customer_whatsapp text,
   p_delivery_type text,
@@ -4014,11 +4014,11 @@ CREATE OR REPLACE FUNCTION resolutoo.create_order(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = resolutoo, public
+SET search_path = servitrine, public
 AS $$
 DECLARE
   v_item              jsonb;
-  v_product           resolutoo.products%ROWTYPE;
+  v_product           servitrine.products%ROWTYPE;
   v_quantity          bigint;
   v_subtotal          double precision := 0;
   v_shipping          double precision := 0;
@@ -4027,11 +4027,11 @@ DECLARE
   v_customer_id       text;
   v_order_id          text := gen_random_uuid()::text;
   v_item_id           text;
-  v_settings          resolutoo.shipping_settings%ROWTYPE;
+  v_settings          servitrine.shipping_settings%ROWTYPE;
   v_km                double precision;
   v_birthdate         date;
-  v_campaign          resolutoo.campaigns%ROWTYPE;
-  v_coupon            resolutoo.coupons%ROWTYPE;
+  v_campaign          servitrine.campaigns%ROWTYPE;
+  v_coupon            servitrine.coupons%ROWTYPE;
   v_coupon_code       text;
   v_total             double precision;
 BEGIN
@@ -4070,7 +4070,7 @@ BEGIN
   -- conjunto de produtos da campanha (não deixa aplicar desconto de
   -- campanha em produto fora dela).
   IF p_campaign_id IS NOT NULL THEN
-    SELECT * INTO v_campaign FROM resolutoo.campaigns WHERE id = p_campaign_id;
+    SELECT * INTO v_campaign FROM servitrine.campaigns WHERE id = p_campaign_id;
     IF NOT FOUND OR v_campaign.active = 0
        OR (v_campaign.starts_at IS NOT NULL AND v_campaign.starts_at::timestamptz > now())
        OR (v_campaign.expires_at IS NOT NULL AND v_campaign.expires_at::timestamptz <= now()) THEN
@@ -4091,7 +4091,7 @@ BEGIN
       RAISE EXCEPTION 'item quantity must be positive';
     END IF;
 
-    SELECT * INTO v_product FROM resolutoo.products
+    SELECT * INTO v_product FROM servitrine.products
       WHERE id = (v_item->>'product_id') FOR UPDATE;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'product % not found', v_item->>'product_id';
@@ -4110,8 +4110,8 @@ BEGIN
   -- repasse do motoboy. Cupom/campanha de frete grátis desconta só o que o
   -- CLIENTE paga (shipping_discount); shipping_price nunca muda.
   IF p_delivery_type = 'entrega' THEN
-    SELECT * INTO v_settings FROM resolutoo.shipping_settings WHERE id = 1;
-    v_km := resolutoo._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
+    SELECT * INTO v_settings FROM servitrine.shipping_settings WHERE id = 1;
+    v_km := servitrine._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
     IF v_settings.max_km IS NOT NULL AND v_km > v_settings.max_km THEN
       RAISE EXCEPTION 'delivery address is % km away, which exceeds the maximum delivery range of % km', round(v_km::numeric, 1), v_settings.max_km;
     END IF;
@@ -4132,7 +4132,7 @@ BEGIN
 
   -- cupom digitado no checkout
   IF p_coupon_code IS NOT NULL AND trim(p_coupon_code) <> '' THEN
-    SELECT * INTO v_coupon FROM resolutoo.coupons WHERE upper(code) = upper(trim(p_coupon_code));
+    SELECT * INTO v_coupon FROM servitrine.coupons WHERE upper(code) = upper(trim(p_coupon_code));
     IF NOT FOUND THEN
       RAISE EXCEPTION 'coupon not found';
     END IF;
@@ -4157,7 +4157,7 @@ BEGIN
         v_discount_amount := v_discount_amount + v_coupon.discount_value;
       END IF;
     END IF;
-    UPDATE resolutoo.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
+    UPDATE servitrine.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
     v_coupon_code := v_coupon.code;
   END IF;
 
@@ -4166,15 +4166,15 @@ BEGIN
   v_total := (v_subtotal - v_discount_amount) + (v_shipping - v_shipping_discount);
 
   -- upsert do cliente por whatsapp
-  SELECT id INTO v_customer_id FROM resolutoo.customers WHERE whatsapp = p_customer_whatsapp;
+  SELECT id INTO v_customer_id FROM servitrine.customers WHERE whatsapp = p_customer_whatsapp;
   IF v_customer_id IS NULL THEN
     v_customer_id := gen_random_uuid()::text;
-    INSERT INTO resolutoo.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
+    INSERT INTO servitrine.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
   ELSE
-    UPDATE resolutoo.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
+    UPDATE servitrine.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
   END IF;
 
-  INSERT INTO resolutoo.orders (
+  INSERT INTO servitrine.orders (
     id, customer_id, customer_name, customer_whatsapp, delivery_type,
     neighborhood, address, reference_point, payment_method, payment_status, status,
     shipping_price, total, customer_lat, customer_lng,
@@ -4187,28 +4187,28 @@ BEGIN
   );
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
-    SELECT * INTO v_product FROM resolutoo.products WHERE id = (v_item->>'product_id');
+    SELECT * INTO v_product FROM servitrine.products WHERE id = (v_item->>'product_id');
     v_quantity := (v_item->>'quantity')::bigint;
     v_item_id := gen_random_uuid()::text;
 
-    INSERT INTO resolutoo.order_items (id, order_id, product_id, product_name, unit_price, quantity)
+    INSERT INTO servitrine.order_items (id, order_id, product_id, product_name, unit_price, quantity)
       VALUES (v_item_id, v_order_id, v_product.id, v_product.name, v_product.price, v_quantity);
 
-    UPDATE resolutoo.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
+    UPDATE servitrine.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
   END LOOP;
 
-  RETURN resolutoo.get_order(v_order_id);
+  RETURN servitrine.get_order(v_order_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text) TO anon, authenticated;
 
 -- get_order — mesma assinatura, só passa a trazer os campos de desconto.
-CREATE OR REPLACE FUNCTION resolutoo.get_order(p_order_id text)
+CREATE OR REPLACE FUNCTION servitrine.get_order(p_order_id text)
 RETURNS jsonb
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = resolutoo, public
+SET search_path = servitrine, public
 AS $$
   SELECT jsonb_build_object(
     'id', o.id,
@@ -4247,11 +4247,11 @@ AS $$
         'unit_price', oi.unit_price,
         'quantity', oi.quantity
       ))
-      FROM resolutoo.order_items oi WHERE oi.order_id = o.id
+      FROM servitrine.order_items oi WHERE oi.order_id = o.id
     ), '[]'::jsonb)
   )
-  FROM resolutoo.orders o
-  LEFT JOIN resolutoo.motoboys m ON m.id = o.motoboy_id
+  FROM servitrine.orders o
+  LEFT JOIN servitrine.motoboys m ON m.id = o.motoboy_id
   WHERE o.id = p_order_id;
 $$;
 
@@ -4273,49 +4273,49 @@ $$;
 --    isso na pré-visualização, não só na hora de criar o pedido.
 -- =====================================================
 
-ALTER TABLE resolutoo.campaigns DROP CONSTRAINT IF EXISTS campaigns_has_discount;
-ALTER TABLE resolutoo.campaigns ADD COLUMN IF NOT EXISTS shipping_discount_type TEXT CHECK (shipping_discount_type IN ('percent', 'fixed'));
-ALTER TABLE resolutoo.campaigns ADD COLUMN IF NOT EXISTS shipping_discount_value DOUBLE PRECISION;
-UPDATE resolutoo.campaigns SET shipping_discount_type = 'percent', shipping_discount_value = 100 WHERE free_shipping <> 0 AND shipping_discount_type IS NULL;
-ALTER TABLE resolutoo.campaigns DROP COLUMN IF EXISTS free_shipping;
-ALTER TABLE resolutoo.campaigns ADD CONSTRAINT campaigns_has_discount CHECK (
+ALTER TABLE servitrine.campaigns DROP CONSTRAINT IF EXISTS campaigns_has_discount;
+ALTER TABLE servitrine.campaigns ADD COLUMN IF NOT EXISTS shipping_discount_type TEXT CHECK (shipping_discount_type IN ('percent', 'fixed'));
+ALTER TABLE servitrine.campaigns ADD COLUMN IF NOT EXISTS shipping_discount_value DOUBLE PRECISION;
+UPDATE servitrine.campaigns SET shipping_discount_type = 'percent', shipping_discount_value = 100 WHERE free_shipping <> 0 AND shipping_discount_type IS NULL;
+ALTER TABLE servitrine.campaigns DROP COLUMN IF EXISTS free_shipping;
+ALTER TABLE servitrine.campaigns ADD CONSTRAINT campaigns_has_discount CHECK (
   (discount_type IS NOT NULL AND discount_value IS NOT NULL) OR
   (shipping_discount_type IS NOT NULL AND shipping_discount_value IS NOT NULL)
 );
 
-ALTER TABLE resolutoo.coupons DROP CONSTRAINT IF EXISTS coupons_desconto_needs_type;
-ALTER TABLE resolutoo.coupons DROP CONSTRAINT IF EXISTS coupons_kind_check;
-ALTER TABLE resolutoo.coupons ADD CONSTRAINT coupons_kind_check CHECK (kind IN ('desconto', 'frete', 'aniversario'));
-ALTER TABLE resolutoo.coupons ADD CONSTRAINT coupons_needs_discount CHECK (discount_type IS NOT NULL AND discount_value IS NOT NULL);
+ALTER TABLE servitrine.coupons DROP CONSTRAINT IF EXISTS coupons_desconto_needs_type;
+ALTER TABLE servitrine.coupons DROP CONSTRAINT IF EXISTS coupons_kind_check;
+ALTER TABLE servitrine.coupons ADD CONSTRAINT coupons_kind_check CHECK (kind IN ('desconto', 'frete', 'aniversario'));
+ALTER TABLE servitrine.coupons ADD CONSTRAINT coupons_needs_discount CHECK (discount_type IS NOT NULL AND discount_value IS NOT NULL);
 
 -- ─────────────────────────────────────────────────────
 -- Campanhas — CRUD admin (mesmas assinaturas, corpo troca free_shipping
 -- por shipping_discount_type/value)
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo._campaign_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._campaign_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', id, 'title', title, 'image_url', image_url, 'product_ids', to_jsonb(product_ids),
     'discount_type', discount_type, 'discount_value', discount_value,
     'shipping_discount_type', shipping_discount_type, 'shipping_discount_value', shipping_discount_value,
     'active', (active <> 0), 'starts_at', starts_at, 'expires_at', expires_at, 'created_at', created_at
-  ) FROM resolutoo.campaigns WHERE id = p_id;
+  ) FROM servitrine.campaigns WHERE id = p_id;
 $$;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_create_campaign(text, text, text, text[], text, double precision, boolean, text, text);
+DROP FUNCTION IF EXISTS servitrine.admin_create_campaign(text, text, text, text[], text, double precision, boolean, text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_campaign(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_campaign(
   p_token text, p_title text, p_image_url text, p_product_ids text[],
   p_discount_type text DEFAULT NULL, p_discount_value double precision DEFAULT NULL,
   p_shipping_discount_type text DEFAULT NULL, p_shipping_discount_value double precision DEFAULT NULL,
   p_starts_at text DEFAULT NULL, p_expires_at text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_title) = '' THEN
     RAISE EXCEPTION 'title is required';
   END IF;
@@ -4346,29 +4346,29 @@ BEGIN
   IF p_shipping_discount_type = 'fixed' AND p_shipping_discount_value <= 0 THEN
     RAISE EXCEPTION 'fixed shipping discount must be positive';
   END IF;
-  INSERT INTO resolutoo.campaigns (
+  INSERT INTO servitrine.campaigns (
     id, title, image_url, product_ids, discount_type, discount_value,
     shipping_discount_type, shipping_discount_value, starts_at, expires_at
   ) VALUES (
     v_id, trim(p_title), p_image_url, p_product_ids, p_discount_type, p_discount_value,
     p_shipping_discount_type, p_shipping_discount_value, NULLIF(trim(p_starts_at), ''), NULLIF(trim(p_expires_at), '')
   );
-  RETURN resolutoo._campaign_json(v_id);
+  RETURN servitrine._campaign_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_campaign(text, text, text, text[], text, double precision, text, double precision, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_campaign(text, text, text, text[], text, double precision, text, double precision, text, text) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_update_campaign(text, text, text, text, text[], text, double precision, boolean, boolean, text, text);
+DROP FUNCTION IF EXISTS servitrine.admin_update_campaign(text, text, text, text, text[], text, double precision, boolean, boolean, text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_campaign(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_campaign(
   p_token text, p_id text, p_title text, p_image_url text, p_product_ids text[],
   p_discount_type text, p_discount_value double precision,
   p_shipping_discount_type text, p_shipping_discount_value double precision,
   p_active boolean, p_starts_at text DEFAULT NULL, p_expires_at text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_title) = '' THEN
     RAISE EXCEPTION 'title is required';
   END IF;
@@ -4381,7 +4381,7 @@ BEGIN
   IF (p_discount_type IS NULL OR p_discount_value IS NULL) AND (p_shipping_discount_type IS NULL OR p_shipping_discount_value IS NULL) THEN
     RAISE EXCEPTION 'a campaign needs a product discount and/or a shipping discount';
   END IF;
-  UPDATE resolutoo.campaigns SET
+  UPDATE servitrine.campaigns SET
     title = trim(p_title), image_url = p_image_url, product_ids = p_product_ids,
     discount_type = p_discount_type, discount_value = p_discount_value,
     shipping_discount_type = p_shipping_discount_type, shipping_discount_value = p_shipping_discount_value,
@@ -4391,40 +4391,40 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campaign not found';
   END IF;
-  RETURN resolutoo._campaign_json(p_id);
+  RETURN servitrine._campaign_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_campaign(text, text, text, text, text[], text, double precision, text, double precision, boolean, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_campaign(text, text, text, text, text[], text, double precision, text, double precision, boolean, text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.list_active_campaigns()
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine.list_active_campaigns()
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
     'id', id, 'title', title, 'image_url', image_url, 'product_ids', to_jsonb(product_ids),
     'discount_type', discount_type, 'discount_value', discount_value,
     'shipping_discount_type', shipping_discount_type, 'shipping_discount_value', shipping_discount_value,
     'expires_at', expires_at
   ) ORDER BY created_at DESC), '[]'::jsonb)
-  FROM resolutoo.campaigns
+  FROM servitrine.campaigns
   WHERE active <> 0
     AND (starts_at IS NULL OR starts_at::timestamptz <= now())
     AND (expires_at IS NULL OR expires_at::timestamptz > now());
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.list_active_campaigns() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.list_active_campaigns() TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.get_campaign(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine.get_campaign(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', id, 'title', title, 'image_url', image_url, 'product_ids', to_jsonb(product_ids),
     'discount_type', discount_type, 'discount_value', discount_value,
     'shipping_discount_type', shipping_discount_type, 'shipping_discount_value', shipping_discount_value,
     'expires_at', expires_at
   )
-  FROM resolutoo.campaigns
+  FROM servitrine.campaigns
   WHERE id = p_id AND active <> 0
     AND (starts_at IS NULL OR starts_at::timestamptz <= now())
     AND (expires_at IS NULL OR expires_at::timestamptz > now());
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.get_campaign(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.get_campaign(text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- Cupons — CRUD admin (discount_type/value passam a valer pra QUALQUER
@@ -4432,28 +4432,28 @@ GRANT EXECUTE ON FUNCTION resolutoo.get_campaign(text) TO anon, authenticated;
 -- o desconto de produto liberado só no mês do aniversário do cliente)
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo._coupon_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._coupon_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', id, 'code', code, 'kind', kind, 'discount_type', discount_type, 'discount_value', discount_value,
     'allow_campaign_checkout', (allow_campaign_checkout <> 0), 'active', (active <> 0),
     'expires_at', expires_at, 'max_uses', max_uses, 'used_count', used_count, 'created_at', created_at
-  ) FROM resolutoo.coupons WHERE id = p_id;
+  ) FROM servitrine.coupons WHERE id = p_id;
 $$;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_create_coupon(text, text, text, text, double precision, boolean, text, bigint);
+DROP FUNCTION IF EXISTS servitrine.admin_create_coupon(text, text, text, text, double precision, boolean, text, bigint);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_coupon(
   p_token text, p_code text, p_kind text, p_discount_type text, p_discount_value double precision,
   p_allow_campaign_checkout boolean DEFAULT false,
   p_expires_at text DEFAULT NULL, p_max_uses bigint DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
   v_code text := upper(trim(p_code));
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF v_code = '' THEN
     RAISE EXCEPTION 'code is required';
   END IF;
@@ -4476,30 +4476,30 @@ BEGIN
     RAISE EXCEPTION 'max_uses must be positive';
   END IF;
   BEGIN
-    INSERT INTO resolutoo.coupons (id, code, kind, discount_type, discount_value, allow_campaign_checkout, expires_at, max_uses)
+    INSERT INTO servitrine.coupons (id, code, kind, discount_type, discount_value, allow_campaign_checkout, expires_at, max_uses)
       VALUES (v_id, v_code, p_kind, p_discount_type, p_discount_value,
         CASE WHEN p_allow_campaign_checkout THEN 1 ELSE 0 END, NULLIF(trim(p_expires_at), ''), p_max_uses);
   EXCEPTION WHEN unique_violation THEN
     RAISE EXCEPTION 'a coupon with this code already exists';
   END;
-  RETURN resolutoo._coupon_json(v_id);
+  RETURN servitrine._coupon_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_coupon(text, text, text, text, double precision, boolean, text, bigint) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_coupon(text, text, text, text, double precision, boolean, text, bigint) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- Público — validate_coupon ganha p_customer_birthdate (checa mês de
 -- aniversário pra kind='aniversario')
 -- ─────────────────────────────────────────────────────
 
-DROP FUNCTION IF EXISTS resolutoo.validate_coupon(text, text);
+DROP FUNCTION IF EXISTS servitrine.validate_coupon(text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.validate_coupon(p_code text, p_campaign_id text DEFAULT NULL, p_customer_birthdate text DEFAULT NULL)
-RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine.validate_coupon(p_code text, p_campaign_id text DEFAULT NULL, p_customer_birthdate text DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
 DECLARE
-  v_coupon resolutoo.coupons%ROWTYPE;
+  v_coupon servitrine.coupons%ROWTYPE;
 BEGIN
-  SELECT * INTO v_coupon FROM resolutoo.coupons WHERE upper(code) = upper(trim(p_code));
+  SELECT * INTO v_coupon FROM servitrine.coupons WHERE upper(code) = upper(trim(p_code));
   IF NOT FOUND THEN
     RAISE EXCEPTION 'coupon not found';
   END IF;
@@ -4527,7 +4527,7 @@ BEGIN
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.validate_coupon(text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.validate_coupon(text, text, text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- create_order — mesma assinatura de sunset_campanhas_cupons.sql, corpo
@@ -4535,7 +4535,7 @@ GRANT EXECUTE ON FUNCTION resolutoo.validate_coupon(text, text, text) TO anon, a
 -- checar o mês de aniversário pra kind='aniversario'.
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.create_order(
+CREATE OR REPLACE FUNCTION servitrine.create_order(
   p_customer_name text,
   p_customer_whatsapp text,
   p_delivery_type text,
@@ -4553,11 +4553,11 @@ CREATE OR REPLACE FUNCTION resolutoo.create_order(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = resolutoo, public
+SET search_path = servitrine, public
 AS $$
 DECLARE
   v_item              jsonb;
-  v_product           resolutoo.products%ROWTYPE;
+  v_product           servitrine.products%ROWTYPE;
   v_quantity          bigint;
   v_subtotal          double precision := 0;
   v_shipping          double precision := 0;
@@ -4566,11 +4566,11 @@ DECLARE
   v_customer_id       text;
   v_order_id          text := gen_random_uuid()::text;
   v_item_id           text;
-  v_settings          resolutoo.shipping_settings%ROWTYPE;
+  v_settings          servitrine.shipping_settings%ROWTYPE;
   v_km                double precision;
   v_birthdate         date;
-  v_campaign          resolutoo.campaigns%ROWTYPE;
-  v_coupon            resolutoo.coupons%ROWTYPE;
+  v_campaign          servitrine.campaigns%ROWTYPE;
+  v_coupon            servitrine.coupons%ROWTYPE;
   v_coupon_code       text;
   v_total             double precision;
 BEGIN
@@ -4606,7 +4606,7 @@ BEGIN
   END IF;
 
   IF p_campaign_id IS NOT NULL THEN
-    SELECT * INTO v_campaign FROM resolutoo.campaigns WHERE id = p_campaign_id;
+    SELECT * INTO v_campaign FROM servitrine.campaigns WHERE id = p_campaign_id;
     IF NOT FOUND OR v_campaign.active = 0
        OR (v_campaign.starts_at IS NOT NULL AND v_campaign.starts_at::timestamptz > now())
        OR (v_campaign.expires_at IS NOT NULL AND v_campaign.expires_at::timestamptz <= now()) THEN
@@ -4626,7 +4626,7 @@ BEGIN
       RAISE EXCEPTION 'item quantity must be positive';
     END IF;
 
-    SELECT * INTO v_product FROM resolutoo.products
+    SELECT * INTO v_product FROM servitrine.products
       WHERE id = (v_item->>'product_id') FOR UPDATE;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'product % not found', v_item->>'product_id';
@@ -4642,8 +4642,8 @@ BEGIN
   END LOOP;
 
   IF p_delivery_type = 'entrega' THEN
-    SELECT * INTO v_settings FROM resolutoo.shipping_settings WHERE id = 1;
-    v_km := resolutoo._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
+    SELECT * INTO v_settings FROM servitrine.shipping_settings WHERE id = 1;
+    v_km := servitrine._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
     IF v_settings.max_km IS NOT NULL AND v_km > v_settings.max_km THEN
       RAISE EXCEPTION 'delivery address is % km away, which exceeds the maximum delivery range of % km', round(v_km::numeric, 1), v_settings.max_km;
     END IF;
@@ -4664,7 +4664,7 @@ BEGIN
   END IF;
 
   IF p_coupon_code IS NOT NULL AND trim(p_coupon_code) <> '' THEN
-    SELECT * INTO v_coupon FROM resolutoo.coupons WHERE upper(code) = upper(trim(p_coupon_code));
+    SELECT * INTO v_coupon FROM servitrine.coupons WHERE upper(code) = upper(trim(p_coupon_code));
     IF NOT FOUND THEN
       RAISE EXCEPTION 'coupon not found';
     END IF;
@@ -4697,7 +4697,7 @@ BEGIN
         v_discount_amount := v_discount_amount + v_coupon.discount_value;
       END IF;
     END IF;
-    UPDATE resolutoo.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
+    UPDATE servitrine.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
     v_coupon_code := v_coupon.code;
   END IF;
 
@@ -4705,15 +4705,15 @@ BEGIN
   v_shipping_discount := LEAST(GREATEST(v_shipping_discount, 0), v_shipping);
   v_total := (v_subtotal - v_discount_amount) + (v_shipping - v_shipping_discount);
 
-  SELECT id INTO v_customer_id FROM resolutoo.customers WHERE whatsapp = p_customer_whatsapp;
+  SELECT id INTO v_customer_id FROM servitrine.customers WHERE whatsapp = p_customer_whatsapp;
   IF v_customer_id IS NULL THEN
     v_customer_id := gen_random_uuid()::text;
-    INSERT INTO resolutoo.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
+    INSERT INTO servitrine.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
   ELSE
-    UPDATE resolutoo.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
+    UPDATE servitrine.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
   END IF;
 
-  INSERT INTO resolutoo.orders (
+  INSERT INTO servitrine.orders (
     id, customer_id, customer_name, customer_whatsapp, delivery_type,
     neighborhood, address, reference_point, payment_method, payment_status, status,
     shipping_price, total, customer_lat, customer_lng,
@@ -4726,20 +4726,20 @@ BEGIN
   );
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
-    SELECT * INTO v_product FROM resolutoo.products WHERE id = (v_item->>'product_id');
+    SELECT * INTO v_product FROM servitrine.products WHERE id = (v_item->>'product_id');
     v_quantity := (v_item->>'quantity')::bigint;
     v_item_id := gen_random_uuid()::text;
 
-    INSERT INTO resolutoo.order_items (id, order_id, product_id, product_name, unit_price, quantity)
+    INSERT INTO servitrine.order_items (id, order_id, product_id, product_name, unit_price, quantity)
       VALUES (v_item_id, v_order_id, v_product.id, v_product.name, v_product.price, v_quantity);
 
-    UPDATE resolutoo.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
+    UPDATE servitrine.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
   END LOOP;
 
-  RETURN resolutoo.get_order(v_order_id);
+  RETURN servitrine.get_order(v_order_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_crm.sql
@@ -4756,12 +4756,12 @@ GRANT EXECUTE ON FUNCTION resolutoo.create_order(text, text, text, text, text, t
 -- Defensivo: RLS sem política nenhuma, só alcançável via função SECURITY
 -- DEFINER — mesmo padrão de sessions/vendedores/coupons/campaigns. Idempotente
 -- (não dá erro se já estava habilitado).
-ALTER TABLE resolutoo.customers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE servitrine.customers ENABLE ROW LEVEL SECURITY;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_crm_customers(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_crm_customers(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   RETURN COALESCE((
     SELECT jsonb_agg(jsonb_build_object(
       'id', c.id, 'name', c.name, 'whatsapp', c.whatsapp, 'birthdate', c.birthdate,
@@ -4769,10 +4769,10 @@ BEGIN
       'order_count', COALESCE(stats.order_count, 0),
       'last_order_at', stats.last_order_at
     ) ORDER BY COALESCE(stats.total_spent, 0) DESC)
-    FROM resolutoo.customers c
+    FROM servitrine.customers c
     LEFT JOIN (
       SELECT customer_id, SUM(total) AS total_spent, COUNT(*) AS order_count, MAX(created_at) AS last_order_at
-      FROM resolutoo.orders
+      FROM servitrine.orders
       WHERE payment_status = 'pago'
       GROUP BY customer_id
     ) stats ON stats.customer_id = c.id
@@ -4780,7 +4780,7 @@ BEGIN
   ), '[]'::jsonb);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_crm_customers(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_crm_customers(text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_crm_cupom_alvo.sql
@@ -4789,29 +4789,29 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_crm_customers(text) TO anon, authentic
 -- Cupom alvo (criado a partir de um filtro de clientes no CRM): em vez de
 -- um código público que qualquer um pode digitar, fica amarrado a
 -- clientes específicos (por whatsapp — a chave primária real do cliente,
--- não o nome) via resolutoo.coupon_grants. Intransferível: só quem tem uma
+-- não o nome) via servitrine.coupon_grants. Intransferível: só quem tem uma
 -- concessão pra aquele cupom pode usá-lo, e cada concessão carrega quantas
 -- vezes AQUELE cliente pode usar (permite conceder o mesmo código várias
 -- vezes pro mesmo cliente).
 --
--- Um cupom em resolutoo.coupons vira "alvo" só por TER concessões associadas
+-- Um cupom em servitrine.coupons vira "alvo" só por TER concessões associadas
 -- (EXISTS coupon_grants) — não precisa de uma coluna própria pra isso.
 -- =====================================================
 
-ALTER TABLE resolutoo.coupons ADD COLUMN IF NOT EXISTS notify_customers BIGINT NOT NULL DEFAULT 1;
-ALTER TABLE resolutoo.coupons ADD COLUMN IF NOT EXISTS combinable_with_public BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE servitrine.coupons ADD COLUMN IF NOT EXISTS notify_customers BIGINT NOT NULL DEFAULT 1;
+ALTER TABLE servitrine.coupons ADD COLUMN IF NOT EXISTS combinable_with_public BIGINT NOT NULL DEFAULT 0;
 
-CREATE TABLE IF NOT EXISTS resolutoo.coupon_grants (
+CREATE TABLE IF NOT EXISTS servitrine.coupon_grants (
   id                TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
-  coupon_id         TEXT NOT NULL REFERENCES resolutoo.coupons(id) ON DELETE CASCADE,
+  coupon_id         TEXT NOT NULL REFERENCES servitrine.coupons(id) ON DELETE CASCADE,
   customer_whatsapp TEXT NOT NULL,
   granted_uses      BIGINT NOT NULL DEFAULT 1,
   used_count        BIGINT NOT NULL DEFAULT 0,
   created_at        TEXT NOT NULL DEFAULT (now()::text)
 );
-CREATE INDEX IF NOT EXISTS coupon_grants_whatsapp_idx ON resolutoo.coupon_grants (customer_whatsapp);
-CREATE INDEX IF NOT EXISTS coupon_grants_coupon_idx ON resolutoo.coupon_grants (coupon_id);
-ALTER TABLE resolutoo.coupon_grants ENABLE ROW LEVEL SECURITY;
+CREATE INDEX IF NOT EXISTS coupon_grants_whatsapp_idx ON servitrine.coupon_grants (customer_whatsapp);
+CREATE INDEX IF NOT EXISTS coupon_grants_coupon_idx ON servitrine.coupon_grants (coupon_id);
+ALTER TABLE servitrine.coupon_grants ENABLE ROW LEVEL SECURITY;
 
 -- ─────────────────────────────────────────────────────
 -- admin_crm_customers — mesma ideia, mas agora traz o suficiente pra
@@ -4821,13 +4821,13 @@ ALTER TABLE resolutoo.coupon_grants ENABLE ROW LEVEL SECURITY;
 -- comprado com a data — pra filtro tipo "comprou X entre A e B".
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_crm_customers(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_crm_customers(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   RETURN COALESCE((
     WITH paid_orders AS (
-      SELECT * FROM resolutoo.orders WHERE payment_status = 'pago'
+      SELECT * FROM servitrine.orders WHERE payment_status = 'pago'
     ),
     order_stats AS (
       SELECT
@@ -4843,7 +4843,7 @@ BEGIN
     purchase_events AS (
       SELECT o.customer_id, jsonb_agg(jsonb_build_object('product_id', oi.product_id, 'created_at', o.created_at)) AS purchases
       FROM paid_orders o
-      JOIN resolutoo.order_items oi ON oi.order_id = o.id
+      JOIN servitrine.order_items oi ON oi.order_id = o.id
       GROUP BY o.customer_id
     )
     SELECT jsonb_agg(jsonb_build_object(
@@ -4855,20 +4855,20 @@ BEGIN
       'neighborhoods', COALESCE(os.neighborhoods, '[]'::jsonb),
       'purchases', COALESCE(pe.purchases, '[]'::jsonb)
     ) ORDER BY c.name)
-    FROM resolutoo.customers c
+    FROM servitrine.customers c
     LEFT JOIN order_stats os ON os.customer_id = c.id
     LEFT JOIN purchase_events pe ON pe.customer_id = c.id
     WHERE c.id <> 'pdv-balcao-anonimo'
   ), '[]'::jsonb);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_crm_customers(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_crm_customers(text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- Criação de cupom alvo — cupom + concessões numa chamada só
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_targeted_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_targeted_coupon(
   p_token text,
   p_code text,
   p_kind text,
@@ -4882,13 +4882,13 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_create_targeted_coupon(
   p_expires_at text DEFAULT NULL,
   p_max_uses bigint DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
   v_code text := upper(trim(p_code));
   v_whatsapp text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF v_code = '' THEN
     RAISE EXCEPTION 'code is required';
   END IF;
@@ -4915,7 +4915,7 @@ BEGIN
   END IF;
 
   BEGIN
-    INSERT INTO resolutoo.coupons (
+    INSERT INTO servitrine.coupons (
       id, code, kind, discount_type, discount_value, allow_campaign_checkout,
       notify_customers, combinable_with_public, expires_at, max_uses
     ) VALUES (
@@ -4930,31 +4930,31 @@ BEGIN
   END;
 
   FOREACH v_whatsapp IN ARRAY p_customer_whatsapps LOOP
-    INSERT INTO resolutoo.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses)
+    INSERT INTO servitrine.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses)
       VALUES (gen_random_uuid()::text, v_id, v_whatsapp, p_uses_per_customer);
   END LOOP;
 
-  RETURN resolutoo._coupon_json(v_id);
+  RETURN servitrine._coupon_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_targeted_coupon(text, text, text, text, double precision, text[], bigint, boolean, boolean, boolean, text, bigint) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_targeted_coupon(text, text, text, text, double precision, text[], bigint, boolean, boolean, boolean, text, bigint) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_list_coupon_grants(p_token text, p_coupon_id text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_list_coupon_grants(p_token text, p_coupon_id text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   RETURN COALESCE((
     SELECT jsonb_agg(jsonb_build_object(
       'id', g.id, 'customer_whatsapp', g.customer_whatsapp, 'customer_name', c.name,
       'granted_uses', g.granted_uses, 'used_count', g.used_count
     ) ORDER BY c.name)
-    FROM resolutoo.coupon_grants g
-    LEFT JOIN resolutoo.customers c ON c.whatsapp = g.customer_whatsapp
+    FROM servitrine.coupon_grants g
+    LEFT JOIN servitrine.customers c ON c.whatsapp = g.customer_whatsapp
     WHERE g.coupon_id = p_coupon_id
   ), '[]'::jsonb);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_list_coupon_grants(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_list_coupon_grants(text, text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- Checkout: descobrir cupons alvo disponíveis pro whatsapp digitado
@@ -4962,38 +4962,38 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_list_coupon_grants(text, text) TO anon
 -- respeitando a concessão por cliente (intransferível).
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.list_customer_coupons(p_customer_whatsapp text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine.list_customer_coupons(p_customer_whatsapp text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
     'code', c.code, 'kind', c.kind, 'discount_type', c.discount_type, 'discount_value', c.discount_value,
     'allow_campaign_checkout', (c.allow_campaign_checkout <> 0),
     'combinable_with_public', (c.combinable_with_public <> 0)
   )), '[]'::jsonb)
-  FROM resolutoo.coupon_grants g
-  JOIN resolutoo.coupons c ON c.id = g.coupon_id
+  FROM servitrine.coupon_grants g
+  JOIN servitrine.coupons c ON c.id = g.coupon_id
   WHERE g.customer_whatsapp = p_customer_whatsapp
     AND g.used_count < g.granted_uses
     AND c.active <> 0
     AND (c.expires_at IS NULL OR c.expires_at::timestamptz > now())
     AND (c.max_uses IS NULL OR c.used_count < c.max_uses);
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.list_customer_coupons(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.list_customer_coupons(text) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.validate_coupon(text, text, text);
+DROP FUNCTION IF EXISTS servitrine.validate_coupon(text, text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.validate_coupon(
+CREATE OR REPLACE FUNCTION servitrine.validate_coupon(
   p_code text,
   p_campaign_id text DEFAULT NULL,
   p_customer_birthdate text DEFAULT NULL,
   p_customer_whatsapp text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
 DECLARE
-  v_coupon resolutoo.coupons%ROWTYPE;
-  v_grant  resolutoo.coupon_grants%ROWTYPE;
+  v_coupon servitrine.coupons%ROWTYPE;
+  v_grant  servitrine.coupon_grants%ROWTYPE;
   v_is_targeted boolean;
 BEGIN
-  SELECT * INTO v_coupon FROM resolutoo.coupons WHERE upper(code) = upper(trim(p_code));
+  SELECT * INTO v_coupon FROM servitrine.coupons WHERE upper(code) = upper(trim(p_code));
   IF NOT FOUND THEN
     RAISE EXCEPTION 'coupon not found';
   END IF;
@@ -5016,12 +5016,12 @@ BEGIN
     END IF;
   END IF;
 
-  SELECT EXISTS(SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon.id) INTO v_is_targeted;
+  SELECT EXISTS(SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon.id) INTO v_is_targeted;
   IF v_is_targeted THEN
     IF p_customer_whatsapp IS NULL OR trim(p_customer_whatsapp) = '' THEN
       RAISE EXCEPTION 'this coupon is not available for your account';
     END IF;
-    SELECT * INTO v_grant FROM resolutoo.coupon_grants
+    SELECT * INTO v_grant FROM servitrine.coupon_grants
       WHERE coupon_id = v_coupon.id AND customer_whatsapp = p_customer_whatsapp AND used_count < granted_uses;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'this coupon is not available for your account';
@@ -5035,7 +5035,7 @@ BEGIN
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.validate_coupon(text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.validate_coupon(text, text, text, text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- create_order — mesma assinatura de sunset_campanhas_frete_aniversario.sql,
@@ -5043,7 +5043,7 @@ GRANT EXECUTE ON FUNCTION resolutoo.validate_coupon(text, text, text, text) TO a
 -- consome a concessão específica em vez do contador global do cupom.
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.create_order(
+CREATE OR REPLACE FUNCTION servitrine.create_order(
   p_customer_name text,
   p_customer_whatsapp text,
   p_delivery_type text,
@@ -5061,11 +5061,11 @@ CREATE OR REPLACE FUNCTION resolutoo.create_order(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = resolutoo, public
+SET search_path = servitrine, public
 AS $$
 DECLARE
   v_item              jsonb;
-  v_product           resolutoo.products%ROWTYPE;
+  v_product           servitrine.products%ROWTYPE;
   v_quantity          bigint;
   v_subtotal          double precision := 0;
   v_shipping          double precision := 0;
@@ -5074,13 +5074,13 @@ DECLARE
   v_customer_id       text;
   v_order_id          text := gen_random_uuid()::text;
   v_item_id           text;
-  v_settings          resolutoo.shipping_settings%ROWTYPE;
+  v_settings          servitrine.shipping_settings%ROWTYPE;
   v_km                double precision;
   v_birthdate         date;
-  v_campaign          resolutoo.campaigns%ROWTYPE;
-  v_coupon            resolutoo.coupons%ROWTYPE;
+  v_campaign          servitrine.campaigns%ROWTYPE;
+  v_coupon            servitrine.coupons%ROWTYPE;
   v_coupon_code       text;
-  v_grant             resolutoo.coupon_grants%ROWTYPE;
+  v_grant             servitrine.coupon_grants%ROWTYPE;
   v_is_targeted       boolean;
   v_total             double precision;
 BEGIN
@@ -5116,7 +5116,7 @@ BEGIN
   END IF;
 
   IF p_campaign_id IS NOT NULL THEN
-    SELECT * INTO v_campaign FROM resolutoo.campaigns WHERE id = p_campaign_id;
+    SELECT * INTO v_campaign FROM servitrine.campaigns WHERE id = p_campaign_id;
     IF NOT FOUND OR v_campaign.active = 0
        OR (v_campaign.starts_at IS NOT NULL AND v_campaign.starts_at::timestamptz > now())
        OR (v_campaign.expires_at IS NOT NULL AND v_campaign.expires_at::timestamptz <= now()) THEN
@@ -5136,7 +5136,7 @@ BEGIN
       RAISE EXCEPTION 'item quantity must be positive';
     END IF;
 
-    SELECT * INTO v_product FROM resolutoo.products
+    SELECT * INTO v_product FROM servitrine.products
       WHERE id = (v_item->>'product_id') FOR UPDATE;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'product % not found', v_item->>'product_id';
@@ -5152,8 +5152,8 @@ BEGIN
   END LOOP;
 
   IF p_delivery_type = 'entrega' THEN
-    SELECT * INTO v_settings FROM resolutoo.shipping_settings WHERE id = 1;
-    v_km := resolutoo._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
+    SELECT * INTO v_settings FROM servitrine.shipping_settings WHERE id = 1;
+    v_km := servitrine._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
     IF v_settings.max_km IS NOT NULL AND v_km > v_settings.max_km THEN
       RAISE EXCEPTION 'delivery address is % km away, which exceeds the maximum delivery range of % km', round(v_km::numeric, 1), v_settings.max_km;
     END IF;
@@ -5174,7 +5174,7 @@ BEGIN
   END IF;
 
   IF p_coupon_code IS NOT NULL AND trim(p_coupon_code) <> '' THEN
-    SELECT * INTO v_coupon FROM resolutoo.coupons WHERE upper(code) = upper(trim(p_coupon_code));
+    SELECT * INTO v_coupon FROM servitrine.coupons WHERE upper(code) = upper(trim(p_coupon_code));
     IF NOT FOUND THEN
       RAISE EXCEPTION 'coupon not found';
     END IF;
@@ -5198,15 +5198,15 @@ BEGIN
     -- concessão de verdade — intransferível, não é só o código que
     -- importa. Consome a concessão específica do cliente, não o contador
     -- global do cupom (que continua existindo só como teto opcional).
-    SELECT EXISTS(SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon.id) INTO v_is_targeted;
+    SELECT EXISTS(SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon.id) INTO v_is_targeted;
     IF v_is_targeted THEN
-      SELECT * INTO v_grant FROM resolutoo.coupon_grants
+      SELECT * INTO v_grant FROM servitrine.coupon_grants
         WHERE coupon_id = v_coupon.id AND customer_whatsapp = p_customer_whatsapp AND used_count < granted_uses
         FOR UPDATE;
       IF NOT FOUND THEN
         RAISE EXCEPTION 'this coupon is not available for your account';
       END IF;
-      UPDATE resolutoo.coupon_grants SET used_count = used_count + 1 WHERE id = v_grant.id;
+      UPDATE servitrine.coupon_grants SET used_count = used_count + 1 WHERE id = v_grant.id;
     END IF;
 
     IF v_coupon.kind = 'frete' THEN
@@ -5222,7 +5222,7 @@ BEGIN
         v_discount_amount := v_discount_amount + v_coupon.discount_value;
       END IF;
     END IF;
-    UPDATE resolutoo.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
+    UPDATE servitrine.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
     v_coupon_code := v_coupon.code;
   END IF;
 
@@ -5230,15 +5230,15 @@ BEGIN
   v_shipping_discount := LEAST(GREATEST(v_shipping_discount, 0), v_shipping);
   v_total := (v_subtotal - v_discount_amount) + (v_shipping - v_shipping_discount);
 
-  SELECT id INTO v_customer_id FROM resolutoo.customers WHERE whatsapp = p_customer_whatsapp;
+  SELECT id INTO v_customer_id FROM servitrine.customers WHERE whatsapp = p_customer_whatsapp;
   IF v_customer_id IS NULL THEN
     v_customer_id := gen_random_uuid()::text;
-    INSERT INTO resolutoo.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
+    INSERT INTO servitrine.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
   ELSE
-    UPDATE resolutoo.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
+    UPDATE servitrine.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
   END IF;
 
-  INSERT INTO resolutoo.orders (
+  INSERT INTO servitrine.orders (
     id, customer_id, customer_name, customer_whatsapp, delivery_type,
     neighborhood, address, reference_point, payment_method, payment_status, status,
     shipping_price, total, customer_lat, customer_lng,
@@ -5251,20 +5251,20 @@ BEGIN
   );
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
-    SELECT * INTO v_product FROM resolutoo.products WHERE id = (v_item->>'product_id');
+    SELECT * INTO v_product FROM servitrine.products WHERE id = (v_item->>'product_id');
     v_quantity := (v_item->>'quantity')::bigint;
     v_item_id := gen_random_uuid()::text;
 
-    INSERT INTO resolutoo.order_items (id, order_id, product_id, product_name, unit_price, quantity)
+    INSERT INTO servitrine.order_items (id, order_id, product_id, product_name, unit_price, quantity)
       VALUES (v_item_id, v_order_id, v_product.id, v_product.name, v_product.price, v_quantity);
 
-    UPDATE resolutoo.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
+    UPDATE servitrine.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
   END LOOP;
 
-  RETURN resolutoo.get_order(v_order_id);
+  RETURN servitrine.get_order(v_order_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_crm_coupon_grant_count.sql
@@ -5276,16 +5276,16 @@ GRANT EXECUTE ON FUNCTION resolutoo.create_order(text, text, text, text, text, t
 -- listagem, sem precisar de uma chamada extra por cupom.
 -- =====================================================
 
-CREATE OR REPLACE FUNCTION resolutoo._coupon_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._coupon_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', c.id, 'code', c.code, 'kind', c.kind, 'discount_type', c.discount_type, 'discount_value', c.discount_value,
     'allow_campaign_checkout', (c.allow_campaign_checkout <> 0),
     'combinable_with_public', (c.combinable_with_public <> 0),
     'active', (c.active <> 0),
     'expires_at', c.expires_at, 'max_uses', c.max_uses, 'used_count', c.used_count, 'created_at', c.created_at,
-    'grant_count', (SELECT COUNT(*) FROM resolutoo.coupon_grants g WHERE g.coupon_id = c.id)
-  ) FROM resolutoo.coupons c WHERE c.id = p_id;
+    'grant_count', (SELECT COUNT(*) FROM servitrine.coupon_grants g WHERE g.coupon_id = c.id)
+  ) FROM servitrine.coupons c WHERE c.id = p_id;
 $$;
 
 -- ───────────────────────────────────────────────────────────────────
@@ -5299,8 +5299,8 @@ $$;
 -- sido faturado sem nenhuma promoção.
 -- =====================================================
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_financeiro(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_financeiro(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_total_revenue double precision;
   v_total_discount_given double precision;
@@ -5310,16 +5310,16 @@ DECLARE
   v_recent_orders jsonb;
   v_motoboys jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
 
   SELECT COALESCE(SUM(total), 0), COALESCE(SUM(discount_amount + shipping_discount), 0)
     INTO v_total_revenue, v_total_discount_given
-    FROM resolutoo.orders WHERE payment_status = 'pago';
-  SELECT COUNT(*) INTO v_total_orders FROM resolutoo.orders;
+    FROM servitrine.orders WHERE payment_status = 'pago';
+  SELECT COUNT(*) INTO v_total_orders FROM servitrine.orders;
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object('status', status, 'count', cnt)), '[]'::jsonb)
     INTO v_status_counts
-    FROM (SELECT status, COUNT(*) AS cnt FROM resolutoo.orders GROUP BY status) s;
+    FROM (SELECT status, COUNT(*) AS cnt FROM servitrine.orders GROUP BY status) s;
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
       'product_id', product_id, 'product_name', product_name,
@@ -5328,33 +5328,33 @@ BEGIN
     INTO v_top_products
     FROM (
       SELECT oi.product_id, oi.product_name, SUM(oi.quantity) AS qty, SUM(oi.unit_price * oi.quantity) AS rev
-      FROM resolutoo.order_items oi JOIN resolutoo.orders o ON o.id = oi.order_id
+      FROM servitrine.order_items oi JOIN servitrine.orders o ON o.id = oi.order_id
       WHERE o.payment_status = 'pago'
       GROUP BY oi.product_id, oi.product_name
       ORDER BY qty DESC LIMIT 10
     ) t;
 
-  SELECT COALESCE(jsonb_agg(resolutoo.get_order(o.id) ORDER BY o.created_at DESC), '[]'::jsonb)
+  SELECT COALESCE(jsonb_agg(servitrine.get_order(o.id) ORDER BY o.created_at DESC), '[]'::jsonb)
     INTO v_recent_orders
-    FROM (SELECT id, created_at FROM resolutoo.orders ORDER BY created_at DESC LIMIT 20) o;
+    FROM (SELECT id, created_at FROM servitrine.orders ORDER BY created_at DESC LIMIT 20) o;
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
       'id', m.id, 'name', m.name,
       'total_deliveries', d.cnt, 'total_shipping', d.total_shipping,
       'pending_amount', p.amount,
       'total_paid', COALESCE(s.total_paid, 0),
-      'avg_delivery_minutes', round(COALESCE(resolutoo._avg_delivery_minutes(m.id), 0)::numeric, 1)
+      'avg_delivery_minutes', round(COALESCE(servitrine._avg_delivery_minutes(m.id), 0)::numeric, 1)
     ) ORDER BY m.name), '[]'::jsonb)
     INTO v_motoboys
-    FROM resolutoo.motoboys m
+    FROM servitrine.motoboys m
     LEFT JOIN LATERAL (
       SELECT COUNT(*) AS cnt, COALESCE(SUM(o.shipping_price), 0) AS total_shipping
-      FROM resolutoo.orders o
+      FROM servitrine.orders o
       WHERE o.motoboy_id = m.id AND o.status = 'concluido' AND o.delivery_type = 'entrega'
     ) d ON true
-    LEFT JOIN LATERAL (SELECT * FROM resolutoo._motoboy_pending(m.id)) p ON true
+    LEFT JOIN LATERAL (SELECT * FROM servitrine._motoboy_pending(m.id)) p ON true
     LEFT JOIN LATERAL (
-      SELECT SUM(amount) AS total_paid FROM resolutoo.motoboy_settlements WHERE motoboy_id = m.id
+      SELECT SUM(amount) AS total_paid FROM servitrine.motoboy_settlements WHERE motoboy_id = m.id
     ) s ON true;
 
   RETURN jsonb_build_object(
@@ -5365,11 +5365,11 @@ BEGIN
     'top_products', v_top_products,
     'recent_orders', v_recent_orders,
     'motoboys', v_motoboys,
-    'avg_delivery_minutes', round(COALESCE(resolutoo._avg_delivery_minutes(NULL), 0)::numeric, 1)
+    'avg_delivery_minutes', round(COALESCE(servitrine._avg_delivery_minutes(NULL), 0)::numeric, 1)
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_financeiro(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_financeiro(text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_comissao_origem_pedido.sql
@@ -5385,29 +5385,29 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_financeiro(text) TO anon, authenticate
 --    e admin_update_order_status.
 -- =====================================================
 
-ALTER TABLE resolutoo.vendedores ADD COLUMN IF NOT EXISTS commission_active BIGINT NOT NULL DEFAULT 0;
-ALTER TABLE resolutoo.vendedores ADD COLUMN IF NOT EXISTS commission_percent DOUBLE PRECISION;
+ALTER TABLE servitrine.vendedores ADD COLUMN IF NOT EXISTS commission_active BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE servitrine.vendedores ADD COLUMN IF NOT EXISTS commission_percent DOUBLE PRECISION;
 
-CREATE OR REPLACE FUNCTION resolutoo._vendedor_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._vendedor_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', id, 'name', name, 'email', email, 'active', (active <> 0),
     'commission_active', (commission_active <> 0), 'commission_percent', commission_percent
   )
-  FROM resolutoo.vendedores WHERE id = p_id;
+  FROM servitrine.vendedores WHERE id = p_id;
 $$;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_create_vendedor(text, text, text, text);
+DROP FUNCTION IF EXISTS servitrine.admin_create_vendedor(text, text, text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_vendedor(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_vendedor(
   p_token text, p_name text, p_email text, p_password text,
   p_commission_active boolean DEFAULT false, p_commission_percent double precision DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_name) = '' OR trim(p_email) = '' THEN
     RAISE EXCEPTION 'name and email are required';
   END IF;
@@ -5418,7 +5418,7 @@ BEGIN
     RAISE EXCEPTION 'commission_percent must be between 0 and 100';
   END IF;
   BEGIN
-    INSERT INTO resolutoo.vendedores (id, name, email, password_hash, commission_active, commission_percent)
+    INSERT INTO servitrine.vendedores (id, name, email, password_hash, commission_active, commission_percent)
       VALUES (
         v_id, p_name, p_email, crypt(p_password, gen_salt('bf')),
         CASE WHEN p_commission_active THEN 1 ELSE 0 END,
@@ -5427,32 +5427,32 @@ BEGIN
   EXCEPTION WHEN unique_violation THEN
     RAISE EXCEPTION 'email already in use';
   END;
-  RETURN resolutoo._vendedor_json(v_id);
+  RETURN servitrine._vendedor_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_vendedor(text, text, text, text, boolean, double precision) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_vendedor(text, text, text, text, boolean, double precision) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_update_vendedor(text, text, text, text, boolean, text);
+DROP FUNCTION IF EXISTS servitrine.admin_update_vendedor(text, text, text, text, boolean, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_vendedor(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_vendedor(
   p_token text, p_id text, p_name text, p_email text, p_active boolean DEFAULT true, p_password text DEFAULT NULL,
   p_commission_active boolean DEFAULT false, p_commission_percent double precision DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_commission_active AND (p_commission_percent IS NULL OR p_commission_percent <= 0 OR p_commission_percent > 100) THEN
     RAISE EXCEPTION 'commission_percent must be between 0 and 100';
   END IF;
   IF p_password IS NOT NULL AND trim(p_password) <> '' THEN
-    UPDATE resolutoo.vendedores SET
+    UPDATE servitrine.vendedores SET
       name = p_name, email = p_email, active = CASE WHEN p_active THEN 1 ELSE 0 END,
       password_hash = crypt(p_password, gen_salt('bf')),
       commission_active = CASE WHEN p_commission_active THEN 1 ELSE 0 END,
       commission_percent = CASE WHEN p_commission_active THEN p_commission_percent ELSE NULL END
     WHERE id = p_id;
   ELSE
-    UPDATE resolutoo.vendedores SET
+    UPDATE servitrine.vendedores SET
       name = p_name, email = p_email, active = CASE WHEN p_active THEN 1 ELSE 0 END,
       commission_active = CASE WHEN p_commission_active THEN 1 ELSE 0 END,
       commission_percent = CASE WHEN p_commission_active THEN p_commission_percent ELSE NULL END
@@ -5461,18 +5461,18 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'vendedor not found';
   END IF;
-  RETURN resolutoo._vendedor_json(p_id);
+  RETURN servitrine._vendedor_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_vendedor(text, text, text, text, boolean, text, boolean, double precision) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_vendedor(text, text, text, text, boolean, text, boolean, double precision) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- Origem do pedido — admin-only, nunca no get_order público
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo._get_order_admin(p_order_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
-  SELECT resolutoo.get_order(p_order_id) || jsonb_build_object(
+CREATE OR REPLACE FUNCTION servitrine._get_order_admin(p_order_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
+  SELECT servitrine.get_order(p_order_id) || jsonb_build_object(
     'sold_by_role', o.sold_by_role,
     'sold_by_id', o.sold_by_id,
     'sold_by_name', CASE
@@ -5481,51 +5481,51 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, 
       ELSE NULL
     END
   )
-  FROM resolutoo.orders o
-  LEFT JOIN resolutoo.vendedores v ON v.id = o.sold_by_id AND o.sold_by_role = 'vendedor'
+  FROM servitrine.orders o
+  LEFT JOIN servitrine.vendedores v ON v.id = o.sold_by_id AND o.sold_by_role = 'vendedor'
   WHERE o.id = p_order_id;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_list_orders(p_token text, p_status text DEFAULT NULL)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_list_orders(p_token text, p_status text DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin_or_vendedor(p_token);
+  PERFORM servitrine._require_admin_or_vendedor(p_token);
   RETURN COALESCE(
-    (SELECT jsonb_agg(resolutoo._get_order_admin(o.id) ORDER BY o.created_at DESC)
-     FROM resolutoo.orders o
+    (SELECT jsonb_agg(servitrine._get_order_admin(o.id) ORDER BY o.created_at DESC)
+     FROM servitrine.orders o
      WHERE p_status IS NULL OR o.status = p_status),
     '[]'::jsonb
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_list_orders(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_list_orders(text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_order_status(p_token text, p_order_id text, p_status text, p_payment_confirmed boolean DEFAULT NULL)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_update_order_status(p_token text, p_order_id text, p_status text, p_payment_confirmed boolean DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_order resolutoo.orders%ROWTYPE;
+  v_order servitrine.orders%ROWTYPE;
   v_set_paid boolean;
 BEGIN
-  PERFORM resolutoo._require_admin_or_vendedor(p_token);
-  SELECT * INTO v_order FROM resolutoo.orders WHERE id = p_order_id;
+  PERFORM servitrine._require_admin_or_vendedor(p_token);
+  SELECT * INTO v_order FROM servitrine.orders WHERE id = p_order_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'order not found';
   END IF;
 
-  v_set_paid := resolutoo._admin_apply_transition(
+  v_set_paid := servitrine._admin_apply_transition(
     v_order.status, p_status, v_order.delivery_type, v_order.payment_method, v_order.payment_status, p_payment_confirmed
   );
 
   IF v_set_paid THEN
-    UPDATE resolutoo.orders SET status = p_status, payment_status = 'pago', updated_at = now()::text WHERE id = p_order_id;
+    UPDATE servitrine.orders SET status = p_status, payment_status = 'pago', updated_at = now()::text WHERE id = p_order_id;
   ELSE
-    UPDATE resolutoo.orders SET status = p_status, updated_at = now()::text WHERE id = p_order_id;
+    UPDATE servitrine.orders SET status = p_status, updated_at = now()::text WHERE id = p_order_id;
   END IF;
 
-  RETURN resolutoo._get_order_admin(p_order_id);
+  RETURN servitrine._get_order_admin(p_order_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_order_status(text, text, text, boolean) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_order_status(text, text, text, boolean) TO anon, authenticated;
 
 -- create_order (checkout do site) sempre grava sold_by_role/sold_by_id
 -- como NULL — só pdv_create_sale preenche. Reforça isso não é enforcement
@@ -5534,9 +5534,9 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_update_order_status(text, text, text, 
 -- vendedor_relatorio ganha sold_by_id/sold_by_name em cada venda — permite
 -- o financeiro agrupar por vendedor no front (abas "fulano"/"desempenho
 -- geral") sem precisar de uma RPC por vendedor.
-CREATE OR REPLACE FUNCTION resolutoo.vendedor_relatorio(p_token text)
+CREATE OR REPLACE FUNCTION servitrine.vendedor_relatorio(p_token text)
 RETURNS jsonb
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_subject     text;
   v_role        text;
@@ -5544,11 +5544,11 @@ DECLARE
   v_total_count bigint;
   v_sales       jsonb;
 BEGIN
-  SELECT * INTO v_subject, v_role FROM resolutoo._require_admin_or_vendedor(p_token);
+  SELECT * INTO v_subject, v_role FROM servitrine._require_admin_or_vendedor(p_token);
 
   SELECT COALESCE(SUM(total), 0), COUNT(*)
     INTO v_total_sales, v_total_count
-    FROM resolutoo.orders
+    FROM servitrine.orders
     WHERE delivery_type = 'balcao'
       AND (v_role = 'admin' OR (sold_by_role = 'vendedor' AND sold_by_id = v_subject));
 
@@ -5561,23 +5561,23 @@ BEGIN
       'items', COALESCE((
         SELECT jsonb_agg(jsonb_build_object(
           'product_name', oi.product_name, 'quantity', oi.quantity, 'unit_price', oi.unit_price
-        )) FROM resolutoo.order_items oi WHERE oi.order_id = o.id
+        )) FROM servitrine.order_items oi WHERE oi.order_id = o.id
       ), '[]'::jsonb)
     ) ORDER BY o.created_at DESC), '[]'::jsonb)
     INTO v_sales
     FROM (
-      SELECT * FROM resolutoo.orders
+      SELECT * FROM servitrine.orders
       WHERE delivery_type = 'balcao'
         AND (v_role = 'admin' OR (sold_by_role = 'vendedor' AND sold_by_id = v_subject))
       ORDER BY created_at DESC
       LIMIT 100
     ) o
-    LEFT JOIN resolutoo.vendedores v ON v.id = o.sold_by_id AND o.sold_by_role = 'vendedor';
+    LEFT JOIN servitrine.vendedores v ON v.id = o.sold_by_id AND o.sold_by_role = 'vendedor';
 
   RETURN jsonb_build_object('total_sales', v_total_sales, 'total_count', v_total_count, 'sales', v_sales);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.vendedor_relatorio(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.vendedor_relatorio(text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_crm_filtros_v2.sql
@@ -5594,17 +5594,17 @@ GRANT EXECUTE ON FUNCTION resolutoo.vendedor_relatorio(text) TO anon, authentica
 --   — alimenta "maior volume de compras".
 -- =====================================================
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_crm_customers(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_crm_customers(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_settings resolutoo.shipping_settings%ROWTYPE;
+  v_settings servitrine.shipping_settings%ROWTYPE;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_settings FROM resolutoo.shipping_settings WHERE id = 1;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_settings FROM servitrine.shipping_settings WHERE id = 1;
 
   RETURN COALESCE((
     WITH paid_orders AS (
-      SELECT * FROM resolutoo.orders WHERE payment_status = 'pago'
+      SELECT * FROM servitrine.orders WHERE payment_status = 'pago'
     ),
     order_stats AS (
       SELECT
@@ -5623,7 +5623,7 @@ BEGIN
         jsonb_agg(jsonb_build_object('product_id', oi.product_id, 'created_at', o.created_at)) AS purchases,
         SUM(oi.quantity) AS total_items
       FROM paid_orders o
-      JOIN resolutoo.order_items oi ON oi.order_id = o.id
+      JOIN servitrine.order_items oi ON oi.order_id = o.id
       GROUP BY o.customer_id
     ),
     last_location AS (
@@ -5643,10 +5643,10 @@ BEGIN
       'purchases', COALESCE(pe.purchases, '[]'::jsonb),
       'orders', COALESCE(os.orders, '[]'::jsonb),
       'distance_km', CASE WHEN ll.customer_lat IS NULL THEN NULL
-        ELSE round(resolutoo._distance_km(v_settings.store_lat, v_settings.store_lng, ll.customer_lat, ll.customer_lng)::numeric, 1)
+        ELSE round(servitrine._distance_km(v_settings.store_lat, v_settings.store_lng, ll.customer_lat, ll.customer_lng)::numeric, 1)
       END
     ) ORDER BY c.name)
-    FROM resolutoo.customers c
+    FROM servitrine.customers c
     LEFT JOIN order_stats os ON os.customer_id = c.id
     LEFT JOIN purchase_events pe ON pe.customer_id = c.id
     LEFT JOIN last_location ll ON ll.customer_id = c.id
@@ -5654,7 +5654,7 @@ BEGIN
   ), '[]'::jsonb);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_crm_customers(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_crm_customers(text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_cupom_exclusivo_v2.sql
@@ -5676,28 +5676,28 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_crm_customers(text) TO anon, authentic
 -- discount_type/value (usa coupon_product_discounts em vez disso).
 -- =====================================================
 
-ALTER TABLE resolutoo.coupons ADD COLUMN IF NOT EXISTS shipping_discount_type TEXT CHECK (shipping_discount_type IN ('percent', 'fixed'));
-ALTER TABLE resolutoo.coupons ADD COLUMN IF NOT EXISTS shipping_discount_value DOUBLE PRECISION;
+ALTER TABLE servitrine.coupons ADD COLUMN IF NOT EXISTS shipping_discount_type TEXT CHECK (shipping_discount_type IN ('percent', 'fixed'));
+ALTER TABLE servitrine.coupons ADD COLUMN IF NOT EXISTS shipping_discount_value DOUBLE PRECISION;
 
-ALTER TABLE resolutoo.coupons DROP CONSTRAINT IF EXISTS coupons_kind_check;
-ALTER TABLE resolutoo.coupons ADD CONSTRAINT coupons_kind_check CHECK (kind IN ('desconto', 'frete', 'aniversario', 'produto'));
-ALTER TABLE resolutoo.coupons DROP CONSTRAINT IF EXISTS coupons_needs_discount;
-ALTER TABLE resolutoo.coupons ADD CONSTRAINT coupons_needs_discount CHECK (
+ALTER TABLE servitrine.coupons DROP CONSTRAINT IF EXISTS coupons_kind_check;
+ALTER TABLE servitrine.coupons ADD CONSTRAINT coupons_kind_check CHECK (kind IN ('desconto', 'frete', 'aniversario', 'produto'));
+ALTER TABLE servitrine.coupons DROP CONSTRAINT IF EXISTS coupons_needs_discount;
+ALTER TABLE servitrine.coupons ADD CONSTRAINT coupons_needs_discount CHECK (
   kind = 'produto' OR (discount_type IS NOT NULL AND discount_value IS NOT NULL)
 );
 
-CREATE TABLE IF NOT EXISTS resolutoo.coupon_product_discounts (
+CREATE TABLE IF NOT EXISTS servitrine.coupon_product_discounts (
   id             TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
-  coupon_id      TEXT NOT NULL REFERENCES resolutoo.coupons(id) ON DELETE CASCADE,
-  product_id     TEXT NOT NULL REFERENCES resolutoo.products(id),
+  coupon_id      TEXT NOT NULL REFERENCES servitrine.coupons(id) ON DELETE CASCADE,
+  product_id     TEXT NOT NULL REFERENCES servitrine.products(id),
   discount_type  TEXT NOT NULL CHECK (discount_type IN ('percent', 'fixed')),
   discount_value DOUBLE PRECISION NOT NULL
 );
-CREATE INDEX IF NOT EXISTS coupon_product_discounts_coupon_idx ON resolutoo.coupon_product_discounts (coupon_id);
-ALTER TABLE resolutoo.coupon_product_discounts ENABLE ROW LEVEL SECURITY;
+CREATE INDEX IF NOT EXISTS coupon_product_discounts_coupon_idx ON servitrine.coupon_product_discounts (coupon_id);
+ALTER TABLE servitrine.coupon_product_discounts ENABLE ROW LEVEL SECURITY;
 
-CREATE OR REPLACE FUNCTION resolutoo._coupon_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._coupon_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', c.id, 'code', c.code, 'kind', c.kind, 'discount_type', c.discount_type, 'discount_value', c.discount_value,
     'shipping_discount_type', c.shipping_discount_type, 'shipping_discount_value', c.shipping_discount_value,
@@ -5705,22 +5705,22 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, 
     'combinable_with_public', (c.combinable_with_public <> 0),
     'active', (c.active <> 0),
     'expires_at', c.expires_at, 'max_uses', c.max_uses, 'used_count', c.used_count, 'created_at', c.created_at,
-    'grant_count', (SELECT COUNT(*) FROM resolutoo.coupon_grants g WHERE g.coupon_id = c.id),
+    'grant_count', (SELECT COUNT(*) FROM servitrine.coupon_grants g WHERE g.coupon_id = c.id),
     'product_discounts', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'product_id', pd.product_id, 'discount_type', pd.discount_type, 'discount_value', pd.discount_value
-      )) FROM resolutoo.coupon_product_discounts pd WHERE pd.coupon_id = c.id
+      )) FROM servitrine.coupon_product_discounts pd WHERE pd.coupon_id = c.id
     ), '[]'::jsonb)
-  ) FROM resolutoo.coupons c WHERE c.id = p_id;
+  ) FROM servitrine.coupons c WHERE c.id = p_id;
 $$;
 
 -- ─────────────────────────────────────────────────────
 -- Criação de cupom exclusivo — composicional agora
 -- ─────────────────────────────────────────────────────
 
-DROP FUNCTION IF EXISTS resolutoo.admin_create_targeted_coupon(text, text, text, text, double precision, text[], bigint, boolean, boolean, boolean, text, bigint);
+DROP FUNCTION IF EXISTS servitrine.admin_create_targeted_coupon(text, text, text, text, double precision, text[], bigint, boolean, boolean, boolean, text, bigint);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_targeted_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_targeted_coupon(
   p_token text,
   p_code text,
   p_customer_whatsapps text[],
@@ -5737,7 +5737,7 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_create_targeted_coupon(
   p_shipping_discount_value double precision DEFAULT NULL,
   p_product_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
   v_code text := upper(trim(p_code));
@@ -5746,7 +5746,7 @@ DECLARE
   v_has_products boolean := p_product_discounts IS NOT NULL AND jsonb_array_length(p_product_discounts) > 0;
   v_pd jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF v_code = '' THEN
     RAISE EXCEPTION 'code is required';
   END IF;
@@ -5798,7 +5798,7 @@ BEGIN
     IF v_kind = 'frete' THEN
       -- frete-only: reaproveita discount_type/value com o significado
       -- ANTIGO (é a própria taxa de frete), igual cupom avulso 'frete'.
-      INSERT INTO resolutoo.coupons (
+      INSERT INTO servitrine.coupons (
         id, code, kind, discount_type, discount_value, allow_campaign_checkout,
         notify_customers, combinable_with_public, expires_at, max_uses
       ) VALUES (
@@ -5809,7 +5809,7 @@ BEGIN
         NULLIF(trim(p_expires_at), ''), p_max_uses
       );
     ELSE
-      INSERT INTO resolutoo.coupons (
+      INSERT INTO servitrine.coupons (
         id, code, kind, discount_type, discount_value,
         shipping_discount_type, shipping_discount_value, allow_campaign_checkout,
         notify_customers, combinable_with_public, expires_at, max_uses
@@ -5828,7 +5828,7 @@ BEGIN
 
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (
           gen_random_uuid()::text, v_id, v_pd->>'product_id',
           v_pd->>'discount_type', (v_pd->>'discount_value')::double precision
@@ -5837,20 +5837,20 @@ BEGIN
   END IF;
 
   FOREACH v_whatsapp IN ARRAY p_customer_whatsapps LOOP
-    INSERT INTO resolutoo.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses)
+    INSERT INTO servitrine.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses)
       VALUES (gen_random_uuid()::text, v_id, v_whatsapp, p_uses_per_customer);
   END LOOP;
 
-  RETURN resolutoo._coupon_json(v_id);
+  RETURN servitrine._coupon_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_targeted_coupon(text, text, text[], bigint, boolean, text, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_targeted_coupon(text, text, text[], bigint, boolean, text, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
 
 -- list_customer_coupons (auto-detecção no checkout) ganha os mesmos campos
 -- novos de validate_coupon, pro checkout aplicar certo sem precisar digitar
 -- código.
-CREATE OR REPLACE FUNCTION resolutoo.list_customer_coupons(p_customer_whatsapp text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine.list_customer_coupons(p_customer_whatsapp text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
     'code', c.code, 'kind', c.kind, 'discount_type', c.discount_type, 'discount_value', c.discount_value,
     'shipping_discount_type', c.shipping_discount_type, 'shipping_discount_value', c.shipping_discount_value,
@@ -5859,11 +5859,11 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, 
     'product_discounts', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'product_id', pd.product_id, 'discount_type', pd.discount_type, 'discount_value', pd.discount_value
-      )) FROM resolutoo.coupon_product_discounts pd WHERE pd.coupon_id = c.id
+      )) FROM servitrine.coupon_product_discounts pd WHERE pd.coupon_id = c.id
     ), '[]'::jsonb)
   )), '[]'::jsonb)
-  FROM resolutoo.coupon_grants g
-  JOIN resolutoo.coupons c ON c.id = g.coupon_id
+  FROM servitrine.coupon_grants g
+  JOIN servitrine.coupons c ON c.id = g.coupon_id
   WHERE g.customer_whatsapp = p_customer_whatsapp
     AND g.used_count < g.granted_uses
     AND c.active <> 0
@@ -5876,20 +5876,20 @@ $$;
 -- (independente do kind) e coupon_product_discounts (kind='produto').
 -- ─────────────────────────────────────────────────────
 
-DROP FUNCTION IF EXISTS resolutoo.validate_coupon(text, text, text, text);
+DROP FUNCTION IF EXISTS servitrine.validate_coupon(text, text, text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.validate_coupon(
+CREATE OR REPLACE FUNCTION servitrine.validate_coupon(
   p_code text,
   p_campaign_id text DEFAULT NULL,
   p_customer_birthdate text DEFAULT NULL,
   p_customer_whatsapp text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
 DECLARE
-  v_coupon resolutoo.coupons%ROWTYPE;
+  v_coupon servitrine.coupons%ROWTYPE;
   v_is_targeted boolean;
 BEGIN
-  SELECT * INTO v_coupon FROM resolutoo.coupons WHERE upper(code) = upper(trim(p_code));
+  SELECT * INTO v_coupon FROM servitrine.coupons WHERE upper(code) = upper(trim(p_code));
   IF NOT FOUND THEN
     RAISE EXCEPTION 'coupon not found';
   END IF;
@@ -5912,13 +5912,13 @@ BEGIN
     END IF;
   END IF;
 
-  SELECT EXISTS(SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon.id) INTO v_is_targeted;
+  SELECT EXISTS(SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon.id) INTO v_is_targeted;
   IF v_is_targeted THEN
     IF p_customer_whatsapp IS NULL OR trim(p_customer_whatsapp) = '' THEN
       RAISE EXCEPTION 'this coupon is not available for your account';
     END IF;
     IF NOT EXISTS (
-      SELECT 1 FROM resolutoo.coupon_grants
+      SELECT 1 FROM servitrine.coupon_grants
       WHERE coupon_id = v_coupon.id AND customer_whatsapp = p_customer_whatsapp AND used_count < granted_uses
     ) THEN
       RAISE EXCEPTION 'this coupon is not available for your account';
@@ -5933,14 +5933,14 @@ BEGIN
     'product_discounts', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'product_id', pd.product_id, 'discount_type', pd.discount_type, 'discount_value', pd.discount_value
-      )) FROM resolutoo.coupon_product_discounts pd WHERE pd.coupon_id = v_coupon.id
+      )) FROM servitrine.coupon_product_discounts pd WHERE pd.coupon_id = v_coupon.id
     ), '[]'::jsonb)
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.validate_coupon(text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.validate_coupon(text, text, text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.create_order(
+CREATE OR REPLACE FUNCTION servitrine.create_order(
   p_customer_name text,
   p_customer_whatsapp text,
   p_delivery_type text,
@@ -5958,11 +5958,11 @@ CREATE OR REPLACE FUNCTION resolutoo.create_order(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = resolutoo, public
+SET search_path = servitrine, public
 AS $$
 DECLARE
   v_item              jsonb;
-  v_product           resolutoo.products%ROWTYPE;
+  v_product           servitrine.products%ROWTYPE;
   v_quantity          bigint;
   v_subtotal          double precision := 0;
   v_shipping          double precision := 0;
@@ -5971,15 +5971,15 @@ DECLARE
   v_customer_id       text;
   v_order_id          text := gen_random_uuid()::text;
   v_item_id           text;
-  v_settings          resolutoo.shipping_settings%ROWTYPE;
+  v_settings          servitrine.shipping_settings%ROWTYPE;
   v_km                double precision;
   v_birthdate         date;
-  v_campaign          resolutoo.campaigns%ROWTYPE;
-  v_coupon            resolutoo.coupons%ROWTYPE;
+  v_campaign          servitrine.campaigns%ROWTYPE;
+  v_coupon            servitrine.coupons%ROWTYPE;
   v_coupon_code       text;
-  v_grant             resolutoo.coupon_grants%ROWTYPE;
+  v_grant             servitrine.coupon_grants%ROWTYPE;
   v_is_targeted       boolean;
-  v_pd                resolutoo.coupon_product_discounts%ROWTYPE;
+  v_pd                servitrine.coupon_product_discounts%ROWTYPE;
   v_item_total        double precision;
   v_total             double precision;
 BEGIN
@@ -6015,7 +6015,7 @@ BEGIN
   END IF;
 
   IF p_campaign_id IS NOT NULL THEN
-    SELECT * INTO v_campaign FROM resolutoo.campaigns WHERE id = p_campaign_id;
+    SELECT * INTO v_campaign FROM servitrine.campaigns WHERE id = p_campaign_id;
     IF NOT FOUND OR v_campaign.active = 0
        OR (v_campaign.starts_at IS NOT NULL AND v_campaign.starts_at::timestamptz > now())
        OR (v_campaign.expires_at IS NOT NULL AND v_campaign.expires_at::timestamptz <= now()) THEN
@@ -6032,7 +6032,7 @@ BEGIN
   -- resolve o cupom cedo (antes do loop de itens) só pra saber, no caso
   -- kind='produto', quais itens têm desconto específico
   IF p_coupon_code IS NOT NULL AND trim(p_coupon_code) <> '' THEN
-    SELECT * INTO v_coupon FROM resolutoo.coupons WHERE upper(code) = upper(trim(p_coupon_code));
+    SELECT * INTO v_coupon FROM servitrine.coupons WHERE upper(code) = upper(trim(p_coupon_code));
     IF NOT FOUND THEN
       RAISE EXCEPTION 'coupon not found';
     END IF;
@@ -6052,15 +6052,15 @@ BEGIN
       RAISE EXCEPTION 'this coupon is only valid during your birthday month';
     END IF;
 
-    SELECT EXISTS(SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon.id) INTO v_is_targeted;
+    SELECT EXISTS(SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon.id) INTO v_is_targeted;
     IF v_is_targeted THEN
-      SELECT * INTO v_grant FROM resolutoo.coupon_grants
+      SELECT * INTO v_grant FROM servitrine.coupon_grants
         WHERE coupon_id = v_coupon.id AND customer_whatsapp = p_customer_whatsapp AND used_count < granted_uses
         FOR UPDATE;
       IF NOT FOUND THEN
         RAISE EXCEPTION 'this coupon is not available for your account';
       END IF;
-      UPDATE resolutoo.coupon_grants SET used_count = used_count + 1 WHERE id = v_grant.id;
+      UPDATE servitrine.coupon_grants SET used_count = used_count + 1 WHERE id = v_grant.id;
     END IF;
     v_coupon_code := v_coupon.code;
   END IF;
@@ -6071,7 +6071,7 @@ BEGIN
       RAISE EXCEPTION 'item quantity must be positive';
     END IF;
 
-    SELECT * INTO v_product FROM resolutoo.products
+    SELECT * INTO v_product FROM servitrine.products
       WHERE id = (v_item->>'product_id') FOR UPDATE;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'product % not found', v_item->>'product_id';
@@ -6089,7 +6089,7 @@ BEGIN
     -- cupom kind='produto': desconto específico por item, se esse produto
     -- estiver na lista do cupom
     IF v_coupon.kind = 'produto' THEN
-      SELECT * INTO v_pd FROM resolutoo.coupon_product_discounts
+      SELECT * INTO v_pd FROM servitrine.coupon_product_discounts
         WHERE coupon_id = v_coupon.id AND product_id = v_product.id;
       IF FOUND THEN
         IF v_pd.discount_type = 'percent' THEN
@@ -6102,8 +6102,8 @@ BEGIN
   END LOOP;
 
   IF p_delivery_type = 'entrega' THEN
-    SELECT * INTO v_settings FROM resolutoo.shipping_settings WHERE id = 1;
-    v_km := resolutoo._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
+    SELECT * INTO v_settings FROM servitrine.shipping_settings WHERE id = 1;
+    v_km := servitrine._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
     IF v_settings.max_km IS NOT NULL AND v_km > v_settings.max_km THEN
       RAISE EXCEPTION 'delivery address is % km away, which exceeds the maximum delivery range of % km', round(v_km::numeric, 1), v_settings.max_km;
     END IF;
@@ -6146,22 +6146,22 @@ BEGIN
         v_shipping_discount := v_shipping_discount + v_coupon.shipping_discount_value;
       END IF;
     END IF;
-    UPDATE resolutoo.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
+    UPDATE servitrine.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
   END IF;
 
   v_discount_amount := LEAST(GREATEST(v_discount_amount, 0), v_subtotal);
   v_shipping_discount := LEAST(GREATEST(v_shipping_discount, 0), v_shipping);
   v_total := (v_subtotal - v_discount_amount) + (v_shipping - v_shipping_discount);
 
-  SELECT id INTO v_customer_id FROM resolutoo.customers WHERE whatsapp = p_customer_whatsapp;
+  SELECT id INTO v_customer_id FROM servitrine.customers WHERE whatsapp = p_customer_whatsapp;
   IF v_customer_id IS NULL THEN
     v_customer_id := gen_random_uuid()::text;
-    INSERT INTO resolutoo.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
+    INSERT INTO servitrine.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
   ELSE
-    UPDATE resolutoo.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
+    UPDATE servitrine.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
   END IF;
 
-  INSERT INTO resolutoo.orders (
+  INSERT INTO servitrine.orders (
     id, customer_id, customer_name, customer_whatsapp, delivery_type,
     neighborhood, address, reference_point, payment_method, payment_status, status,
     shipping_price, total, customer_lat, customer_lng,
@@ -6174,20 +6174,20 @@ BEGIN
   );
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
-    SELECT * INTO v_product FROM resolutoo.products WHERE id = (v_item->>'product_id');
+    SELECT * INTO v_product FROM servitrine.products WHERE id = (v_item->>'product_id');
     v_quantity := (v_item->>'quantity')::bigint;
     v_item_id := gen_random_uuid()::text;
 
-    INSERT INTO resolutoo.order_items (id, order_id, product_id, product_name, unit_price, quantity)
+    INSERT INTO servitrine.order_items (id, order_id, product_id, product_name, unit_price, quantity)
       VALUES (v_item_id, v_order_id, v_product.id, v_product.name, v_product.price, v_quantity);
 
-    UPDATE resolutoo.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
+    UPDATE servitrine.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
   END LOOP;
 
-  RETURN resolutoo.get_order(v_order_id);
+  RETURN servitrine.get_order(v_order_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_cupom_produto_promocao.sql
@@ -6201,22 +6201,22 @@ GRANT EXECUTE ON FUNCTION resolutoo.create_order(text, text, text, text, text, t
 -- no carrinho.
 -- =====================================================
 
-DROP FUNCTION IF EXISTS resolutoo.admin_create_coupon(text, text, text, text, double precision, boolean, text, bigint);
+DROP FUNCTION IF EXISTS servitrine.admin_create_coupon(text, text, text, text, double precision, boolean, text, bigint);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_coupon(
   p_token text, p_code text, p_kind text, p_discount_type text, p_discount_value double precision,
   p_allow_campaign_checkout boolean DEFAULT false,
   p_expires_at text DEFAULT NULL, p_max_uses bigint DEFAULT NULL,
   p_product_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
   v_code text := upper(trim(p_code));
   v_has_products boolean := p_product_discounts IS NOT NULL AND jsonb_array_length(p_product_discounts) > 0;
   v_pd jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF v_code = '' THEN
     RAISE EXCEPTION 'code is required';
   END IF;
@@ -6245,7 +6245,7 @@ BEGIN
     RAISE EXCEPTION 'max_uses must be positive';
   END IF;
   BEGIN
-    INSERT INTO resolutoo.coupons (id, code, kind, discount_type, discount_value, allow_campaign_checkout, expires_at, max_uses)
+    INSERT INTO servitrine.coupons (id, code, kind, discount_type, discount_value, allow_campaign_checkout, expires_at, max_uses)
       VALUES (
         v_id, v_code, p_kind,
         CASE WHEN p_kind = 'produto' THEN NULL ELSE p_discount_type END,
@@ -6259,7 +6259,7 @@ BEGIN
 
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (
           gen_random_uuid()::text, v_id, v_pd->>'product_id',
           v_pd->>'discount_type', (v_pd->>'discount_value')::double precision
@@ -6267,30 +6267,30 @@ BEGIN
     END LOOP;
   END IF;
 
-  RETURN resolutoo._coupon_json(v_id);
+  RETURN servitrine._coupon_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_coupon(text, text, text, text, double precision, boolean, text, bigint, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_coupon(text, text, text, text, double precision, boolean, text, bigint, jsonb) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- Catálogo público: produtos em promoção (cupom avulso kind='produto',
 -- sem concessão = qualquer cliente vê e aproveita) — categoria "Promoção".
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.list_promotional_products()
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine.list_promotional_products()
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
     'product_id', pd.product_id, 'coupon_code', c.code,
     'discount_type', pd.discount_type, 'discount_value', pd.discount_value
   )), '[]'::jsonb)
-  FROM resolutoo.coupon_product_discounts pd
-  JOIN resolutoo.coupons c ON c.id = pd.coupon_id
+  FROM servitrine.coupon_product_discounts pd
+  JOIN servitrine.coupons c ON c.id = pd.coupon_id
   WHERE c.active <> 0
     AND (c.expires_at IS NULL OR c.expires_at::timestamptz > now())
     AND (c.max_uses IS NULL OR c.used_count < c.max_uses)
-    AND NOT EXISTS (SELECT 1 FROM resolutoo.coupon_grants g WHERE g.coupon_id = c.id);
+    AND NOT EXISTS (SELECT 1 FROM servitrine.coupon_grants g WHERE g.coupon_id = c.id);
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.list_promotional_products() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.list_promotional_products() TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_financeiro_timeseries.sql
@@ -6302,13 +6302,13 @@ GRANT EXECUTE ON FUNCTION resolutoo.list_promotional_products() TO anon, authent
 -- gráfico com checkbox "cupom"/"campanha" pra ligar/desligar cada série.
 -- =====================================================
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_financeiro_timeseries(p_token text, p_days bigint DEFAULT 30)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_financeiro_timeseries(p_token text, p_days bigint DEFAULT 30)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_days bigint := GREATEST(LEAST(COALESCE(p_days, 30), 180), 1);
   v_result jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
       'date', d.day,
@@ -6330,19 +6330,19 @@ BEGIN
         SUM(discount_amount + shipping_discount) FILTER (WHERE coupon_code IS NOT NULL) AS coupon_discount,
         COUNT(*) FILTER (WHERE campaign_id IS NOT NULL) AS campaign_orders,
         SUM(discount_amount + shipping_discount) FILTER (WHERE campaign_id IS NOT NULL) AS campaign_discount
-      FROM resolutoo.orders
+      FROM servitrine.orders
       WHERE payment_status = 'pago' AND created_at::date = d.day::date
     ) o ON true
     LEFT JOIN LATERAL (
       SELECT SUM(oi.quantity) AS qty
-      FROM resolutoo.order_items oi JOIN resolutoo.orders ord ON ord.id = oi.order_id
+      FROM servitrine.order_items oi JOIN servitrine.orders ord ON ord.id = oi.order_id
       WHERE ord.payment_status = 'pago' AND ord.created_at::date = d.day::date
     ) q ON true;
 
   RETURN v_result;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_financeiro_timeseries(text, bigint) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_financeiro_timeseries(text, bigint) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_campanhas_selfie_kit.sql
@@ -6361,30 +6361,30 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_financeiro_timeseries(text, bigint) TO
 -- checkout aceita qualquer subconjunto não vazio dos produtos da campanha.
 -- =====================================================
 
-ALTER TABLE resolutoo.campaigns ADD COLUMN IF NOT EXISTS campaign_type TEXT NOT NULL DEFAULT 'kit' CHECK (campaign_type IN ('selfie_service', 'kit'));
+ALTER TABLE servitrine.campaigns ADD COLUMN IF NOT EXISTS campaign_type TEXT NOT NULL DEFAULT 'kit' CHECK (campaign_type IN ('selfie_service', 'kit'));
 
-CREATE TABLE IF NOT EXISTS resolutoo.campaign_product_discounts (
+CREATE TABLE IF NOT EXISTS servitrine.campaign_product_discounts (
   id             TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
-  campaign_id    TEXT NOT NULL REFERENCES resolutoo.campaigns(id) ON DELETE CASCADE,
-  product_id     TEXT NOT NULL REFERENCES resolutoo.products(id),
+  campaign_id    TEXT NOT NULL REFERENCES servitrine.campaigns(id) ON DELETE CASCADE,
+  product_id     TEXT NOT NULL REFERENCES servitrine.products(id),
   discount_type  TEXT NOT NULL CHECK (discount_type IN ('percent', 'fixed')),
   discount_value DOUBLE PRECISION NOT NULL
 );
-CREATE INDEX IF NOT EXISTS campaign_product_discounts_campaign_idx ON resolutoo.campaign_product_discounts (campaign_id);
-ALTER TABLE resolutoo.campaign_product_discounts ENABLE ROW LEVEL SECURITY;
+CREATE INDEX IF NOT EXISTS campaign_product_discounts_campaign_idx ON servitrine.campaign_product_discounts (campaign_id);
+ALTER TABLE servitrine.campaign_product_discounts ENABLE ROW LEVEL SECURITY;
 
 -- kit precisa do desconto de valor total; selfie_service precisa de pelo
 -- menos um produto com desconto cadastrado (checado no INSERT, não dá pra
 -- expressar isso num CHECK simples porque envolve outra tabela).
-ALTER TABLE resolutoo.campaigns DROP CONSTRAINT IF EXISTS campaigns_has_discount;
-ALTER TABLE resolutoo.campaigns ADD CONSTRAINT campaigns_has_discount CHECK (
+ALTER TABLE servitrine.campaigns DROP CONSTRAINT IF EXISTS campaigns_has_discount;
+ALTER TABLE servitrine.campaigns ADD CONSTRAINT campaigns_has_discount CHECK (
   campaign_type = 'selfie_service'
   OR (discount_type IS NOT NULL AND discount_value IS NOT NULL)
   OR (shipping_discount_type IS NOT NULL AND shipping_discount_value IS NOT NULL)
 );
 
-CREATE OR REPLACE FUNCTION resolutoo._campaign_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._campaign_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', c.id, 'title', c.title, 'image_url', c.image_url, 'product_ids', to_jsonb(c.product_ids),
     'campaign_type', c.campaign_type,
@@ -6394,23 +6394,23 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, 
     'product_discounts', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'product_id', pd.product_id, 'discount_type', pd.discount_type, 'discount_value', pd.discount_value
-      )) FROM resolutoo.campaign_product_discounts pd WHERE pd.campaign_id = c.id
+      )) FROM servitrine.campaign_product_discounts pd WHERE pd.campaign_id = c.id
     ), '[]'::jsonb)
-  ) FROM resolutoo.campaigns c WHERE c.id = p_id;
+  ) FROM servitrine.campaigns c WHERE c.id = p_id;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_list_campaigns(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_list_campaigns(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  RETURN COALESCE((SELECT jsonb_agg(resolutoo._campaign_json(id) ORDER BY created_at DESC) FROM resolutoo.campaigns), '[]'::jsonb);
+  PERFORM servitrine._require_admin(p_token);
+  RETURN COALESCE((SELECT jsonb_agg(servitrine._campaign_json(id) ORDER BY created_at DESC) FROM servitrine.campaigns), '[]'::jsonb);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_list_campaigns(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_list_campaigns(text) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_create_campaign(text, text, text, text[], text, double precision, text, double precision, text, text);
+DROP FUNCTION IF EXISTS servitrine.admin_create_campaign(text, text, text, text[], text, double precision, text, double precision, text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_campaign(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_campaign(
   p_token text, p_title text, p_image_url text, p_product_ids text[],
   p_campaign_type text DEFAULT 'kit',
   p_discount_type text DEFAULT NULL, p_discount_value double precision DEFAULT NULL,
@@ -6418,12 +6418,12 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_create_campaign(
   p_starts_at text DEFAULT NULL, p_expires_at text DEFAULT NULL,
   p_product_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
   v_pd jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_title) = '' THEN
     RAISE EXCEPTION 'title is required';
   END IF;
@@ -6455,7 +6455,7 @@ BEGIN
     END IF;
   END IF;
 
-  INSERT INTO resolutoo.campaigns (
+  INSERT INTO servitrine.campaigns (
     id, title, image_url, product_ids, campaign_type, discount_type, discount_value,
     shipping_discount_type, shipping_discount_value, starts_at, expires_at
   ) VALUES (
@@ -6468,19 +6468,19 @@ BEGIN
 
   IF p_campaign_type = 'selfie_service' THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.campaign_product_discounts (id, campaign_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.campaign_product_discounts (id, campaign_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, v_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
-  RETURN resolutoo._campaign_json(v_id);
+  RETURN servitrine._campaign_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_campaign(text, text, text, text[], text, text, double precision, text, double precision, text, text, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_campaign(text, text, text, text[], text, text, double precision, text, double precision, text, text, jsonb) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_update_campaign(text, text, text, text, text[], text, double precision, text, double precision, boolean, text, text);
+DROP FUNCTION IF EXISTS servitrine.admin_update_campaign(text, text, text, text, text[], text, double precision, text, double precision, boolean, text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_campaign(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_campaign(
   p_token text, p_id text, p_title text, p_image_url text, p_product_ids text[],
   p_campaign_type text,
   p_discount_type text, p_discount_value double precision,
@@ -6489,11 +6489,11 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_update_campaign(
   p_starts_at text DEFAULT NULL, p_expires_at text DEFAULT NULL,
   p_product_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_pd jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_title) = '' THEN
     RAISE EXCEPTION 'title is required';
   END IF;
@@ -6514,7 +6514,7 @@ BEGIN
     RAISE EXCEPTION 'a kit campaign needs a product discount and/or a shipping discount';
   END IF;
 
-  UPDATE resolutoo.campaigns SET
+  UPDATE servitrine.campaigns SET
     title = trim(p_title), image_url = p_image_url, product_ids = p_product_ids,
     campaign_type = p_campaign_type,
     discount_type = CASE WHEN p_campaign_type = 'selfie_service' THEN NULL ELSE p_discount_type END,
@@ -6527,42 +6527,42 @@ BEGIN
     RAISE EXCEPTION 'campaign not found';
   END IF;
 
-  DELETE FROM resolutoo.campaign_product_discounts WHERE campaign_id = p_id;
+  DELETE FROM servitrine.campaign_product_discounts WHERE campaign_id = p_id;
   IF p_campaign_type = 'selfie_service' THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.campaign_product_discounts (id, campaign_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.campaign_product_discounts (id, campaign_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, p_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
-  RETURN resolutoo._campaign_json(p_id);
+  RETURN servitrine._campaign_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_campaign(text, text, text, text, text[], text, text, double precision, text, double precision, boolean, text, text, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_campaign(text, text, text, text, text[], text, text, double precision, text, double precision, boolean, text, text, jsonb) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- Público — carrossel/banner + checkout
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.list_active_campaigns()
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
-  SELECT COALESCE(jsonb_agg(resolutoo._campaign_json(id) ORDER BY created_at DESC), '[]'::jsonb)
-  FROM resolutoo.campaigns
+CREATE OR REPLACE FUNCTION servitrine.list_active_campaigns()
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
+  SELECT COALESCE(jsonb_agg(servitrine._campaign_json(id) ORDER BY created_at DESC), '[]'::jsonb)
+  FROM servitrine.campaigns
   WHERE active <> 0
     AND (starts_at IS NULL OR starts_at::timestamptz <= now())
     AND (expires_at IS NULL OR expires_at::timestamptz > now());
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.list_active_campaigns() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.list_active_campaigns() TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.get_campaign(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
-  SELECT resolutoo._campaign_json(id)
-  FROM resolutoo.campaigns
+CREATE OR REPLACE FUNCTION servitrine.get_campaign(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
+  SELECT servitrine._campaign_json(id)
+  FROM servitrine.campaigns
   WHERE id = p_id AND active <> 0
     AND (starts_at IS NULL OR starts_at::timestamptz <= now())
     AND (expires_at IS NULL OR expires_at::timestamptz > now());
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.get_campaign(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.get_campaign(text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- create_order: kit exige o pacote completo (nem mais, nem menos produtos
@@ -6571,9 +6571,9 @@ GRANT EXECUTE ON FUNCTION resolutoo.get_campaign(text) TO anon, authenticated;
 -- desconto sobre o valor total.
 -- ─────────────────────────────────────────────────────
 
-DROP FUNCTION IF EXISTS resolutoo.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text);
+DROP FUNCTION IF EXISTS servitrine.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.create_order(
+CREATE OR REPLACE FUNCTION servitrine.create_order(
   p_customer_name text,
   p_customer_whatsapp text,
   p_delivery_type text,
@@ -6588,10 +6588,10 @@ CREATE OR REPLACE FUNCTION resolutoo.create_order(
   p_coupon_code text DEFAULT NULL,
   p_campaign_id text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_item               jsonb;
-  v_product            resolutoo.products%ROWTYPE;
+  v_product            servitrine.products%ROWTYPE;
   v_quantity           bigint;
   v_subtotal           double precision := 0;
   v_shipping           double precision := 0;
@@ -6600,16 +6600,16 @@ DECLARE
   v_customer_id        text;
   v_order_id           text := gen_random_uuid()::text;
   v_item_id            text;
-  v_settings           resolutoo.shipping_settings%ROWTYPE;
+  v_settings           servitrine.shipping_settings%ROWTYPE;
   v_km                 double precision;
   v_birthdate          date;
-  v_campaign           resolutoo.campaigns%ROWTYPE;
-  v_coupon             resolutoo.coupons%ROWTYPE;
+  v_campaign           servitrine.campaigns%ROWTYPE;
+  v_coupon             servitrine.coupons%ROWTYPE;
   v_coupon_code        text;
-  v_grant              resolutoo.coupon_grants%ROWTYPE;
+  v_grant              servitrine.coupon_grants%ROWTYPE;
   v_is_targeted        boolean;
-  v_pd                 resolutoo.coupon_product_discounts%ROWTYPE;
-  v_cpd                resolutoo.campaign_product_discounts%ROWTYPE;
+  v_pd                 servitrine.coupon_product_discounts%ROWTYPE;
+  v_cpd                servitrine.campaign_product_discounts%ROWTYPE;
   v_item_total         double precision;
   v_total              double precision;
   v_submitted_ids      text[];
@@ -6646,7 +6646,7 @@ BEGIN
   END IF;
 
   IF p_campaign_id IS NOT NULL THEN
-    SELECT * INTO v_campaign FROM resolutoo.campaigns WHERE id = p_campaign_id;
+    SELECT * INTO v_campaign FROM servitrine.campaigns WHERE id = p_campaign_id;
     IF NOT FOUND OR v_campaign.active = 0
        OR (v_campaign.starts_at IS NOT NULL AND v_campaign.starts_at::timestamptz > now())
        OR (v_campaign.expires_at IS NOT NULL AND v_campaign.expires_at::timestamptz <= now()) THEN
@@ -6668,7 +6668,7 @@ BEGIN
   END IF;
 
   IF p_coupon_code IS NOT NULL AND trim(p_coupon_code) <> '' THEN
-    SELECT * INTO v_coupon FROM resolutoo.coupons WHERE upper(code) = upper(trim(p_coupon_code));
+    SELECT * INTO v_coupon FROM servitrine.coupons WHERE upper(code) = upper(trim(p_coupon_code));
     IF NOT FOUND THEN
       RAISE EXCEPTION 'coupon not found';
     END IF;
@@ -6688,15 +6688,15 @@ BEGIN
       RAISE EXCEPTION 'this coupon is only valid during your birthday month';
     END IF;
 
-    SELECT EXISTS(SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon.id) INTO v_is_targeted;
+    SELECT EXISTS(SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon.id) INTO v_is_targeted;
     IF v_is_targeted THEN
-      SELECT * INTO v_grant FROM resolutoo.coupon_grants
+      SELECT * INTO v_grant FROM servitrine.coupon_grants
         WHERE coupon_id = v_coupon.id AND customer_whatsapp = p_customer_whatsapp AND used_count < granted_uses
         FOR UPDATE;
       IF NOT FOUND THEN
         RAISE EXCEPTION 'this coupon is not available for your account';
       END IF;
-      UPDATE resolutoo.coupon_grants SET used_count = used_count + 1 WHERE id = v_grant.id;
+      UPDATE servitrine.coupon_grants SET used_count = used_count + 1 WHERE id = v_grant.id;
     END IF;
     v_coupon_code := v_coupon.code;
   END IF;
@@ -6707,7 +6707,7 @@ BEGIN
       RAISE EXCEPTION 'item quantity must be positive';
     END IF;
 
-    SELECT * INTO v_product FROM resolutoo.products
+    SELECT * INTO v_product FROM servitrine.products
       WHERE id = (v_item->>'product_id') FOR UPDATE;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'product % not found', v_item->>'product_id';
@@ -6723,7 +6723,7 @@ BEGIN
     v_subtotal := v_subtotal + v_item_total;
 
     IF v_coupon.kind = 'produto' THEN
-      SELECT * INTO v_pd FROM resolutoo.coupon_product_discounts
+      SELECT * INTO v_pd FROM servitrine.coupon_product_discounts
         WHERE coupon_id = v_coupon.id AND product_id = v_product.id;
       IF FOUND THEN
         IF v_pd.discount_type = 'percent' THEN
@@ -6735,7 +6735,7 @@ BEGIN
     END IF;
 
     IF v_campaign.id IS NOT NULL AND v_campaign.campaign_type = 'selfie_service' THEN
-      SELECT * INTO v_cpd FROM resolutoo.campaign_product_discounts
+      SELECT * INTO v_cpd FROM servitrine.campaign_product_discounts
         WHERE campaign_id = v_campaign.id AND product_id = v_product.id;
       IF FOUND THEN
         IF v_cpd.discount_type = 'percent' THEN
@@ -6748,8 +6748,8 @@ BEGIN
   END LOOP;
 
   IF p_delivery_type = 'entrega' THEN
-    SELECT * INTO v_settings FROM resolutoo.shipping_settings WHERE id = 1;
-    v_km := resolutoo._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
+    SELECT * INTO v_settings FROM servitrine.shipping_settings WHERE id = 1;
+    v_km := servitrine._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
     IF v_settings.max_km IS NOT NULL AND v_km > v_settings.max_km THEN
       RAISE EXCEPTION 'delivery address is % km away, which exceeds the maximum delivery range of % km', round(v_km::numeric, 1), v_settings.max_km;
     END IF;
@@ -6793,22 +6793,22 @@ BEGIN
         v_shipping_discount := v_shipping_discount + v_coupon.shipping_discount_value;
       END IF;
     END IF;
-    UPDATE resolutoo.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
+    UPDATE servitrine.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
   END IF;
 
   v_discount_amount := LEAST(GREATEST(v_discount_amount, 0), v_subtotal);
   v_shipping_discount := LEAST(GREATEST(v_shipping_discount, 0), v_shipping);
   v_total := (v_subtotal - v_discount_amount) + (v_shipping - v_shipping_discount);
 
-  SELECT id INTO v_customer_id FROM resolutoo.customers WHERE whatsapp = p_customer_whatsapp;
+  SELECT id INTO v_customer_id FROM servitrine.customers WHERE whatsapp = p_customer_whatsapp;
   IF v_customer_id IS NULL THEN
     v_customer_id := gen_random_uuid()::text;
-    INSERT INTO resolutoo.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
+    INSERT INTO servitrine.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
   ELSE
-    UPDATE resolutoo.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
+    UPDATE servitrine.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
   END IF;
 
-  INSERT INTO resolutoo.orders (
+  INSERT INTO servitrine.orders (
     id, customer_id, customer_name, customer_whatsapp, delivery_type,
     neighborhood, address, reference_point, payment_method, payment_status, status,
     shipping_price, total, customer_lat, customer_lng,
@@ -6821,20 +6821,20 @@ BEGIN
   );
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
-    SELECT * INTO v_product FROM resolutoo.products WHERE id = (v_item->>'product_id');
+    SELECT * INTO v_product FROM servitrine.products WHERE id = (v_item->>'product_id');
     v_quantity := (v_item->>'quantity')::bigint;
     v_item_id := gen_random_uuid()::text;
 
-    INSERT INTO resolutoo.order_items (id, order_id, product_id, product_name, unit_price, quantity)
+    INSERT INTO servitrine.order_items (id, order_id, product_id, product_name, unit_price, quantity)
       VALUES (v_item_id, v_order_id, v_product.id, v_product.name, v_product.price, v_quantity);
 
-    UPDATE resolutoo.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
+    UPDATE servitrine.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
   END LOOP;
 
-  RETURN resolutoo.get_order(v_order_id);
+  RETURN servitrine.get_order(v_order_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_crm_purchases_quantity.sql
@@ -6845,17 +6845,17 @@ GRANT EXECUTE ON FUNCTION resolutoo.create_order(text, text, text, text, text, t
 -- front sem virar uma contagem de linhas de pedido em vez de itens.
 -- =====================================================
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_crm_customers(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_crm_customers(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_settings resolutoo.shipping_settings%ROWTYPE;
+  v_settings servitrine.shipping_settings%ROWTYPE;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_settings FROM resolutoo.shipping_settings WHERE id = 1;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_settings FROM servitrine.shipping_settings WHERE id = 1;
 
   RETURN COALESCE((
     WITH paid_orders AS (
-      SELECT * FROM resolutoo.orders WHERE payment_status = 'pago'
+      SELECT * FROM servitrine.orders WHERE payment_status = 'pago'
     ),
     order_stats AS (
       SELECT
@@ -6874,7 +6874,7 @@ BEGIN
         jsonb_agg(jsonb_build_object('product_id', oi.product_id, 'created_at', o.created_at, 'quantity', oi.quantity)) AS purchases,
         SUM(oi.quantity) AS total_items
       FROM paid_orders o
-      JOIN resolutoo.order_items oi ON oi.order_id = o.id
+      JOIN servitrine.order_items oi ON oi.order_id = o.id
       GROUP BY o.customer_id
     ),
     last_location AS (
@@ -6894,10 +6894,10 @@ BEGIN
       'purchases', COALESCE(pe.purchases, '[]'::jsonb),
       'orders', COALESCE(os.orders, '[]'::jsonb),
       'distance_km', CASE WHEN ll.customer_lat IS NULL THEN NULL
-        ELSE round(resolutoo._distance_km(v_settings.store_lat, v_settings.store_lng, ll.customer_lat, ll.customer_lng)::numeric, 1)
+        ELSE round(servitrine._distance_km(v_settings.store_lat, v_settings.store_lng, ll.customer_lat, ll.customer_lng)::numeric, 1)
       END
     ) ORDER BY c.name)
-    FROM resolutoo.customers c
+    FROM servitrine.customers c
     LEFT JOIN order_stats os ON os.customer_id = c.id
     LEFT JOIN purchase_events pe ON pe.customer_id = c.id
     LEFT JOIN last_location ll ON ll.customer_id = c.id
@@ -6905,7 +6905,7 @@ BEGIN
   ), '[]'::jsonb);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_crm_customers(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_crm_customers(text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_hero_settings.sql
@@ -6918,32 +6918,32 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_crm_customers(text) TO anon, authentic
 -- estático padrão (asset local), sem quebrar o carrossel.
 -- =====================================================
 
-CREATE TABLE IF NOT EXISTS resolutoo.site_settings (
+CREATE TABLE IF NOT EXISTS servitrine.site_settings (
   id int PRIMARY KEY DEFAULT 1,
   hero_image_url text,
   CHECK (id = 1)
 );
 
-INSERT INTO resolutoo.site_settings (id, hero_image_url) VALUES (1, NULL) ON CONFLICT (id) DO NOTHING;
+INSERT INTO servitrine.site_settings (id, hero_image_url) VALUES (1, NULL) ON CONFLICT (id) DO NOTHING;
 
-ALTER TABLE resolutoo.site_settings ENABLE ROW LEVEL SECURITY;
-GRANT SELECT ON resolutoo.site_settings TO anon, authenticated;
-DROP POLICY IF EXISTS "sunset_anon_select_site_settings" ON resolutoo.site_settings;
-CREATE POLICY "sunset_anon_select_site_settings" ON resolutoo.site_settings
+ALTER TABLE servitrine.site_settings ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON servitrine.site_settings TO anon, authenticated;
+DROP POLICY IF EXISTS "sunset_anon_select_site_settings" ON servitrine.site_settings;
+CREATE POLICY "sunset_anon_select_site_settings" ON servitrine.site_settings
   FOR SELECT TO anon, authenticated USING (true);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_hero_image(p_token text, p_image_url text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_update_hero_image(p_token text, p_image_url text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_image_url IS NULL OR trim(p_image_url) = '' THEN
     RAISE EXCEPTION 'image is required';
   END IF;
-  UPDATE resolutoo.site_settings SET hero_image_url = p_image_url WHERE id = 1;
+  UPDATE servitrine.site_settings SET hero_image_url = p_image_url WHERE id = 1;
   RETURN jsonb_build_object('hero_image_url', p_image_url);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_hero_image(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_hero_image(text, text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_crm_segmentos.sql
@@ -6954,87 +6954,87 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_update_hero_image(text, text) TO anon,
 -- segmentações nomeadas e salvas, criadas a partir do filtro avançado —
 -- nome, descrição e o próprio critério do filtro (jsonb, mesmo formato
 -- que o front já monta), opcionalmente vinculadas a um cupom exclusivo
--- (resolutoo.coupons, criado pra exatamente os clientes daquele filtro) e/ou
+-- (servitrine.coupons, criado pra exatamente os clientes daquele filtro) e/ou
 -- uma campanha existente (só referência, campanha não é por-cliente).
 -- =====================================================
 
-CREATE TABLE IF NOT EXISTS resolutoo.crm_segments (
+CREATE TABLE IF NOT EXISTS servitrine.crm_segments (
   id               TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
   name             TEXT NOT NULL,
   description      TEXT,
   filter_criteria  JSONB NOT NULL,
-  coupon_id        TEXT REFERENCES resolutoo.coupons(id) ON DELETE SET NULL,
-  campaign_id      TEXT REFERENCES resolutoo.campaigns(id) ON DELETE SET NULL,
+  coupon_id        TEXT REFERENCES servitrine.coupons(id) ON DELETE SET NULL,
+  campaign_id      TEXT REFERENCES servitrine.campaigns(id) ON DELETE SET NULL,
   created_at       TEXT NOT NULL DEFAULT (now()::text)
 );
-ALTER TABLE resolutoo.crm_segments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE servitrine.crm_segments ENABLE ROW LEVEL SECURITY;
 
-CREATE OR REPLACE FUNCTION resolutoo._segment_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._segment_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', id, 'name', name, 'description', description, 'filter_criteria', filter_criteria,
     'coupon_id', coupon_id, 'campaign_id', campaign_id, 'created_at', created_at
-  ) FROM resolutoo.crm_segments WHERE id = p_id;
+  ) FROM servitrine.crm_segments WHERE id = p_id;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_list_segments(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_list_segments(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  RETURN COALESCE((SELECT jsonb_agg(resolutoo._segment_json(id) ORDER BY created_at DESC) FROM resolutoo.crm_segments), '[]'::jsonb);
+  PERFORM servitrine._require_admin(p_token);
+  RETURN COALESCE((SELECT jsonb_agg(servitrine._segment_json(id) ORDER BY created_at DESC) FROM servitrine.crm_segments), '[]'::jsonb);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_list_segments(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_list_segments(text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_segment(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_segment(
   p_token text, p_name text, p_description text, p_filter_criteria jsonb,
   p_coupon_id text DEFAULT NULL, p_campaign_id text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_name) = '' THEN
     RAISE EXCEPTION 'name is required';
   END IF;
-  INSERT INTO resolutoo.crm_segments (id, name, description, filter_criteria, coupon_id, campaign_id)
+  INSERT INTO servitrine.crm_segments (id, name, description, filter_criteria, coupon_id, campaign_id)
     VALUES (v_id, trim(p_name), NULLIF(trim(p_description), ''), p_filter_criteria, p_coupon_id, p_campaign_id);
-  RETURN resolutoo._segment_json(v_id);
+  RETURN servitrine._segment_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_segment(text, text, text, jsonb, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_segment(text, text, text, jsonb, text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_segment(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_segment(
   p_token text, p_id text, p_name text, p_description text, p_filter_criteria jsonb,
   p_coupon_id text DEFAULT NULL, p_campaign_id text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_name) = '' THEN
     RAISE EXCEPTION 'name is required';
   END IF;
-  UPDATE resolutoo.crm_segments SET
+  UPDATE servitrine.crm_segments SET
     name = trim(p_name), description = NULLIF(trim(p_description), ''),
     filter_criteria = p_filter_criteria, coupon_id = p_coupon_id, campaign_id = p_campaign_id
   WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'segment not found';
   END IF;
-  RETURN resolutoo._segment_json(p_id);
+  RETURN servitrine._segment_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_segment(text, text, text, text, jsonb, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_segment(text, text, text, text, jsonb, text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_delete_segment(p_token text, p_id text)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_delete_segment(p_token text, p_id text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  DELETE FROM resolutoo.crm_segments WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  DELETE FROM servitrine.crm_segments WHERE id = p_id;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_delete_segment(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_delete_segment(text, text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_cupom_editar.sql
@@ -7047,29 +7047,29 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_delete_segment(text, text) TO anon, au
 -- divulgado/usado mudando de natureza no meio do caminho).
 -- =====================================================
 
-DROP FUNCTION IF EXISTS resolutoo.admin_update_coupon(text, text, boolean, boolean, text, bigint);
+DROP FUNCTION IF EXISTS servitrine.admin_update_coupon(text, text, boolean, boolean, text, bigint);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_coupon(
   p_token text, p_id text, p_active boolean, p_allow_campaign_checkout boolean,
   p_expires_at text DEFAULT NULL, p_max_uses bigint DEFAULT NULL,
   p_discount_type text DEFAULT NULL, p_discount_value double precision DEFAULT NULL,
   p_product_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_kind text;
   v_pd jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_max_uses IS NOT NULL AND p_max_uses <= 0 THEN
     RAISE EXCEPTION 'max_uses must be positive';
   END IF;
-  SELECT kind INTO v_kind FROM resolutoo.coupons WHERE id = p_id;
+  SELECT kind INTO v_kind FROM servitrine.coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'coupon not found';
   END IF;
 
-  UPDATE resolutoo.coupons SET
+  UPDATE servitrine.coupons SET
     active = CASE WHEN p_active THEN 1 ELSE 0 END,
     allow_campaign_checkout = CASE WHEN p_allow_campaign_checkout THEN 1 ELSE 0 END,
     expires_at = NULLIF(trim(p_expires_at), ''),
@@ -7079,19 +7079,19 @@ BEGIN
   WHERE id = p_id;
 
   IF v_kind = 'produto' AND p_product_discounts IS NOT NULL THEN
-    DELETE FROM resolutoo.coupon_product_discounts WHERE coupon_id = p_id;
+    DELETE FROM servitrine.coupon_product_discounts WHERE coupon_id = p_id;
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, p_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
-  RETURN resolutoo._coupon_json(p_id);
+  RETURN servitrine._coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_coupon(text, text, boolean, boolean, text, bigint, text, double precision, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_coupon(text, text, boolean, boolean, text, bigint, text, double precision, jsonb) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_targeted_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_targeted_coupon(
   p_token text,
   p_id text,
   p_active boolean,
@@ -7106,14 +7106,14 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_update_targeted_coupon(
   p_shipping_discount_value double precision DEFAULT NULL,
   p_product_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_kind text;
   v_pd jsonb;
   v_has_products boolean := p_product_discounts IS NOT NULL AND jsonb_array_length(p_product_discounts) > 0;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  IF NOT EXISTS (SELECT 1 FROM resolutoo.coupons WHERE id = p_id) THEN
+  PERFORM servitrine._require_admin(p_token);
+  IF NOT EXISTS (SELECT 1 FROM servitrine.coupons WHERE id = p_id) THEN
     RAISE EXCEPTION 'coupon not found';
   END IF;
   IF p_max_uses IS NOT NULL AND p_max_uses <= 0 THEN
@@ -7124,7 +7124,7 @@ BEGIN
   -- kind='frete': discount_type/value é a taxa de frete em si (significado
   -- legado), shipping_discount_type/value fica null — mesma remapeação já
   -- usada em admin_create_targeted_coupon.
-  UPDATE resolutoo.coupons SET
+  UPDATE servitrine.coupons SET
     active = CASE WHEN p_active THEN 1 ELSE 0 END,
     kind = v_kind,
     discount_type = CASE WHEN v_kind = 'produto' THEN NULL WHEN v_kind = 'frete' THEN p_shipping_discount_type ELSE p_discount_type END,
@@ -7137,20 +7137,20 @@ BEGIN
     max_uses = p_max_uses
   WHERE id = p_id;
 
-  DELETE FROM resolutoo.coupon_product_discounts WHERE coupon_id = p_id;
+  DELETE FROM servitrine.coupon_product_discounts WHERE coupon_id = p_id;
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, p_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
-  UPDATE resolutoo.coupon_grants SET granted_uses = p_uses_per_customer WHERE coupon_id = p_id;
+  UPDATE servitrine.coupon_grants SET granted_uses = p_uses_per_customer WHERE coupon_id = p_id;
 
-  RETURN resolutoo._coupon_json(p_id);
+  RETURN servitrine._coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_targeted_coupon(text, text, boolean, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_targeted_coupon(text, text, boolean, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_rename_campaign_to_promotion.sql
@@ -7168,7 +7168,7 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_update_targeted_coupon(text, text, boo
 --
 -- Isto é um rename puro de identificadores (tabelas, colunas, funções,
 -- parâmetros, variáveis e mensagens de erro) — NENHUMA regra de negócio
--- muda. resolutoo.crm_segments e resolutoo.coupons não fazem parte deste
+-- muda. servitrine.crm_segments e servitrine.coupons não fazem parte deste
 -- sistema, mas cada um tem uma única coluna que referenciava o conceito
 -- renomeado (crm_segments.campaign_id e coupons.allow_campaign_checkout)
 -- e por isso também são ajustadas aqui, junto com as funções que leem/
@@ -7179,35 +7179,35 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_update_targeted_coupon(text, text, boo
 -- 1. Tabelas e colunas
 -- ─────────────────────────────────────────────────────
 
-ALTER TABLE IF EXISTS resolutoo.campaigns RENAME TO promotions;
-ALTER TABLE resolutoo.promotions RENAME COLUMN campaign_type TO promotion_type;
-ALTER TABLE resolutoo.promotions RENAME CONSTRAINT campaigns_has_discount TO promotions_has_discount;
-ALTER TABLE resolutoo.promotions RENAME CONSTRAINT campaigns_has_products TO promotions_has_products;
+ALTER TABLE IF EXISTS servitrine.campaigns RENAME TO promotions;
+ALTER TABLE servitrine.promotions RENAME COLUMN campaign_type TO promotion_type;
+ALTER TABLE servitrine.promotions RENAME CONSTRAINT campaigns_has_discount TO promotions_has_discount;
+ALTER TABLE servitrine.promotions RENAME CONSTRAINT campaigns_has_products TO promotions_has_products;
 
-ALTER TABLE IF EXISTS resolutoo.campaign_product_discounts RENAME TO promotion_product_discounts;
-ALTER TABLE resolutoo.promotion_product_discounts RENAME COLUMN campaign_id TO promotion_id;
-ALTER INDEX resolutoo.campaign_product_discounts_campaign_idx RENAME TO promotion_product_discounts_promotion_idx;
+ALTER TABLE IF EXISTS servitrine.campaign_product_discounts RENAME TO promotion_product_discounts;
+ALTER TABLE servitrine.promotion_product_discounts RENAME COLUMN campaign_id TO promotion_id;
+ALTER INDEX servitrine.campaign_product_discounts_campaign_idx RENAME TO promotion_product_discounts_promotion_idx;
 
-ALTER TABLE resolutoo.orders RENAME COLUMN campaign_id TO promotion_id;
+ALTER TABLE servitrine.orders RENAME COLUMN campaign_id TO promotion_id;
 
 -- Referência simples (não é dono da campanha/promoção, só um vínculo
 -- opcional) — a FK continua apontando certo porque a tabela foi
 -- renomeada, não recriada.
-ALTER TABLE resolutoo.crm_segments RENAME COLUMN campaign_id TO promotion_id;
+ALTER TABLE servitrine.crm_segments RENAME COLUMN campaign_id TO promotion_id;
 
 -- allow_campaign_checkout controla se um cupom pode ser combinado com o
 -- checkout de uma campanha/promoção — nome referenciava o conceito
 -- renomeado, então acompanha o rename.
-ALTER TABLE resolutoo.coupons RENAME COLUMN allow_campaign_checkout TO allow_promotion_checkout;
+ALTER TABLE servitrine.coupons RENAME COLUMN allow_campaign_checkout TO allow_promotion_checkout;
 
 -- ─────────────────────────────────────────────────────
 -- 2. Promoções — CRUD admin (ex-campanhas)
 -- ─────────────────────────────────────────────────────
 
-DROP FUNCTION IF EXISTS resolutoo._campaign_json(text);
+DROP FUNCTION IF EXISTS servitrine._campaign_json(text);
 
-CREATE OR REPLACE FUNCTION resolutoo._promotion_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._promotion_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', c.id, 'title', c.title, 'image_url', c.image_url, 'product_ids', to_jsonb(c.product_ids),
     'promotion_type', c.promotion_type,
@@ -7217,25 +7217,25 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, 
     'product_discounts', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'product_id', pd.product_id, 'discount_type', pd.discount_type, 'discount_value', pd.discount_value
-      )) FROM resolutoo.promotion_product_discounts pd WHERE pd.promotion_id = c.id
+      )) FROM servitrine.promotion_product_discounts pd WHERE pd.promotion_id = c.id
     ), '[]'::jsonb)
-  ) FROM resolutoo.promotions c WHERE c.id = p_id;
+  ) FROM servitrine.promotions c WHERE c.id = p_id;
 $$;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_list_campaigns(text);
+DROP FUNCTION IF EXISTS servitrine.admin_list_campaigns(text);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_list_promotions(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_list_promotions(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  RETURN COALESCE((SELECT jsonb_agg(resolutoo._promotion_json(id) ORDER BY created_at DESC) FROM resolutoo.promotions), '[]'::jsonb);
+  PERFORM servitrine._require_admin(p_token);
+  RETURN COALESCE((SELECT jsonb_agg(servitrine._promotion_json(id) ORDER BY created_at DESC) FROM servitrine.promotions), '[]'::jsonb);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_list_promotions(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_list_promotions(text) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_create_campaign(text, text, text, text[], text, text, double precision, text, double precision, text, text, jsonb);
+DROP FUNCTION IF EXISTS servitrine.admin_create_campaign(text, text, text, text[], text, text, double precision, text, double precision, text, text, jsonb);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_promotion(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_promotion(
   p_token text, p_title text, p_image_url text, p_product_ids text[],
   p_promotion_type text DEFAULT 'kit',
   p_discount_type text DEFAULT NULL, p_discount_value double precision DEFAULT NULL,
@@ -7243,12 +7243,12 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_create_promotion(
   p_starts_at text DEFAULT NULL, p_expires_at text DEFAULT NULL,
   p_product_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
   v_pd jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_title) = '' THEN
     RAISE EXCEPTION 'title is required';
   END IF;
@@ -7280,7 +7280,7 @@ BEGIN
     END IF;
   END IF;
 
-  INSERT INTO resolutoo.promotions (
+  INSERT INTO servitrine.promotions (
     id, title, image_url, product_ids, promotion_type, discount_type, discount_value,
     shipping_discount_type, shipping_discount_value, starts_at, expires_at
   ) VALUES (
@@ -7293,19 +7293,19 @@ BEGIN
 
   IF p_promotion_type = 'selfie_service' THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.promotion_product_discounts (id, promotion_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.promotion_product_discounts (id, promotion_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, v_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
-  RETURN resolutoo._promotion_json(v_id);
+  RETURN servitrine._promotion_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_promotion(text, text, text, text[], text, text, double precision, text, double precision, text, text, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_promotion(text, text, text, text[], text, text, double precision, text, double precision, text, text, jsonb) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_update_campaign(text, text, text, text, text[], text, text, double precision, text, double precision, boolean, text, text, jsonb);
+DROP FUNCTION IF EXISTS servitrine.admin_update_campaign(text, text, text, text, text[], text, text, double precision, text, double precision, boolean, text, text, jsonb);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_promotion(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_promotion(
   p_token text, p_id text, p_title text, p_image_url text, p_product_ids text[],
   p_promotion_type text,
   p_discount_type text, p_discount_value double precision,
@@ -7314,11 +7314,11 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_update_promotion(
   p_starts_at text DEFAULT NULL, p_expires_at text DEFAULT NULL,
   p_product_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_pd jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_title) = '' THEN
     RAISE EXCEPTION 'title is required';
   END IF;
@@ -7339,7 +7339,7 @@ BEGIN
     RAISE EXCEPTION 'a kit promotion needs a product discount and/or a shipping discount';
   END IF;
 
-  UPDATE resolutoo.promotions SET
+  UPDATE servitrine.promotions SET
     title = trim(p_title), image_url = p_image_url, product_ids = p_product_ids,
     promotion_type = p_promotion_type,
     discount_type = CASE WHEN p_promotion_type = 'selfie_service' THEN NULL ELSE p_discount_type END,
@@ -7352,68 +7352,68 @@ BEGIN
     RAISE EXCEPTION 'promotion not found';
   END IF;
 
-  DELETE FROM resolutoo.promotion_product_discounts WHERE promotion_id = p_id;
+  DELETE FROM servitrine.promotion_product_discounts WHERE promotion_id = p_id;
   IF p_promotion_type = 'selfie_service' THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.promotion_product_discounts (id, promotion_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.promotion_product_discounts (id, promotion_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, p_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
-  RETURN resolutoo._promotion_json(p_id);
+  RETURN servitrine._promotion_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_promotion(text, text, text, text, text[], text, text, double precision, text, double precision, boolean, text, text, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_promotion(text, text, text, text, text[], text, text, double precision, text, double precision, boolean, text, text, jsonb) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_delete_campaign(text, text);
+DROP FUNCTION IF EXISTS servitrine.admin_delete_campaign(text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_delete_promotion(p_token text, p_id text)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_delete_promotion(p_token text, p_id text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  DELETE FROM resolutoo.promotions WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  DELETE FROM servitrine.promotions WHERE id = p_id;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_delete_promotion(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_delete_promotion(text, text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- 3. Público — carrossel/banner + checkout (ex-campanhas)
 -- ─────────────────────────────────────────────────────
 
-DROP FUNCTION IF EXISTS resolutoo.list_active_campaigns();
+DROP FUNCTION IF EXISTS servitrine.list_active_campaigns();
 
-CREATE OR REPLACE FUNCTION resolutoo.list_active_promotions()
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
-  SELECT COALESCE(jsonb_agg(resolutoo._promotion_json(id) ORDER BY created_at DESC), '[]'::jsonb)
-  FROM resolutoo.promotions
+CREATE OR REPLACE FUNCTION servitrine.list_active_promotions()
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
+  SELECT COALESCE(jsonb_agg(servitrine._promotion_json(id) ORDER BY created_at DESC), '[]'::jsonb)
+  FROM servitrine.promotions
   WHERE active <> 0
     AND (starts_at IS NULL OR starts_at::timestamptz <= now())
     AND (expires_at IS NULL OR expires_at::timestamptz > now());
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.list_active_promotions() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.list_active_promotions() TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.get_campaign(text);
+DROP FUNCTION IF EXISTS servitrine.get_campaign(text);
 
-CREATE OR REPLACE FUNCTION resolutoo.get_promotion(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
-  SELECT resolutoo._promotion_json(id)
-  FROM resolutoo.promotions
+CREATE OR REPLACE FUNCTION servitrine.get_promotion(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
+  SELECT servitrine._promotion_json(id)
+  FROM servitrine.promotions
   WHERE id = p_id AND active <> 0
     AND (starts_at IS NULL OR starts_at::timestamptz <= now())
     AND (expires_at IS NULL OR expires_at::timestamptz > now());
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.get_promotion(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.get_promotion(text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- 4. Cupons — só o campo allow_campaign_checkout muda de nome
---    (o resto de resolutoo.coupons/coupon_grants/coupon_product_discounts
+--    (o resto de servitrine.coupons/coupon_grants/coupon_product_discounts
 --    é intocado, não faz parte deste rename)
 -- ─────────────────────────────────────────────────────
 
-DROP FUNCTION IF EXISTS resolutoo._coupon_json(text);
+DROP FUNCTION IF EXISTS servitrine._coupon_json(text);
 
-CREATE OR REPLACE FUNCTION resolutoo._coupon_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._coupon_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', c.id, 'code', c.code, 'kind', c.kind, 'discount_type', c.discount_type, 'discount_value', c.discount_value,
     'shipping_discount_type', c.shipping_discount_type, 'shipping_discount_value', c.shipping_discount_value,
@@ -7421,31 +7421,31 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, 
     'combinable_with_public', (c.combinable_with_public <> 0),
     'active', (c.active <> 0),
     'expires_at', c.expires_at, 'max_uses', c.max_uses, 'used_count', c.used_count, 'created_at', c.created_at,
-    'grant_count', (SELECT COUNT(*) FROM resolutoo.coupon_grants g WHERE g.coupon_id = c.id),
+    'grant_count', (SELECT COUNT(*) FROM servitrine.coupon_grants g WHERE g.coupon_id = c.id),
     'product_discounts', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'product_id', pd.product_id, 'discount_type', pd.discount_type, 'discount_value', pd.discount_value
-      )) FROM resolutoo.coupon_product_discounts pd WHERE pd.coupon_id = c.id
+      )) FROM servitrine.coupon_product_discounts pd WHERE pd.coupon_id = c.id
     ), '[]'::jsonb)
-  ) FROM resolutoo.coupons c WHERE c.id = p_id;
+  ) FROM servitrine.coupons c WHERE c.id = p_id;
 $$;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_create_coupon(text, text, text, text, double precision, boolean, text, bigint, jsonb);
+DROP FUNCTION IF EXISTS servitrine.admin_create_coupon(text, text, text, text, double precision, boolean, text, bigint, jsonb);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_coupon(
   p_token text, p_code text, p_kind text, p_discount_type text, p_discount_value double precision,
   p_allow_promotion_checkout boolean DEFAULT false,
   p_expires_at text DEFAULT NULL, p_max_uses bigint DEFAULT NULL,
   p_product_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
   v_code text := upper(trim(p_code));
   v_has_products boolean := p_product_discounts IS NOT NULL AND jsonb_array_length(p_product_discounts) > 0;
   v_pd jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF v_code = '' THEN
     RAISE EXCEPTION 'code is required';
   END IF;
@@ -7474,7 +7474,7 @@ BEGIN
     RAISE EXCEPTION 'max_uses must be positive';
   END IF;
   BEGIN
-    INSERT INTO resolutoo.coupons (id, code, kind, discount_type, discount_value, allow_promotion_checkout, expires_at, max_uses)
+    INSERT INTO servitrine.coupons (id, code, kind, discount_type, discount_value, allow_promotion_checkout, expires_at, max_uses)
       VALUES (
         v_id, v_code, p_kind,
         CASE WHEN p_kind = 'produto' THEN NULL ELSE p_discount_type END,
@@ -7488,7 +7488,7 @@ BEGIN
 
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (
           gen_random_uuid()::text, v_id, v_pd->>'product_id',
           v_pd->>'discount_type', (v_pd->>'discount_value')::double precision
@@ -7496,34 +7496,34 @@ BEGIN
     END LOOP;
   END IF;
 
-  RETURN resolutoo._coupon_json(v_id);
+  RETURN servitrine._coupon_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_coupon(text, text, text, text, double precision, boolean, text, bigint, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_coupon(text, text, text, text, double precision, boolean, text, bigint, jsonb) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_update_coupon(text, text, boolean, boolean, text, bigint, text, double precision, jsonb);
+DROP FUNCTION IF EXISTS servitrine.admin_update_coupon(text, text, boolean, boolean, text, bigint, text, double precision, jsonb);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_coupon(
   p_token text, p_id text, p_active boolean, p_allow_promotion_checkout boolean,
   p_expires_at text DEFAULT NULL, p_max_uses bigint DEFAULT NULL,
   p_discount_type text DEFAULT NULL, p_discount_value double precision DEFAULT NULL,
   p_product_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_kind text;
   v_pd jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_max_uses IS NOT NULL AND p_max_uses <= 0 THEN
     RAISE EXCEPTION 'max_uses must be positive';
   END IF;
-  SELECT kind INTO v_kind FROM resolutoo.coupons WHERE id = p_id;
+  SELECT kind INTO v_kind FROM servitrine.coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'coupon not found';
   END IF;
 
-  UPDATE resolutoo.coupons SET
+  UPDATE servitrine.coupons SET
     active = CASE WHEN p_active THEN 1 ELSE 0 END,
     allow_promotion_checkout = CASE WHEN p_allow_promotion_checkout THEN 1 ELSE 0 END,
     expires_at = NULLIF(trim(p_expires_at), ''),
@@ -7533,21 +7533,21 @@ BEGIN
   WHERE id = p_id;
 
   IF v_kind = 'produto' AND p_product_discounts IS NOT NULL THEN
-    DELETE FROM resolutoo.coupon_product_discounts WHERE coupon_id = p_id;
+    DELETE FROM servitrine.coupon_product_discounts WHERE coupon_id = p_id;
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, p_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
-  RETURN resolutoo._coupon_json(p_id);
+  RETURN servitrine._coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_coupon(text, text, boolean, boolean, text, bigint, text, double precision, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_coupon(text, text, boolean, boolean, text, bigint, text, double precision, jsonb) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_create_targeted_coupon(text, text, text[], bigint, boolean, text, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb);
+DROP FUNCTION IF EXISTS servitrine.admin_create_targeted_coupon(text, text, text[], bigint, boolean, text, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_targeted_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_targeted_coupon(
   p_token text,
   p_code text,
   p_customer_whatsapps text[],
@@ -7564,7 +7564,7 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_create_targeted_coupon(
   p_shipping_discount_value double precision DEFAULT NULL,
   p_product_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
   v_code text := upper(trim(p_code));
@@ -7573,7 +7573,7 @@ DECLARE
   v_has_products boolean := p_product_discounts IS NOT NULL AND jsonb_array_length(p_product_discounts) > 0;
   v_pd jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF v_code = '' THEN
     RAISE EXCEPTION 'code is required';
   END IF;
@@ -7623,7 +7623,7 @@ BEGIN
 
   BEGIN
     IF v_kind = 'frete' THEN
-      INSERT INTO resolutoo.coupons (
+      INSERT INTO servitrine.coupons (
         id, code, kind, discount_type, discount_value, allow_promotion_checkout,
         notify_customers, combinable_with_public, expires_at, max_uses
       ) VALUES (
@@ -7634,7 +7634,7 @@ BEGIN
         NULLIF(trim(p_expires_at), ''), p_max_uses
       );
     ELSE
-      INSERT INTO resolutoo.coupons (
+      INSERT INTO servitrine.coupons (
         id, code, kind, discount_type, discount_value,
         shipping_discount_type, shipping_discount_value, allow_promotion_checkout,
         notify_customers, combinable_with_public, expires_at, max_uses
@@ -7653,7 +7653,7 @@ BEGIN
 
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (
           gen_random_uuid()::text, v_id, v_pd->>'product_id',
           v_pd->>'discount_type', (v_pd->>'discount_value')::double precision
@@ -7662,18 +7662,18 @@ BEGIN
   END IF;
 
   FOREACH v_whatsapp IN ARRAY p_customer_whatsapps LOOP
-    INSERT INTO resolutoo.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses)
+    INSERT INTO servitrine.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses)
       VALUES (gen_random_uuid()::text, v_id, v_whatsapp, p_uses_per_customer);
   END LOOP;
 
-  RETURN resolutoo._coupon_json(v_id);
+  RETURN servitrine._coupon_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_targeted_coupon(text, text, text[], bigint, boolean, text, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_targeted_coupon(text, text, text[], bigint, boolean, text, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_update_targeted_coupon(text, text, boolean, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb);
+DROP FUNCTION IF EXISTS servitrine.admin_update_targeted_coupon(text, text, boolean, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_targeted_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_targeted_coupon(
   p_token text,
   p_id text,
   p_active boolean,
@@ -7688,14 +7688,14 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_update_targeted_coupon(
   p_shipping_discount_value double precision DEFAULT NULL,
   p_product_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_kind text;
   v_pd jsonb;
   v_has_products boolean := p_product_discounts IS NOT NULL AND jsonb_array_length(p_product_discounts) > 0;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  IF NOT EXISTS (SELECT 1 FROM resolutoo.coupons WHERE id = p_id) THEN
+  PERFORM servitrine._require_admin(p_token);
+  IF NOT EXISTS (SELECT 1 FROM servitrine.coupons WHERE id = p_id) THEN
     RAISE EXCEPTION 'coupon not found';
   END IF;
   IF p_max_uses IS NOT NULL AND p_max_uses <= 0 THEN
@@ -7703,7 +7703,7 @@ BEGIN
   END IF;
   v_kind := CASE WHEN v_has_products THEN 'produto' WHEN p_discount_type IS NOT NULL THEN 'desconto' ELSE 'frete' END;
 
-  UPDATE resolutoo.coupons SET
+  UPDATE servitrine.coupons SET
     active = CASE WHEN p_active THEN 1 ELSE 0 END,
     kind = v_kind,
     discount_type = CASE WHEN v_kind = 'produto' THEN NULL WHEN v_kind = 'frete' THEN p_shipping_discount_type ELSE p_discount_type END,
@@ -7716,35 +7716,35 @@ BEGIN
     max_uses = p_max_uses
   WHERE id = p_id;
 
-  DELETE FROM resolutoo.coupon_product_discounts WHERE coupon_id = p_id;
+  DELETE FROM servitrine.coupon_product_discounts WHERE coupon_id = p_id;
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, p_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
-  UPDATE resolutoo.coupon_grants SET granted_uses = p_uses_per_customer WHERE coupon_id = p_id;
+  UPDATE servitrine.coupon_grants SET granted_uses = p_uses_per_customer WHERE coupon_id = p_id;
 
-  RETURN resolutoo._coupon_json(p_id);
+  RETURN servitrine._coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_targeted_coupon(text, text, boolean, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_targeted_coupon(text, text, boolean, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.validate_coupon(text, text, text, text);
+DROP FUNCTION IF EXISTS servitrine.validate_coupon(text, text, text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.validate_coupon(
+CREATE OR REPLACE FUNCTION servitrine.validate_coupon(
   p_code text,
   p_promotion_id text DEFAULT NULL,
   p_customer_birthdate text DEFAULT NULL,
   p_customer_whatsapp text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
 DECLARE
-  v_coupon resolutoo.coupons%ROWTYPE;
+  v_coupon servitrine.coupons%ROWTYPE;
   v_is_targeted boolean;
 BEGIN
-  SELECT * INTO v_coupon FROM resolutoo.coupons WHERE upper(code) = upper(trim(p_code));
+  SELECT * INTO v_coupon FROM servitrine.coupons WHERE upper(code) = upper(trim(p_code));
   IF NOT FOUND THEN
     RAISE EXCEPTION 'coupon not found';
   END IF;
@@ -7767,13 +7767,13 @@ BEGIN
     END IF;
   END IF;
 
-  SELECT EXISTS(SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon.id) INTO v_is_targeted;
+  SELECT EXISTS(SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon.id) INTO v_is_targeted;
   IF v_is_targeted THEN
     IF p_customer_whatsapp IS NULL OR trim(p_customer_whatsapp) = '' THEN
       RAISE EXCEPTION 'this coupon is not available for your account';
     END IF;
     IF NOT EXISTS (
-      SELECT 1 FROM resolutoo.coupon_grants
+      SELECT 1 FROM servitrine.coupon_grants
       WHERE coupon_id = v_coupon.id AND customer_whatsapp = p_customer_whatsapp AND used_count < granted_uses
     ) THEN
       RAISE EXCEPTION 'this coupon is not available for your account';
@@ -7788,28 +7788,28 @@ BEGIN
     'product_discounts', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'product_id', pd.product_id, 'discount_type', pd.discount_type, 'discount_value', pd.discount_value
-      )) FROM resolutoo.coupon_product_discounts pd WHERE pd.coupon_id = v_coupon.id
+      )) FROM servitrine.coupon_product_discounts pd WHERE pd.coupon_id = v_coupon.id
     ), '[]'::jsonb)
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.validate_coupon(text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.validate_coupon(text, text, text, text) TO anon, authenticated;
 
--- resolutoo.list_customer_coupons(text) não referencia campaign_id nem
+-- servitrine.list_customer_coupons(text) não referencia campaign_id nem
 -- allow_campaign_checkout na sua versão atual (sunset_cupom_exclusivo_v2.sql)
 -- — não precisa de nenhuma alteração, então não é recriada aqui.
 
 -- ─────────────────────────────────────────────────────
 -- 5. create_order — RPC de checkout (payment-critical). Mesmo nome
 --    (usada tanto pelo catálogo quanto pelo checkout de banner), só
---    p_campaign_id/v_campaign/resolutoo.campaigns/resolutoo.campaign_product_
+--    p_campaign_id/v_campaign/servitrine.campaigns/servitrine.campaign_product_
 --    discounts/allow_campaign_checkout mudam de nome. Nenhuma regra de
 --    negócio muda.
 -- ─────────────────────────────────────────────────────
 
-DROP FUNCTION IF EXISTS resolutoo.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text);
+DROP FUNCTION IF EXISTS servitrine.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.create_order(
+CREATE OR REPLACE FUNCTION servitrine.create_order(
   p_customer_name text,
   p_customer_whatsapp text,
   p_delivery_type text,
@@ -7824,10 +7824,10 @@ CREATE OR REPLACE FUNCTION resolutoo.create_order(
   p_coupon_code text DEFAULT NULL,
   p_promotion_id text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_item               jsonb;
-  v_product            resolutoo.products%ROWTYPE;
+  v_product            servitrine.products%ROWTYPE;
   v_quantity           bigint;
   v_subtotal           double precision := 0;
   v_shipping           double precision := 0;
@@ -7836,16 +7836,16 @@ DECLARE
   v_customer_id        text;
   v_order_id           text := gen_random_uuid()::text;
   v_item_id            text;
-  v_settings           resolutoo.shipping_settings%ROWTYPE;
+  v_settings           servitrine.shipping_settings%ROWTYPE;
   v_km                 double precision;
   v_birthdate          date;
-  v_promotion          resolutoo.promotions%ROWTYPE;
-  v_coupon             resolutoo.coupons%ROWTYPE;
+  v_promotion          servitrine.promotions%ROWTYPE;
+  v_coupon             servitrine.coupons%ROWTYPE;
   v_coupon_code        text;
-  v_grant              resolutoo.coupon_grants%ROWTYPE;
+  v_grant              servitrine.coupon_grants%ROWTYPE;
   v_is_targeted        boolean;
-  v_pd                 resolutoo.coupon_product_discounts%ROWTYPE;
-  v_cpd                resolutoo.promotion_product_discounts%ROWTYPE;
+  v_pd                 servitrine.coupon_product_discounts%ROWTYPE;
+  v_cpd                servitrine.promotion_product_discounts%ROWTYPE;
   v_item_total         double precision;
   v_total              double precision;
   v_submitted_ids      text[];
@@ -7882,7 +7882,7 @@ BEGIN
   END IF;
 
   IF p_promotion_id IS NOT NULL THEN
-    SELECT * INTO v_promotion FROM resolutoo.promotions WHERE id = p_promotion_id;
+    SELECT * INTO v_promotion FROM servitrine.promotions WHERE id = p_promotion_id;
     IF NOT FOUND OR v_promotion.active = 0
        OR (v_promotion.starts_at IS NOT NULL AND v_promotion.starts_at::timestamptz > now())
        OR (v_promotion.expires_at IS NOT NULL AND v_promotion.expires_at::timestamptz <= now()) THEN
@@ -7904,7 +7904,7 @@ BEGIN
   END IF;
 
   IF p_coupon_code IS NOT NULL AND trim(p_coupon_code) <> '' THEN
-    SELECT * INTO v_coupon FROM resolutoo.coupons WHERE upper(code) = upper(trim(p_coupon_code));
+    SELECT * INTO v_coupon FROM servitrine.coupons WHERE upper(code) = upper(trim(p_coupon_code));
     IF NOT FOUND THEN
       RAISE EXCEPTION 'coupon not found';
     END IF;
@@ -7924,15 +7924,15 @@ BEGIN
       RAISE EXCEPTION 'this coupon is only valid during your birthday month';
     END IF;
 
-    SELECT EXISTS(SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon.id) INTO v_is_targeted;
+    SELECT EXISTS(SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon.id) INTO v_is_targeted;
     IF v_is_targeted THEN
-      SELECT * INTO v_grant FROM resolutoo.coupon_grants
+      SELECT * INTO v_grant FROM servitrine.coupon_grants
         WHERE coupon_id = v_coupon.id AND customer_whatsapp = p_customer_whatsapp AND used_count < granted_uses
         FOR UPDATE;
       IF NOT FOUND THEN
         RAISE EXCEPTION 'this coupon is not available for your account';
       END IF;
-      UPDATE resolutoo.coupon_grants SET used_count = used_count + 1 WHERE id = v_grant.id;
+      UPDATE servitrine.coupon_grants SET used_count = used_count + 1 WHERE id = v_grant.id;
     END IF;
     v_coupon_code := v_coupon.code;
   END IF;
@@ -7943,7 +7943,7 @@ BEGIN
       RAISE EXCEPTION 'item quantity must be positive';
     END IF;
 
-    SELECT * INTO v_product FROM resolutoo.products
+    SELECT * INTO v_product FROM servitrine.products
       WHERE id = (v_item->>'product_id') FOR UPDATE;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'product % not found', v_item->>'product_id';
@@ -7959,7 +7959,7 @@ BEGIN
     v_subtotal := v_subtotal + v_item_total;
 
     IF v_coupon.kind = 'produto' THEN
-      SELECT * INTO v_pd FROM resolutoo.coupon_product_discounts
+      SELECT * INTO v_pd FROM servitrine.coupon_product_discounts
         WHERE coupon_id = v_coupon.id AND product_id = v_product.id;
       IF FOUND THEN
         IF v_pd.discount_type = 'percent' THEN
@@ -7971,7 +7971,7 @@ BEGIN
     END IF;
 
     IF v_promotion.id IS NOT NULL AND v_promotion.promotion_type = 'selfie_service' THEN
-      SELECT * INTO v_cpd FROM resolutoo.promotion_product_discounts
+      SELECT * INTO v_cpd FROM servitrine.promotion_product_discounts
         WHERE promotion_id = v_promotion.id AND product_id = v_product.id;
       IF FOUND THEN
         IF v_cpd.discount_type = 'percent' THEN
@@ -7984,8 +7984,8 @@ BEGIN
   END LOOP;
 
   IF p_delivery_type = 'entrega' THEN
-    SELECT * INTO v_settings FROM resolutoo.shipping_settings WHERE id = 1;
-    v_km := resolutoo._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
+    SELECT * INTO v_settings FROM servitrine.shipping_settings WHERE id = 1;
+    v_km := servitrine._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
     IF v_settings.max_km IS NOT NULL AND v_km > v_settings.max_km THEN
       RAISE EXCEPTION 'delivery address is % km away, which exceeds the maximum delivery range of % km', round(v_km::numeric, 1), v_settings.max_km;
     END IF;
@@ -8029,22 +8029,22 @@ BEGIN
         v_shipping_discount := v_shipping_discount + v_coupon.shipping_discount_value;
       END IF;
     END IF;
-    UPDATE resolutoo.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
+    UPDATE servitrine.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
   END IF;
 
   v_discount_amount := LEAST(GREATEST(v_discount_amount, 0), v_subtotal);
   v_shipping_discount := LEAST(GREATEST(v_shipping_discount, 0), v_shipping);
   v_total := (v_subtotal - v_discount_amount) + (v_shipping - v_shipping_discount);
 
-  SELECT id INTO v_customer_id FROM resolutoo.customers WHERE whatsapp = p_customer_whatsapp;
+  SELECT id INTO v_customer_id FROM servitrine.customers WHERE whatsapp = p_customer_whatsapp;
   IF v_customer_id IS NULL THEN
     v_customer_id := gen_random_uuid()::text;
-    INSERT INTO resolutoo.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
+    INSERT INTO servitrine.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
   ELSE
-    UPDATE resolutoo.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
+    UPDATE servitrine.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
   END IF;
 
-  INSERT INTO resolutoo.orders (
+  INSERT INTO servitrine.orders (
     id, customer_id, customer_name, customer_whatsapp, delivery_type,
     neighborhood, address, reference_point, payment_method, payment_status, status,
     shipping_price, total, customer_lat, customer_lng,
@@ -8057,20 +8057,20 @@ BEGIN
   );
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
-    SELECT * INTO v_product FROM resolutoo.products WHERE id = (v_item->>'product_id');
+    SELECT * INTO v_product FROM servitrine.products WHERE id = (v_item->>'product_id');
     v_quantity := (v_item->>'quantity')::bigint;
     v_item_id := gen_random_uuid()::text;
 
-    INSERT INTO resolutoo.order_items (id, order_id, product_id, product_name, unit_price, quantity)
+    INSERT INTO servitrine.order_items (id, order_id, product_id, product_name, unit_price, quantity)
       VALUES (v_item_id, v_order_id, v_product.id, v_product.name, v_product.price, v_quantity);
 
-    UPDATE resolutoo.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
+    UPDATE servitrine.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
   END LOOP;
 
-  RETURN resolutoo.get_order(v_order_id);
+  RETURN servitrine.get_order(v_order_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- 6. get_order — mesmo nome, só o campo campaign_id vira promotion_id
@@ -8078,14 +8078,14 @@ GRANT EXECUTE ON FUNCTION resolutoo.create_order(text, text, text, text, text, t
 --    por isso não pode ganhar nenhum campo novo aqui).
 -- ─────────────────────────────────────────────────────
 
-DROP FUNCTION IF EXISTS resolutoo.get_order(text);
+DROP FUNCTION IF EXISTS servitrine.get_order(text);
 
-CREATE OR REPLACE FUNCTION resolutoo.get_order(p_order_id text)
+CREATE OR REPLACE FUNCTION servitrine.get_order(p_order_id text)
 RETURNS jsonb
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = resolutoo, public
+SET search_path = servitrine, public
 AS $$
   SELECT jsonb_build_object(
     'id', o.id,
@@ -8124,19 +8124,19 @@ AS $$
         'unit_price', oi.unit_price,
         'quantity', oi.quantity
       ))
-      FROM resolutoo.order_items oi WHERE oi.order_id = o.id
+      FROM servitrine.order_items oi WHERE oi.order_id = o.id
     ), '[]'::jsonb)
   )
-  FROM resolutoo.orders o
-  LEFT JOIN resolutoo.motoboys m ON m.id = o.motoboy_id
+  FROM servitrine.orders o
+  LEFT JOIN servitrine.motoboys m ON m.id = o.motoboy_id
   WHERE o.id = p_order_id;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.get_order(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.get_order(text) TO anon, authenticated;
 
--- resolutoo._get_order_admin, resolutoo.admin_list_orders e
--- resolutoo.admin_update_order_status (sunset_comissao_origem_pedido.sql)
+-- servitrine._get_order_admin, servitrine.admin_list_orders e
+-- servitrine.admin_update_order_status (sunset_comissao_origem_pedido.sql)
 -- não referenciam campaign_id diretamente — _get_order_admin só faz
--- resolutoo.get_order(...) || jsonb_build_object(sold_by_*), então herda o
+-- servitrine.get_order(...) || jsonb_build_object(sold_by_*), então herda o
 -- campo já renomeado (promotion_id) por tabela. Nenhuma das três precisa
 -- ser recriada aqui.
 
@@ -8145,15 +8145,15 @@ GRANT EXECUTE ON FUNCTION resolutoo.get_order(text) TO anon, authenticated;
 --    viram promotion_orders/promotion_discount, mesmo nome de função)
 -- ─────────────────────────────────────────────────────
 
-DROP FUNCTION IF EXISTS resolutoo.admin_financeiro_timeseries(text, bigint);
+DROP FUNCTION IF EXISTS servitrine.admin_financeiro_timeseries(text, bigint);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_financeiro_timeseries(p_token text, p_days bigint DEFAULT 30)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_financeiro_timeseries(p_token text, p_days bigint DEFAULT 30)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_days bigint := GREATEST(LEAST(COALESCE(p_days, 30), 180), 1);
   v_result jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
       'date', d.day,
@@ -8175,81 +8175,81 @@ BEGIN
         SUM(discount_amount + shipping_discount) FILTER (WHERE coupon_code IS NOT NULL) AS coupon_discount,
         COUNT(*) FILTER (WHERE promotion_id IS NOT NULL) AS promotion_orders,
         SUM(discount_amount + shipping_discount) FILTER (WHERE promotion_id IS NOT NULL) AS promotion_discount
-      FROM resolutoo.orders
+      FROM servitrine.orders
       WHERE payment_status = 'pago' AND created_at::date = d.day::date
     ) o ON true
     LEFT JOIN LATERAL (
       SELECT SUM(oi.quantity) AS qty
-      FROM resolutoo.order_items oi JOIN resolutoo.orders ord ON ord.id = oi.order_id
+      FROM servitrine.order_items oi JOIN servitrine.orders ord ON ord.id = oi.order_id
       WHERE ord.payment_status = 'pago' AND ord.created_at::date = d.day::date
     ) q ON true;
 
   RETURN v_result;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_financeiro_timeseries(text, bigint) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_financeiro_timeseries(text, bigint) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
--- 8. CRM — resolutoo.crm_segments.campaign_id vira promotion_id (só a
+-- 8. CRM — servitrine.crm_segments.campaign_id vira promotion_id (só a
 --    referência ao banner mudou de nome; segmentação em si é
 --    intocada). admin_list_segments e admin_delete_segment não
 --    referenciam a coluna, não precisam ser recriadas.
 -- ─────────────────────────────────────────────────────
 
-DROP FUNCTION IF EXISTS resolutoo._segment_json(text);
+DROP FUNCTION IF EXISTS servitrine._segment_json(text);
 
-CREATE OR REPLACE FUNCTION resolutoo._segment_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._segment_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', id, 'name', name, 'description', description, 'filter_criteria', filter_criteria,
     'coupon_id', coupon_id, 'promotion_id', promotion_id, 'created_at', created_at
-  ) FROM resolutoo.crm_segments WHERE id = p_id;
+  ) FROM servitrine.crm_segments WHERE id = p_id;
 $$;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_create_segment(text, text, text, jsonb, text, text);
+DROP FUNCTION IF EXISTS servitrine.admin_create_segment(text, text, text, jsonb, text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_segment(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_segment(
   p_token text, p_name text, p_description text, p_filter_criteria jsonb,
   p_coupon_id text DEFAULT NULL, p_promotion_id text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_name) = '' THEN
     RAISE EXCEPTION 'name is required';
   END IF;
-  INSERT INTO resolutoo.crm_segments (id, name, description, filter_criteria, coupon_id, promotion_id)
+  INSERT INTO servitrine.crm_segments (id, name, description, filter_criteria, coupon_id, promotion_id)
     VALUES (v_id, trim(p_name), NULLIF(trim(p_description), ''), p_filter_criteria, p_coupon_id, p_promotion_id);
-  RETURN resolutoo._segment_json(v_id);
+  RETURN servitrine._segment_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_segment(text, text, text, jsonb, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_segment(text, text, text, jsonb, text, text) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_update_segment(text, text, text, text, jsonb, text, text);
+DROP FUNCTION IF EXISTS servitrine.admin_update_segment(text, text, text, text, jsonb, text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_segment(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_segment(
   p_token text, p_id text, p_name text, p_description text, p_filter_criteria jsonb,
   p_coupon_id text DEFAULT NULL, p_promotion_id text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_name) = '' THEN
     RAISE EXCEPTION 'name is required';
   END IF;
-  UPDATE resolutoo.crm_segments SET
+  UPDATE servitrine.crm_segments SET
     name = trim(p_name), description = NULLIF(trim(p_description), ''),
     filter_criteria = p_filter_criteria, coupon_id = p_coupon_id, promotion_id = p_promotion_id
   WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'segment not found';
   END IF;
-  RETURN resolutoo._segment_json(p_id);
+  RETURN servitrine._segment_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_segment(text, text, text, text, jsonb, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_segment(text, text, text, text, jsonb, text, text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_crm_campanhas_eventos.sql
@@ -8271,10 +8271,10 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_update_segment(text, text, text, text,
 -- critério novo ganha o cupom — idempotente, não duplica concessão.
 -- =====================================================
 
-CREATE TABLE IF NOT EXISTS resolutoo.crm_segment_coupons (
+CREATE TABLE IF NOT EXISTS servitrine.crm_segment_coupons (
   id                 TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
-  segment_id         TEXT NOT NULL REFERENCES resolutoo.crm_segments(id) ON DELETE CASCADE,
-  coupon_id          TEXT NOT NULL REFERENCES resolutoo.coupons(id) ON DELETE CASCADE,
+  segment_id         TEXT NOT NULL REFERENCES servitrine.crm_segments(id) ON DELETE CASCADE,
+  coupon_id          TEXT NOT NULL REFERENCES servitrine.coupons(id) ON DELETE CASCADE,
   orientation        TEXT NOT NULL CHECK (orientation IN ('segmento', 'evento')),
   trigger_criteria   JSONB,
   message_template   TEXT NOT NULL,
@@ -8282,31 +8282,31 @@ CREATE TABLE IF NOT EXISTS resolutoo.crm_segment_coupons (
   last_fired_at      TEXT,
   created_at         TEXT NOT NULL DEFAULT (now()::text)
 );
-CREATE INDEX IF NOT EXISTS crm_segment_coupons_segment_idx ON resolutoo.crm_segment_coupons (segment_id);
-ALTER TABLE resolutoo.crm_segment_coupons ENABLE ROW LEVEL SECURITY;
+CREATE INDEX IF NOT EXISTS crm_segment_coupons_segment_idx ON servitrine.crm_segment_coupons (segment_id);
+ALTER TABLE servitrine.crm_segment_coupons ENABLE ROW LEVEL SECURITY;
 
-CREATE OR REPLACE FUNCTION resolutoo._campanha_coupon_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._campanha_coupon_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', id, 'segment_id', segment_id, 'coupon_id', coupon_id, 'orientation', orientation,
     'trigger_criteria', trigger_criteria, 'message_template', message_template,
     'uses_per_customer', uses_per_customer, 'fired_at', last_fired_at, 'created_at', created_at
-  ) FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  ) FROM servitrine.crm_segment_coupons WHERE id = p_id;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_list_campanha_coupons(p_token text, p_segment_id text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_list_campanha_coupons(p_token text, p_segment_id text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   RETURN COALESCE((
-    SELECT jsonb_agg(resolutoo._campanha_coupon_json(id) ORDER BY created_at DESC)
-    FROM resolutoo.crm_segment_coupons WHERE segment_id = p_segment_id
+    SELECT jsonb_agg(servitrine._campanha_coupon_json(id) ORDER BY created_at DESC)
+    FROM servitrine.crm_segment_coupons WHERE segment_id = p_segment_id
   ), '[]'::jsonb);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_list_campanha_coupons(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_list_campanha_coupons(text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_campanha_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_campanha_coupon(
   p_token text,
   p_segment_id text,
   p_orientation text,
@@ -8325,9 +8325,9 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_create_campanha_coupon(
   p_shipping_discount_value double precision DEFAULT NULL,
   p_product_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_segment       resolutoo.crm_segments%ROWTYPE;
+  v_segment       servitrine.crm_segments%ROWTYPE;
   v_coupon_id     text := gen_random_uuid()::text;
   v_row_id        text := gen_random_uuid()::text;
   v_code          text := upper(trim(p_code));
@@ -8336,7 +8336,7 @@ DECLARE
   v_pd            jsonb;
   v_whatsapp      text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF v_code = '' THEN
     RAISE EXCEPTION 'code is required';
   END IF;
@@ -8350,7 +8350,7 @@ BEGIN
     RAISE EXCEPTION 'max_uses must be positive';
   END IF;
 
-  SELECT * INTO v_segment FROM resolutoo.crm_segments WHERE id = p_segment_id;
+  SELECT * INTO v_segment FROM servitrine.crm_segments WHERE id = p_segment_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'segment not found';
   END IF;
@@ -8373,7 +8373,7 @@ BEGIN
   v_kind := CASE WHEN v_has_products THEN 'produto' WHEN p_discount_type IS NOT NULL THEN 'desconto' ELSE 'frete' END;
 
   BEGIN
-    INSERT INTO resolutoo.coupons (
+    INSERT INTO servitrine.coupons (
       id, code, kind, discount_type, discount_value, shipping_discount_type, shipping_discount_value,
       combinable_with_public, allow_promotion_checkout, expires_at, max_uses
     ) VALUES (
@@ -8392,12 +8392,12 @@ BEGIN
 
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, v_coupon_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
-  INSERT INTO resolutoo.crm_segment_coupons (
+  INSERT INTO servitrine.crm_segment_coupons (
     id, segment_id, coupon_id, orientation, trigger_criteria, message_template, uses_per_customer, last_fired_at
   ) VALUES (
     v_row_id, p_segment_id, v_coupon_id, p_orientation, p_trigger_criteria,
@@ -8412,32 +8412,32 @@ BEGIN
   IF p_orientation = 'segmento' THEN
     FOREACH v_whatsapp IN ARRAY p_customer_whatsapps LOOP
       IF v_whatsapp IS NOT NULL AND trim(v_whatsapp) <> '' THEN
-        INSERT INTO resolutoo.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
+        INSERT INTO servitrine.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
           SELECT gen_random_uuid()::text, v_coupon_id, v_whatsapp, p_uses_per_customer, 0
           WHERE NOT EXISTS (
-            SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon_id AND customer_whatsapp = v_whatsapp
+            SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon_id AND customer_whatsapp = v_whatsapp
           );
       END IF;
     END LOOP;
   END IF;
 
-  RETURN resolutoo._campanha_coupon_json(v_row_id);
+  RETURN servitrine._campanha_coupon_json(v_row_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_campanha_coupon(text, text, text, text, text, text[], jsonb, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_campanha_coupon(text, text, text, text, text, text[], jsonb, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
 
 -- Reavalia uma campanha orientation='evento' contra a lista atual de
 -- whatsapps que casam com trigger_criteria (calculada no front) —
 -- concede o cupom só pra quem ainda não tinha, idempotente.
-CREATE OR REPLACE FUNCTION resolutoo.admin_fire_campanha_event(p_token text, p_id text, p_customer_whatsapps text[])
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_fire_campanha_event(p_token text, p_id text, p_customer_whatsapps text[])
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_row      resolutoo.crm_segment_coupons%ROWTYPE;
+  v_row      servitrine.crm_segment_coupons%ROWTYPE;
   v_whatsapp text;
   v_newly    text[] := '{}';
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_row FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_row FROM servitrine.crm_segment_coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha coupon not found';
   END IF;
@@ -8449,92 +8449,92 @@ BEGIN
     IF v_whatsapp IS NULL OR trim(v_whatsapp) = '' THEN
       CONTINUE;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_row.coupon_id AND customer_whatsapp = v_whatsapp) THEN
-      INSERT INTO resolutoo.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
+    IF NOT EXISTS (SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_row.coupon_id AND customer_whatsapp = v_whatsapp) THEN
+      INSERT INTO servitrine.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
         VALUES (gen_random_uuid()::text, v_row.coupon_id, v_whatsapp, v_row.uses_per_customer, 0);
       v_newly := array_append(v_newly, v_whatsapp);
     END IF;
   END LOOP;
 
   IF array_length(v_newly, 1) > 0 THEN
-    UPDATE resolutoo.crm_segment_coupons SET last_fired_at = now()::text WHERE id = p_id;
+    UPDATE servitrine.crm_segment_coupons SET last_fired_at = now()::text WHERE id = p_id;
   END IF;
 
   RETURN jsonb_build_object('newly_granted', to_jsonb(v_newly));
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_fire_campanha_event(text, text, text[]) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_fire_campanha_event(text, text, text[]) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_delete_campanha_coupon(p_token text, p_id text)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_delete_campanha_coupon(p_token text, p_id text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  -- Não apaga resolutoo.coupons — o admin pode querer manter o cupom em uso
+  PERFORM servitrine._require_admin(p_token);
+  -- Não apaga servitrine.coupons — o admin pode querer manter o cupom em uso
   -- mesmo desvinculado da campanha (só remove a linha de vínculo).
-  DELETE FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  DELETE FROM servitrine.crm_segment_coupons WHERE id = p_id;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_delete_campanha_coupon(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_delete_campanha_coupon(text, text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- crm_segments perde os vínculos diretos com cupom/promoção — o vínculo
 -- agora é só via crm_segment_coupons (segmento -> campanha -> cupom).
 -- ─────────────────────────────────────────────────────
-ALTER TABLE resolutoo.crm_segments DROP COLUMN IF EXISTS coupon_id;
+ALTER TABLE servitrine.crm_segments DROP COLUMN IF EXISTS coupon_id;
 
-CREATE OR REPLACE FUNCTION resolutoo._segment_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._segment_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', id, 'name', name, 'description', description, 'filter_criteria', filter_criteria, 'created_at', created_at
-  ) FROM resolutoo.crm_segments WHERE id = p_id;
+  ) FROM servitrine.crm_segments WHERE id = p_id;
 $$;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_create_segment(text, text, text, jsonb, text, text);
+DROP FUNCTION IF EXISTS servitrine.admin_create_segment(text, text, text, jsonb, text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_segment(p_token text, p_name text, p_description text, p_filter_criteria jsonb)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_create_segment(p_token text, p_name text, p_description text, p_filter_criteria jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_name) = '' THEN
     RAISE EXCEPTION 'name is required';
   END IF;
-  INSERT INTO resolutoo.crm_segments (id, name, description, filter_criteria)
+  INSERT INTO servitrine.crm_segments (id, name, description, filter_criteria)
     VALUES (v_id, trim(p_name), NULLIF(trim(p_description), ''), p_filter_criteria);
-  RETURN resolutoo._segment_json(v_id);
+  RETURN servitrine._segment_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_segment(text, text, text, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_segment(text, text, text, jsonb) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_update_segment(text, text, text, text, jsonb, text, text);
+DROP FUNCTION IF EXISTS servitrine.admin_update_segment(text, text, text, text, jsonb, text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_segment(p_token text, p_id text, p_name text, p_description text, p_filter_criteria jsonb)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_update_segment(p_token text, p_id text, p_name text, p_description text, p_filter_criteria jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_name) = '' THEN
     RAISE EXCEPTION 'name is required';
   END IF;
-  UPDATE resolutoo.crm_segments SET
+  UPDATE servitrine.crm_segments SET
     name = trim(p_name), description = NULLIF(trim(p_description), ''), filter_criteria = p_filter_criteria
   WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'segment not found';
   END IF;
-  RETURN resolutoo._segment_json(p_id);
+  RETURN servitrine._segment_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_segment(text, text, text, text, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_segment(text, text, text, text, jsonb) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_list_segments(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_list_segments(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  RETURN COALESCE((SELECT jsonb_agg(resolutoo._segment_json(id) ORDER BY created_at DESC) FROM resolutoo.crm_segments), '[]'::jsonb);
+  PERFORM servitrine._require_admin(p_token);
+  RETURN COALESCE((SELECT jsonb_agg(servitrine._segment_json(id) ORDER BY created_at DESC) FROM servitrine.crm_segments), '[]'::jsonb);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_list_segments(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_list_segments(text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_crm_campanhas_targeting_fix.sql
@@ -8553,20 +8553,20 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_list_segments(text) TO anon, authentic
 -- sunset_crm_campanhas_eventos.sql (precisa da tabela crm_segment_coupons).
 -- =====================================================
 
-DROP FUNCTION IF EXISTS resolutoo.validate_coupon(text, text, text, text);
+DROP FUNCTION IF EXISTS servitrine.validate_coupon(text, text, text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.validate_coupon(
+CREATE OR REPLACE FUNCTION servitrine.validate_coupon(
   p_code text,
   p_promotion_id text DEFAULT NULL,
   p_customer_birthdate text DEFAULT NULL,
   p_customer_whatsapp text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
 DECLARE
-  v_coupon resolutoo.coupons%ROWTYPE;
+  v_coupon servitrine.coupons%ROWTYPE;
   v_is_targeted boolean;
 BEGIN
-  SELECT * INTO v_coupon FROM resolutoo.coupons WHERE upper(code) = upper(trim(p_code));
+  SELECT * INTO v_coupon FROM servitrine.coupons WHERE upper(code) = upper(trim(p_code));
   IF NOT FOUND THEN
     RAISE EXCEPTION 'coupon not found';
   END IF;
@@ -8589,15 +8589,15 @@ BEGIN
     END IF;
   END IF;
 
-  SELECT EXISTS(SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon.id)
-      OR EXISTS(SELECT 1 FROM resolutoo.crm_segment_coupons WHERE coupon_id = v_coupon.id)
+  SELECT EXISTS(SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon.id)
+      OR EXISTS(SELECT 1 FROM servitrine.crm_segment_coupons WHERE coupon_id = v_coupon.id)
     INTO v_is_targeted;
   IF v_is_targeted THEN
     IF p_customer_whatsapp IS NULL OR trim(p_customer_whatsapp) = '' THEN
       RAISE EXCEPTION 'this coupon is not available for your account';
     END IF;
     IF NOT EXISTS (
-      SELECT 1 FROM resolutoo.coupon_grants
+      SELECT 1 FROM servitrine.coupon_grants
       WHERE coupon_id = v_coupon.id AND customer_whatsapp = p_customer_whatsapp AND used_count < granted_uses
     ) THEN
       RAISE EXCEPTION 'this coupon is not available for your account';
@@ -8612,16 +8612,16 @@ BEGIN
     'product_discounts', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'product_id', pd.product_id, 'discount_type', pd.discount_type, 'discount_value', pd.discount_value
-      )) FROM resolutoo.coupon_product_discounts pd WHERE pd.coupon_id = v_coupon.id
+      )) FROM servitrine.coupon_product_discounts pd WHERE pd.coupon_id = v_coupon.id
     ), '[]'::jsonb)
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.validate_coupon(text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.validate_coupon(text, text, text, text) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text);
+DROP FUNCTION IF EXISTS servitrine.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.create_order(
+CREATE OR REPLACE FUNCTION servitrine.create_order(
   p_customer_name text,
   p_customer_whatsapp text,
   p_delivery_type text,
@@ -8636,10 +8636,10 @@ CREATE OR REPLACE FUNCTION resolutoo.create_order(
   p_coupon_code text DEFAULT NULL,
   p_promotion_id text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_item               jsonb;
-  v_product            resolutoo.products%ROWTYPE;
+  v_product            servitrine.products%ROWTYPE;
   v_quantity           bigint;
   v_subtotal           double precision := 0;
   v_shipping           double precision := 0;
@@ -8648,16 +8648,16 @@ DECLARE
   v_customer_id        text;
   v_order_id           text := gen_random_uuid()::text;
   v_item_id            text;
-  v_settings           resolutoo.shipping_settings%ROWTYPE;
+  v_settings           servitrine.shipping_settings%ROWTYPE;
   v_km                 double precision;
   v_birthdate          date;
-  v_promotion          resolutoo.promotions%ROWTYPE;
-  v_coupon             resolutoo.coupons%ROWTYPE;
+  v_promotion          servitrine.promotions%ROWTYPE;
+  v_coupon             servitrine.coupons%ROWTYPE;
   v_coupon_code        text;
-  v_grant              resolutoo.coupon_grants%ROWTYPE;
+  v_grant              servitrine.coupon_grants%ROWTYPE;
   v_is_targeted        boolean;
-  v_pd                 resolutoo.coupon_product_discounts%ROWTYPE;
-  v_cpd                resolutoo.promotion_product_discounts%ROWTYPE;
+  v_pd                 servitrine.coupon_product_discounts%ROWTYPE;
+  v_cpd                servitrine.promotion_product_discounts%ROWTYPE;
   v_item_total         double precision;
   v_total              double precision;
   v_submitted_ids      text[];
@@ -8694,7 +8694,7 @@ BEGIN
   END IF;
 
   IF p_promotion_id IS NOT NULL THEN
-    SELECT * INTO v_promotion FROM resolutoo.promotions WHERE id = p_promotion_id;
+    SELECT * INTO v_promotion FROM servitrine.promotions WHERE id = p_promotion_id;
     IF NOT FOUND OR v_promotion.active = 0
        OR (v_promotion.starts_at IS NOT NULL AND v_promotion.starts_at::timestamptz > now())
        OR (v_promotion.expires_at IS NOT NULL AND v_promotion.expires_at::timestamptz <= now()) THEN
@@ -8716,7 +8716,7 @@ BEGIN
   END IF;
 
   IF p_coupon_code IS NOT NULL AND trim(p_coupon_code) <> '' THEN
-    SELECT * INTO v_coupon FROM resolutoo.coupons WHERE upper(code) = upper(trim(p_coupon_code));
+    SELECT * INTO v_coupon FROM servitrine.coupons WHERE upper(code) = upper(trim(p_coupon_code));
     IF NOT FOUND THEN
       RAISE EXCEPTION 'coupon not found';
     END IF;
@@ -8736,17 +8736,17 @@ BEGIN
       RAISE EXCEPTION 'this coupon is only valid during your birthday month';
     END IF;
 
-    SELECT EXISTS(SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon.id)
-        OR EXISTS(SELECT 1 FROM resolutoo.crm_segment_coupons WHERE coupon_id = v_coupon.id)
+    SELECT EXISTS(SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon.id)
+        OR EXISTS(SELECT 1 FROM servitrine.crm_segment_coupons WHERE coupon_id = v_coupon.id)
       INTO v_is_targeted;
     IF v_is_targeted THEN
-      SELECT * INTO v_grant FROM resolutoo.coupon_grants
+      SELECT * INTO v_grant FROM servitrine.coupon_grants
         WHERE coupon_id = v_coupon.id AND customer_whatsapp = p_customer_whatsapp AND used_count < granted_uses
         FOR UPDATE;
       IF NOT FOUND THEN
         RAISE EXCEPTION 'this coupon is not available for your account';
       END IF;
-      UPDATE resolutoo.coupon_grants SET used_count = used_count + 1 WHERE id = v_grant.id;
+      UPDATE servitrine.coupon_grants SET used_count = used_count + 1 WHERE id = v_grant.id;
     END IF;
     v_coupon_code := v_coupon.code;
   END IF;
@@ -8757,7 +8757,7 @@ BEGIN
       RAISE EXCEPTION 'item quantity must be positive';
     END IF;
 
-    SELECT * INTO v_product FROM resolutoo.products
+    SELECT * INTO v_product FROM servitrine.products
       WHERE id = (v_item->>'product_id') FOR UPDATE;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'product % not found', v_item->>'product_id';
@@ -8773,7 +8773,7 @@ BEGIN
     v_subtotal := v_subtotal + v_item_total;
 
     IF v_coupon.kind = 'produto' THEN
-      SELECT * INTO v_pd FROM resolutoo.coupon_product_discounts
+      SELECT * INTO v_pd FROM servitrine.coupon_product_discounts
         WHERE coupon_id = v_coupon.id AND product_id = v_product.id;
       IF FOUND THEN
         IF v_pd.discount_type = 'percent' THEN
@@ -8785,7 +8785,7 @@ BEGIN
     END IF;
 
     IF v_promotion.id IS NOT NULL AND v_promotion.promotion_type = 'selfie_service' THEN
-      SELECT * INTO v_cpd FROM resolutoo.promotion_product_discounts
+      SELECT * INTO v_cpd FROM servitrine.promotion_product_discounts
         WHERE promotion_id = v_promotion.id AND product_id = v_product.id;
       IF FOUND THEN
         IF v_cpd.discount_type = 'percent' THEN
@@ -8798,8 +8798,8 @@ BEGIN
   END LOOP;
 
   IF p_delivery_type = 'entrega' THEN
-    SELECT * INTO v_settings FROM resolutoo.shipping_settings WHERE id = 1;
-    v_km := resolutoo._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
+    SELECT * INTO v_settings FROM servitrine.shipping_settings WHERE id = 1;
+    v_km := servitrine._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
     IF v_settings.max_km IS NOT NULL AND v_km > v_settings.max_km THEN
       RAISE EXCEPTION 'delivery address is % km away, which exceeds the maximum delivery range of % km', round(v_km::numeric, 1), v_settings.max_km;
     END IF;
@@ -8842,22 +8842,22 @@ BEGIN
         v_shipping_discount := v_shipping_discount + v_coupon.shipping_discount_value;
       END IF;
     END IF;
-    UPDATE resolutoo.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
+    UPDATE servitrine.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
   END IF;
 
   v_discount_amount := LEAST(GREATEST(v_discount_amount, 0), v_subtotal);
   v_shipping_discount := LEAST(GREATEST(v_shipping_discount, 0), v_shipping);
   v_total := (v_subtotal - v_discount_amount) + (v_shipping - v_shipping_discount);
 
-  SELECT id INTO v_customer_id FROM resolutoo.customers WHERE whatsapp = p_customer_whatsapp;
+  SELECT id INTO v_customer_id FROM servitrine.customers WHERE whatsapp = p_customer_whatsapp;
   IF v_customer_id IS NULL THEN
     v_customer_id := gen_random_uuid()::text;
-    INSERT INTO resolutoo.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
+    INSERT INTO servitrine.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
   ELSE
-    UPDATE resolutoo.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
+    UPDATE servitrine.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
   END IF;
 
-  INSERT INTO resolutoo.orders (
+  INSERT INTO servitrine.orders (
     id, customer_id, customer_name, customer_whatsapp, delivery_type,
     neighborhood, address, reference_point, payment_method, payment_status, status,
     shipping_price, total, customer_lat, customer_lng,
@@ -8870,20 +8870,20 @@ BEGIN
   );
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
-    SELECT * INTO v_product FROM resolutoo.products WHERE id = (v_item->>'product_id');
+    SELECT * INTO v_product FROM servitrine.products WHERE id = (v_item->>'product_id');
     v_quantity := (v_item->>'quantity')::bigint;
     v_item_id := gen_random_uuid()::text;
 
-    INSERT INTO resolutoo.order_items (id, order_id, product_id, product_name, unit_price, quantity)
+    INSERT INTO servitrine.order_items (id, order_id, product_id, product_name, unit_price, quantity)
       VALUES (v_item_id, v_order_id, v_product.id, v_product.name, v_product.price, v_quantity);
 
-    UPDATE resolutoo.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
+    UPDATE servitrine.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
   END LOOP;
 
-  RETURN resolutoo.get_order(v_order_id);
+  RETURN servitrine.get_order(v_order_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_crm_campanhas_active_toggle.sql
@@ -8900,39 +8900,39 @@ GRANT EXECUTE ON FUNCTION resolutoo.create_order(text, text, text, text, text, t
 -- crm_segment_coupons precisa existir).
 -- =====================================================
 
-ALTER TABLE resolutoo.crm_segment_coupons ADD COLUMN IF NOT EXISTS active BIGINT NOT NULL DEFAULT 1;
+ALTER TABLE servitrine.crm_segment_coupons ADD COLUMN IF NOT EXISTS active BIGINT NOT NULL DEFAULT 1;
 
-CREATE OR REPLACE FUNCTION resolutoo._campanha_coupon_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._campanha_coupon_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', id, 'segment_id', segment_id, 'coupon_id', coupon_id, 'orientation', orientation,
     'trigger_criteria', trigger_criteria, 'message_template', message_template,
     'uses_per_customer', uses_per_customer, 'active', (active <> 0), 'fired_at', last_fired_at, 'created_at', created_at
-  ) FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  ) FROM servitrine.crm_segment_coupons WHERE id = p_id;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_toggle_campanha_coupon(p_token text, p_id text, p_active boolean)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_toggle_campanha_coupon(p_token text, p_id text, p_active boolean)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  UPDATE resolutoo.crm_segment_coupons SET active = CASE WHEN p_active THEN 1 ELSE 0 END WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  UPDATE servitrine.crm_segment_coupons SET active = CASE WHEN p_active THEN 1 ELSE 0 END WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha coupon not found';
   END IF;
-  RETURN resolutoo._campanha_coupon_json(p_id);
+  RETURN servitrine._campanha_coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_toggle_campanha_coupon(text, text, boolean) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_toggle_campanha_coupon(text, text, boolean) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_fire_campanha_event(p_token text, p_id text, p_customer_whatsapps text[])
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_fire_campanha_event(p_token text, p_id text, p_customer_whatsapps text[])
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_row      resolutoo.crm_segment_coupons%ROWTYPE;
+  v_row      servitrine.crm_segment_coupons%ROWTYPE;
   v_whatsapp text;
   v_newly    text[] := '{}';
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_row FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_row FROM servitrine.crm_segment_coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha coupon not found';
   END IF;
@@ -8947,21 +8947,21 @@ BEGIN
     IF v_whatsapp IS NULL OR trim(v_whatsapp) = '' THEN
       CONTINUE;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_row.coupon_id AND customer_whatsapp = v_whatsapp) THEN
-      INSERT INTO resolutoo.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
+    IF NOT EXISTS (SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_row.coupon_id AND customer_whatsapp = v_whatsapp) THEN
+      INSERT INTO servitrine.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
         VALUES (gen_random_uuid()::text, v_row.coupon_id, v_whatsapp, v_row.uses_per_customer, 0);
       v_newly := array_append(v_newly, v_whatsapp);
     END IF;
   END LOOP;
 
   IF array_length(v_newly, 1) > 0 THEN
-    UPDATE resolutoo.crm_segment_coupons SET last_fired_at = now()::text WHERE id = p_id;
+    UPDATE servitrine.crm_segment_coupons SET last_fired_at = now()::text WHERE id = p_id;
   END IF;
 
   RETURN jsonb_build_object('newly_granted', to_jsonb(v_newly));
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_fire_campanha_event(text, text, text[]) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_fire_campanha_event(text, text, text[]) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_crm_campanhas_editar_toggle_unificado.sql
@@ -8975,14 +8975,14 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_fire_campanha_event(text, text, text[]
 --
 -- 2) admin_toggle_campanha_coupon agora é o ÚNICO on/off: liga/desliga a
 --    campanha inteira, e junto com ela o cupom exclusivo por trás dela
---    (resolutoo.coupons.active) — não existe mais um on/off separado só do
+--    (servitrine.coupons.active) — não existe mais um on/off separado só do
 --    cupom de uma campanha. Cupom AVULSO continua com seu próprio on/off
 --    (admin_toggle_coupon, intocado por este arquivo).
 --
 -- Execução: depois de sunset_crm_campanhas_active_toggle.sql.
 -- =====================================================
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_campanha_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_campanha_coupon(
   p_token text,
   p_id text,
   p_message_template text,
@@ -8997,15 +8997,15 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_update_campanha_coupon(
   p_shipping_discount_value double precision DEFAULT NULL,
   p_product_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_row           resolutoo.crm_segment_coupons%ROWTYPE;
+  v_row           servitrine.crm_segment_coupons%ROWTYPE;
   v_kind          text;
   v_pd            jsonb;
   v_has_products  boolean := p_product_discounts IS NOT NULL AND jsonb_array_length(p_product_discounts) > 0;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_row FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_row FROM servitrine.crm_segment_coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha coupon not found';
   END IF;
@@ -9017,7 +9017,7 @@ BEGIN
   END IF;
   v_kind := CASE WHEN v_has_products THEN 'produto' WHEN p_discount_type IS NOT NULL THEN 'desconto' ELSE 'frete' END;
 
-  UPDATE resolutoo.coupons SET
+  UPDATE servitrine.coupons SET
     kind = v_kind,
     discount_type = CASE WHEN v_kind = 'produto' THEN NULL WHEN v_kind = 'frete' THEN p_shipping_discount_type ELSE p_discount_type END,
     discount_value = CASE WHEN v_kind = 'produto' THEN NULL WHEN v_kind = 'frete' THEN p_shipping_discount_value ELSE p_discount_value END,
@@ -9029,42 +9029,42 @@ BEGIN
     max_uses = p_max_uses
   WHERE id = v_row.coupon_id;
 
-  DELETE FROM resolutoo.coupon_product_discounts WHERE coupon_id = v_row.coupon_id;
+  DELETE FROM servitrine.coupon_product_discounts WHERE coupon_id = v_row.coupon_id;
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, v_row.coupon_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
-  UPDATE resolutoo.coupon_grants SET granted_uses = p_uses_per_customer WHERE coupon_id = v_row.coupon_id;
+  UPDATE servitrine.coupon_grants SET granted_uses = p_uses_per_customer WHERE coupon_id = v_row.coupon_id;
 
-  UPDATE resolutoo.crm_segment_coupons SET
+  UPDATE servitrine.crm_segment_coupons SET
     message_template = trim(p_message_template),
     uses_per_customer = p_uses_per_customer
   WHERE id = p_id;
 
-  RETURN resolutoo._campanha_coupon_json(p_id);
+  RETURN servitrine._campanha_coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_campanha_coupon(text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_campanha_coupon(text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_toggle_campanha_coupon(p_token text, p_id text, p_active boolean)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_toggle_campanha_coupon(p_token text, p_id text, p_active boolean)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_row resolutoo.crm_segment_coupons%ROWTYPE;
+  v_row servitrine.crm_segment_coupons%ROWTYPE;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_row FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_row FROM servitrine.crm_segment_coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha coupon not found';
   END IF;
-  UPDATE resolutoo.crm_segment_coupons SET active = CASE WHEN p_active THEN 1 ELSE 0 END WHERE id = p_id;
-  UPDATE resolutoo.coupons SET active = CASE WHEN p_active THEN 1 ELSE 0 END WHERE id = v_row.coupon_id;
-  RETURN resolutoo._campanha_coupon_json(p_id);
+  UPDATE servitrine.crm_segment_coupons SET active = CASE WHEN p_active THEN 1 ELSE 0 END WHERE id = p_id;
+  UPDATE servitrine.coupons SET active = CASE WHEN p_active THEN 1 ELSE 0 END WHERE id = v_row.coupon_id;
+  RETURN servitrine._campanha_coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_toggle_campanha_coupon(text, text, boolean) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_toggle_campanha_coupon(text, text, boolean) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_crm_campanhas_evento_stale.sql
@@ -9092,71 +9092,71 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_toggle_campanha_coupon(text, text, boo
 -- (mas seguro mesmo que os arquivos anteriores não tenham rodado certo).
 -- =====================================================
 
-ALTER TABLE resolutoo.crm_segment_coupons ADD COLUMN IF NOT EXISTS active BIGINT NOT NULL DEFAULT 1;
+ALTER TABLE servitrine.crm_segment_coupons ADD COLUMN IF NOT EXISTS active BIGINT NOT NULL DEFAULT 1;
 
-CREATE OR REPLACE FUNCTION resolutoo._campanha_coupon_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._campanha_coupon_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', id, 'segment_id', segment_id, 'coupon_id', coupon_id, 'orientation', orientation,
     'trigger_criteria', trigger_criteria, 'message_template', message_template,
     'uses_per_customer', uses_per_customer, 'active', (active <> 0), 'fired_at', last_fired_at, 'created_at', created_at
-  ) FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  ) FROM servitrine.crm_segment_coupons WHERE id = p_id;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_toggle_campanha_coupon(p_token text, p_id text, p_active boolean)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_toggle_campanha_coupon(p_token text, p_id text, p_active boolean)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_row resolutoo.crm_segment_coupons%ROWTYPE;
+  v_row servitrine.crm_segment_coupons%ROWTYPE;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_row FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_row FROM servitrine.crm_segment_coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha coupon not found';
   END IF;
-  UPDATE resolutoo.crm_segment_coupons SET active = CASE WHEN p_active THEN 1 ELSE 0 END WHERE id = p_id;
-  UPDATE resolutoo.coupons SET active = CASE WHEN p_active THEN 1 ELSE 0 END WHERE id = v_row.coupon_id;
-  RETURN resolutoo._campanha_coupon_json(p_id);
+  UPDATE servitrine.crm_segment_coupons SET active = CASE WHEN p_active THEN 1 ELSE 0 END WHERE id = p_id;
+  UPDATE servitrine.coupons SET active = CASE WHEN p_active THEN 1 ELSE 0 END WHERE id = v_row.coupon_id;
+  RETURN servitrine._campanha_coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_toggle_campanha_coupon(text, text, boolean) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_toggle_campanha_coupon(text, text, boolean) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_update_segment(text, text, text, text, jsonb);
+DROP FUNCTION IF EXISTS servitrine.admin_update_segment(text, text, text, text, jsonb);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_segment(p_token text, p_id text, p_name text, p_description text, p_filter_criteria jsonb)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_update_segment(p_token text, p_id text, p_name text, p_description text, p_filter_criteria jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_old_criteria jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_name) = '' THEN
     RAISE EXCEPTION 'name is required';
   END IF;
 
-  SELECT filter_criteria INTO v_old_criteria FROM resolutoo.crm_segments WHERE id = p_id;
+  SELECT filter_criteria INTO v_old_criteria FROM servitrine.crm_segments WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'segment not found';
   END IF;
 
-  UPDATE resolutoo.crm_segments SET
+  UPDATE servitrine.crm_segments SET
     name = trim(p_name), description = NULLIF(trim(p_description), ''), filter_criteria = p_filter_criteria
   WHERE id = p_id;
 
   IF v_old_criteria IS DISTINCT FROM p_filter_criteria THEN
-    UPDATE resolutoo.crm_segment_coupons SET active = 0 WHERE segment_id = p_id AND orientation = 'evento';
+    UPDATE servitrine.crm_segment_coupons SET active = 0 WHERE segment_id = p_id AND orientation = 'evento';
   END IF;
 
-  RETURN resolutoo._segment_json(p_id);
+  RETURN servitrine._segment_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_segment(text, text, text, text, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_segment(text, text, text, text, jsonb) TO anon, authenticated;
 
 -- Assinatura mudou (novo parâmetro p_trigger_criteria no fim) — precisa
 -- derrubar a versão antiga primeiro, senão CREATE OR REPLACE cria um
 -- overload novo em vez de substituir, e as duas versões coexistindo
 -- confundem a resolução de chamada nomeada do PostgREST.
-DROP FUNCTION IF EXISTS resolutoo.admin_update_campanha_coupon(text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb);
+DROP FUNCTION IF EXISTS servitrine.admin_update_campanha_coupon(text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_campanha_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_campanha_coupon(
   p_token text,
   p_id text,
   p_message_template text,
@@ -9172,15 +9172,15 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_update_campanha_coupon(
   p_product_discounts jsonb DEFAULT NULL,
   p_trigger_criteria jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_row           resolutoo.crm_segment_coupons%ROWTYPE;
+  v_row           servitrine.crm_segment_coupons%ROWTYPE;
   v_kind          text;
   v_pd            jsonb;
   v_has_products  boolean := p_product_discounts IS NOT NULL AND jsonb_array_length(p_product_discounts) > 0;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_row FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_row FROM servitrine.crm_segment_coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha coupon not found';
   END IF;
@@ -9192,7 +9192,7 @@ BEGIN
   END IF;
   v_kind := CASE WHEN v_has_products THEN 'produto' WHEN p_discount_type IS NOT NULL THEN 'desconto' ELSE 'frete' END;
 
-  UPDATE resolutoo.coupons SET
+  UPDATE servitrine.coupons SET
     kind = v_kind,
     discount_type = CASE WHEN v_kind = 'produto' THEN NULL WHEN v_kind = 'frete' THEN p_shipping_discount_type ELSE p_discount_type END,
     discount_value = CASE WHEN v_kind = 'produto' THEN NULL WHEN v_kind = 'frete' THEN p_shipping_discount_value ELSE p_discount_value END,
@@ -9204,26 +9204,26 @@ BEGIN
     max_uses = p_max_uses
   WHERE id = v_row.coupon_id;
 
-  DELETE FROM resolutoo.coupon_product_discounts WHERE coupon_id = v_row.coupon_id;
+  DELETE FROM servitrine.coupon_product_discounts WHERE coupon_id = v_row.coupon_id;
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, v_row.coupon_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
-  UPDATE resolutoo.coupon_grants SET granted_uses = p_uses_per_customer WHERE coupon_id = v_row.coupon_id;
+  UPDATE servitrine.coupon_grants SET granted_uses = p_uses_per_customer WHERE coupon_id = v_row.coupon_id;
 
-  UPDATE resolutoo.crm_segment_coupons SET
+  UPDATE servitrine.crm_segment_coupons SET
     message_template = trim(p_message_template),
     uses_per_customer = p_uses_per_customer,
     trigger_criteria = CASE WHEN orientation = 'evento' AND p_trigger_criteria IS NOT NULL THEN p_trigger_criteria ELSE trigger_criteria END
   WHERE id = p_id;
 
-  RETURN resolutoo._campanha_coupon_json(p_id);
+  RETURN servitrine._campanha_coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_campanha_coupon(text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_campanha_coupon(text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb, jsonb) TO anon, authenticated;
 
 -- Força o PostgREST a recarregar o schema na hora em vez de esperar o
 -- próximo ciclo automático — sem isso, RPCs recém-criadas/trocadas podem
@@ -9239,22 +9239,22 @@ NOTIFY pgrst, 'reload schema';
 -- created_at, só faltava expor no retorno.
 -- =====================================================
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_list_coupon_grants(p_token text, p_coupon_id text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_list_coupon_grants(p_token text, p_coupon_id text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   RETURN COALESCE((
     SELECT jsonb_agg(jsonb_build_object(
       'id', g.id, 'customer_whatsapp', g.customer_whatsapp, 'customer_name', c.name,
       'granted_uses', g.granted_uses, 'used_count', g.used_count, 'created_at', g.created_at
     ) ORDER BY g.created_at DESC)
-    FROM resolutoo.coupon_grants g
-    LEFT JOIN resolutoo.customers c ON c.whatsapp = g.customer_whatsapp
+    FROM servitrine.coupon_grants g
+    LEFT JOIN servitrine.customers c ON c.whatsapp = g.customer_whatsapp
     WHERE g.coupon_id = p_coupon_id
   ), '[]'::jsonb);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_list_coupon_grants(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_list_coupon_grants(text, text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_crm_campanhas_multi_cupom.sql
@@ -9274,33 +9274,33 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_list_coupon_grants(text, text) TO anon
 --   evento.
 -- =====================================================
 
-CREATE TABLE IF NOT EXISTS resolutoo.crm_campanha_extra_coupons (
+CREATE TABLE IF NOT EXISTS servitrine.crm_campanha_extra_coupons (
   id          TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
-  campanha_id TEXT NOT NULL REFERENCES resolutoo.crm_segment_coupons(id) ON DELETE CASCADE,
-  coupon_id   TEXT NOT NULL REFERENCES resolutoo.coupons(id) ON DELETE CASCADE,
+  campanha_id TEXT NOT NULL REFERENCES servitrine.crm_segment_coupons(id) ON DELETE CASCADE,
+  coupon_id   TEXT NOT NULL REFERENCES servitrine.coupons(id) ON DELETE CASCADE,
   created_at  TEXT NOT NULL DEFAULT (now()::text)
 );
-CREATE INDEX IF NOT EXISTS crm_campanha_extra_coupons_campanha_idx ON resolutoo.crm_campanha_extra_coupons (campanha_id);
-ALTER TABLE resolutoo.crm_campanha_extra_coupons ENABLE ROW LEVEL SECURITY;
+CREATE INDEX IF NOT EXISTS crm_campanha_extra_coupons_campanha_idx ON servitrine.crm_campanha_extra_coupons (campanha_id);
+ALTER TABLE servitrine.crm_campanha_extra_coupons ENABLE ROW LEVEL SECURITY;
 
-CREATE OR REPLACE FUNCTION resolutoo._campanha_coupon_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._campanha_coupon_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', id, 'segment_id', segment_id, 'coupon_id', coupon_id, 'orientation', orientation,
     'trigger_criteria', trigger_criteria, 'message_template', message_template,
     'uses_per_customer', uses_per_customer, 'active', (active <> 0), 'fired_at', last_fired_at, 'created_at', created_at,
     'extra_coupons', COALESCE((
-      SELECT jsonb_agg(jsonb_build_object('id', ec.id, 'coupon', resolutoo._coupon_json(ec.coupon_id)) ORDER BY ec.created_at)
-      FROM resolutoo.crm_campanha_extra_coupons ec WHERE ec.campanha_id = crm_segment_coupons.id
+      SELECT jsonb_agg(jsonb_build_object('id', ec.id, 'coupon', servitrine._coupon_json(ec.coupon_id)) ORDER BY ec.created_at)
+      FROM servitrine.crm_campanha_extra_coupons ec WHERE ec.campanha_id = crm_segment_coupons.id
     ), '[]'::jsonb)
-  ) FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  ) FROM servitrine.crm_segment_coupons WHERE id = p_id;
 $$;
 
 -- Cria mais um cupom pra uma campanha já existente. Se a campanha já
 -- concedeu o cupom principal pra alguém (segmento disparou na criação,
 -- ou evento já disparou antes), concede esse cupom novo pra essa MESMA
 -- lista na hora — senão ele ficaria esperando o próximo disparo à toa.
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_campanha_extra_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_campanha_extra_coupon(
   p_token text,
   p_campanha_id text,
   p_code text,
@@ -9315,19 +9315,19 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_create_campanha_extra_coupon(
   p_shipping_discount_value double precision DEFAULT NULL,
   p_product_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_campanha      resolutoo.crm_segment_coupons%ROWTYPE;
+  v_campanha      servitrine.crm_segment_coupons%ROWTYPE;
   v_coupon_id     text := gen_random_uuid()::text;
   v_row_id        text := gen_random_uuid()::text;
   v_code          text := upper(trim(p_code));
   v_has_products  boolean := p_product_discounts IS NOT NULL AND jsonb_array_length(p_product_discounts) > 0;
   v_kind          text;
   v_pd            jsonb;
-  v_grant         resolutoo.coupon_grants%ROWTYPE;
+  v_grant         servitrine.coupon_grants%ROWTYPE;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_campanha FROM resolutoo.crm_segment_coupons WHERE id = p_campanha_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_campanha FROM servitrine.crm_segment_coupons WHERE id = p_campanha_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha not found';
   END IF;
@@ -9343,7 +9343,7 @@ BEGIN
   v_kind := CASE WHEN v_has_products THEN 'produto' WHEN p_discount_type IS NOT NULL THEN 'desconto' ELSE 'frete' END;
 
   BEGIN
-    INSERT INTO resolutoo.coupons (
+    INSERT INTO servitrine.coupons (
       id, code, kind, discount_type, discount_value, shipping_discount_type, shipping_discount_value,
       combinable_with_public, allow_promotion_checkout, expires_at, max_uses
     ) VALUES (
@@ -9362,73 +9362,73 @@ BEGIN
 
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, v_coupon_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
   IF v_campanha.active = 0 THEN
-    UPDATE resolutoo.coupons SET active = 0 WHERE id = v_coupon_id;
+    UPDATE servitrine.coupons SET active = 0 WHERE id = v_coupon_id;
   END IF;
 
-  INSERT INTO resolutoo.crm_campanha_extra_coupons (id, campanha_id, coupon_id) VALUES (v_row_id, p_campanha_id, v_coupon_id);
+  INSERT INTO servitrine.crm_campanha_extra_coupons (id, campanha_id, coupon_id) VALUES (v_row_id, p_campanha_id, v_coupon_id);
 
   -- A campanha já disparou antes (tem concessão do cupom principal)? Esse
   -- cupom novo entra pra mesma turma na hora, não espera o próximo evento.
-  FOR v_grant IN SELECT * FROM resolutoo.coupon_grants WHERE coupon_id = v_campanha.coupon_id LOOP
-    INSERT INTO resolutoo.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
+  FOR v_grant IN SELECT * FROM servitrine.coupon_grants WHERE coupon_id = v_campanha.coupon_id LOOP
+    INSERT INTO servitrine.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
       VALUES (gen_random_uuid()::text, v_coupon_id, v_grant.customer_whatsapp, p_uses_per_customer, 0);
   END LOOP;
 
-  RETURN resolutoo._coupon_json(v_coupon_id);
+  RETURN servitrine._coupon_json(v_coupon_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_campanha_extra_coupon(text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_campanha_extra_coupon(text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
 
--- Só desvincula da campanha — não apaga resolutoo.coupons, mesma lógica de
+-- Só desvincula da campanha — não apaga servitrine.coupons, mesma lógica de
 -- admin_delete_campanha_coupon.
-CREATE OR REPLACE FUNCTION resolutoo.admin_delete_campanha_extra_coupon(p_token text, p_id text)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_delete_campanha_extra_coupon(p_token text, p_id text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  DELETE FROM resolutoo.crm_campanha_extra_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  DELETE FROM servitrine.crm_campanha_extra_coupons WHERE id = p_id;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_delete_campanha_extra_coupon(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_delete_campanha_extra_coupon(text, text) TO anon, authenticated;
 
 -- On/off da campanha agora liga/desliga TODOS os cupons dela (principal +
 -- extras), não só o principal.
-CREATE OR REPLACE FUNCTION resolutoo.admin_toggle_campanha_coupon(p_token text, p_id text, p_active boolean)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_toggle_campanha_coupon(p_token text, p_id text, p_active boolean)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_row resolutoo.crm_segment_coupons%ROWTYPE;
+  v_row servitrine.crm_segment_coupons%ROWTYPE;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_row FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_row FROM servitrine.crm_segment_coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha coupon not found';
   END IF;
-  UPDATE resolutoo.crm_segment_coupons SET active = CASE WHEN p_active THEN 1 ELSE 0 END WHERE id = p_id;
-  UPDATE resolutoo.coupons SET active = CASE WHEN p_active THEN 1 ELSE 0 END WHERE id = v_row.coupon_id;
-  UPDATE resolutoo.coupons SET active = CASE WHEN p_active THEN 1 ELSE 0 END
-    WHERE id IN (SELECT coupon_id FROM resolutoo.crm_campanha_extra_coupons WHERE campanha_id = p_id);
-  RETURN resolutoo._campanha_coupon_json(p_id);
+  UPDATE servitrine.crm_segment_coupons SET active = CASE WHEN p_active THEN 1 ELSE 0 END WHERE id = p_id;
+  UPDATE servitrine.coupons SET active = CASE WHEN p_active THEN 1 ELSE 0 END WHERE id = v_row.coupon_id;
+  UPDATE servitrine.coupons SET active = CASE WHEN p_active THEN 1 ELSE 0 END
+    WHERE id IN (SELECT coupon_id FROM servitrine.crm_campanha_extra_coupons WHERE campanha_id = p_id);
+  RETURN servitrine._campanha_coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_toggle_campanha_coupon(text, text, boolean) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_toggle_campanha_coupon(text, text, boolean) TO anon, authenticated;
 
 -- Reavaliar o evento agora concede TODOS os cupons da campanha (principal
 -- + extras) pra quem bateu o critério, não só o principal.
-CREATE OR REPLACE FUNCTION resolutoo.admin_fire_campanha_event(p_token text, p_id text, p_customer_whatsapps text[])
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_fire_campanha_event(p_token text, p_id text, p_customer_whatsapps text[])
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_row       resolutoo.crm_segment_coupons%ROWTYPE;
+  v_row       servitrine.crm_segment_coupons%ROWTYPE;
   v_coupon_id text;
   v_whatsapp  text;
   v_newly     text[] := '{}';
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_row FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_row FROM servitrine.crm_segment_coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha coupon not found';
   END IF;
@@ -9442,14 +9442,14 @@ BEGIN
   FOR v_coupon_id IN
     SELECT v_row.coupon_id
     UNION ALL
-    SELECT coupon_id FROM resolutoo.crm_campanha_extra_coupons WHERE campanha_id = p_id
+    SELECT coupon_id FROM servitrine.crm_campanha_extra_coupons WHERE campanha_id = p_id
   LOOP
     FOREACH v_whatsapp IN ARRAY p_customer_whatsapps LOOP
       IF v_whatsapp IS NULL OR trim(v_whatsapp) = '' THEN
         CONTINUE;
       END IF;
-      IF NOT EXISTS (SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon_id AND customer_whatsapp = v_whatsapp) THEN
-        INSERT INTO resolutoo.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
+      IF NOT EXISTS (SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon_id AND customer_whatsapp = v_whatsapp) THEN
+        INSERT INTO servitrine.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
           VALUES (gen_random_uuid()::text, v_coupon_id, v_whatsapp, v_row.uses_per_customer, 0);
         IF v_coupon_id = v_row.coupon_id THEN
           v_newly := array_append(v_newly, v_whatsapp);
@@ -9459,31 +9459,31 @@ BEGIN
   END LOOP;
 
   IF array_length(v_newly, 1) > 0 THEN
-    UPDATE resolutoo.crm_segment_coupons SET last_fired_at = now()::text WHERE id = p_id;
+    UPDATE servitrine.crm_segment_coupons SET last_fired_at = now()::text WHERE id = p_id;
   END IF;
 
   RETURN jsonb_build_object('newly_granted', to_jsonb(v_newly));
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_fire_campanha_event(text, text, text[]) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_fire_campanha_event(text, text, text[]) TO anon, authenticated;
 
 -- validate_coupon/create_order: cupom extra de campanha 'evento' que
 -- ainda não disparou (zero concessão) também precisa contar como
 -- exclusivo, mesma lacuna que já foi corrigida pro cupom principal.
-DROP FUNCTION IF EXISTS resolutoo.validate_coupon(text, text, text, text);
+DROP FUNCTION IF EXISTS servitrine.validate_coupon(text, text, text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.validate_coupon(
+CREATE OR REPLACE FUNCTION servitrine.validate_coupon(
   p_code text,
   p_promotion_id text DEFAULT NULL,
   p_customer_birthdate text DEFAULT NULL,
   p_customer_whatsapp text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
 DECLARE
-  v_coupon resolutoo.coupons%ROWTYPE;
+  v_coupon servitrine.coupons%ROWTYPE;
   v_is_targeted boolean;
 BEGIN
-  SELECT * INTO v_coupon FROM resolutoo.coupons WHERE upper(code) = upper(trim(p_code));
+  SELECT * INTO v_coupon FROM servitrine.coupons WHERE upper(code) = upper(trim(p_code));
   IF NOT FOUND THEN
     RAISE EXCEPTION 'coupon not found';
   END IF;
@@ -9506,16 +9506,16 @@ BEGIN
     END IF;
   END IF;
 
-  SELECT EXISTS(SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon.id)
-      OR EXISTS(SELECT 1 FROM resolutoo.crm_segment_coupons WHERE coupon_id = v_coupon.id)
-      OR EXISTS(SELECT 1 FROM resolutoo.crm_campanha_extra_coupons WHERE coupon_id = v_coupon.id)
+  SELECT EXISTS(SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon.id)
+      OR EXISTS(SELECT 1 FROM servitrine.crm_segment_coupons WHERE coupon_id = v_coupon.id)
+      OR EXISTS(SELECT 1 FROM servitrine.crm_campanha_extra_coupons WHERE coupon_id = v_coupon.id)
     INTO v_is_targeted;
   IF v_is_targeted THEN
     IF p_customer_whatsapp IS NULL OR trim(p_customer_whatsapp) = '' THEN
       RAISE EXCEPTION 'this coupon is not available for your account';
     END IF;
     IF NOT EXISTS (
-      SELECT 1 FROM resolutoo.coupon_grants
+      SELECT 1 FROM servitrine.coupon_grants
       WHERE coupon_id = v_coupon.id AND customer_whatsapp = p_customer_whatsapp AND used_count < granted_uses
     ) THEN
       RAISE EXCEPTION 'this coupon is not available for your account';
@@ -9530,16 +9530,16 @@ BEGIN
     'product_discounts', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'product_id', pd.product_id, 'discount_type', pd.discount_type, 'discount_value', pd.discount_value
-      )) FROM resolutoo.coupon_product_discounts pd WHERE pd.coupon_id = v_coupon.id
+      )) FROM servitrine.coupon_product_discounts pd WHERE pd.coupon_id = v_coupon.id
     ), '[]'::jsonb)
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.validate_coupon(text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.validate_coupon(text, text, text, text) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text);
+DROP FUNCTION IF EXISTS servitrine.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.create_order(
+CREATE OR REPLACE FUNCTION servitrine.create_order(
   p_customer_name text,
   p_customer_whatsapp text,
   p_delivery_type text,
@@ -9554,10 +9554,10 @@ CREATE OR REPLACE FUNCTION resolutoo.create_order(
   p_coupon_code text DEFAULT NULL,
   p_promotion_id text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_item               jsonb;
-  v_product            resolutoo.products%ROWTYPE;
+  v_product            servitrine.products%ROWTYPE;
   v_quantity           bigint;
   v_subtotal           double precision := 0;
   v_shipping           double precision := 0;
@@ -9566,16 +9566,16 @@ DECLARE
   v_customer_id        text;
   v_order_id           text := gen_random_uuid()::text;
   v_item_id            text;
-  v_settings           resolutoo.shipping_settings%ROWTYPE;
+  v_settings           servitrine.shipping_settings%ROWTYPE;
   v_km                 double precision;
   v_birthdate          date;
-  v_promotion          resolutoo.promotions%ROWTYPE;
-  v_coupon             resolutoo.coupons%ROWTYPE;
+  v_promotion          servitrine.promotions%ROWTYPE;
+  v_coupon             servitrine.coupons%ROWTYPE;
   v_coupon_code        text;
-  v_grant              resolutoo.coupon_grants%ROWTYPE;
+  v_grant              servitrine.coupon_grants%ROWTYPE;
   v_is_targeted        boolean;
-  v_pd                 resolutoo.coupon_product_discounts%ROWTYPE;
-  v_cpd                resolutoo.promotion_product_discounts%ROWTYPE;
+  v_pd                 servitrine.coupon_product_discounts%ROWTYPE;
+  v_cpd                servitrine.promotion_product_discounts%ROWTYPE;
   v_item_total         double precision;
   v_total              double precision;
   v_submitted_ids      text[];
@@ -9612,7 +9612,7 @@ BEGIN
   END IF;
 
   IF p_promotion_id IS NOT NULL THEN
-    SELECT * INTO v_promotion FROM resolutoo.promotions WHERE id = p_promotion_id;
+    SELECT * INTO v_promotion FROM servitrine.promotions WHERE id = p_promotion_id;
     IF NOT FOUND OR v_promotion.active = 0
        OR (v_promotion.starts_at IS NOT NULL AND v_promotion.starts_at::timestamptz > now())
        OR (v_promotion.expires_at IS NOT NULL AND v_promotion.expires_at::timestamptz <= now()) THEN
@@ -9634,7 +9634,7 @@ BEGIN
   END IF;
 
   IF p_coupon_code IS NOT NULL AND trim(p_coupon_code) <> '' THEN
-    SELECT * INTO v_coupon FROM resolutoo.coupons WHERE upper(code) = upper(trim(p_coupon_code));
+    SELECT * INTO v_coupon FROM servitrine.coupons WHERE upper(code) = upper(trim(p_coupon_code));
     IF NOT FOUND THEN
       RAISE EXCEPTION 'coupon not found';
     END IF;
@@ -9654,18 +9654,18 @@ BEGIN
       RAISE EXCEPTION 'this coupon is only valid during your birthday month';
     END IF;
 
-    SELECT EXISTS(SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon.id)
-        OR EXISTS(SELECT 1 FROM resolutoo.crm_segment_coupons WHERE coupon_id = v_coupon.id)
-        OR EXISTS(SELECT 1 FROM resolutoo.crm_campanha_extra_coupons WHERE coupon_id = v_coupon.id)
+    SELECT EXISTS(SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon.id)
+        OR EXISTS(SELECT 1 FROM servitrine.crm_segment_coupons WHERE coupon_id = v_coupon.id)
+        OR EXISTS(SELECT 1 FROM servitrine.crm_campanha_extra_coupons WHERE coupon_id = v_coupon.id)
       INTO v_is_targeted;
     IF v_is_targeted THEN
-      SELECT * INTO v_grant FROM resolutoo.coupon_grants
+      SELECT * INTO v_grant FROM servitrine.coupon_grants
         WHERE coupon_id = v_coupon.id AND customer_whatsapp = p_customer_whatsapp AND used_count < granted_uses
         FOR UPDATE;
       IF NOT FOUND THEN
         RAISE EXCEPTION 'this coupon is not available for your account';
       END IF;
-      UPDATE resolutoo.coupon_grants SET used_count = used_count + 1 WHERE id = v_grant.id;
+      UPDATE servitrine.coupon_grants SET used_count = used_count + 1 WHERE id = v_grant.id;
     END IF;
     v_coupon_code := v_coupon.code;
   END IF;
@@ -9676,7 +9676,7 @@ BEGIN
       RAISE EXCEPTION 'item quantity must be positive';
     END IF;
 
-    SELECT * INTO v_product FROM resolutoo.products
+    SELECT * INTO v_product FROM servitrine.products
       WHERE id = (v_item->>'product_id') FOR UPDATE;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'product % not found', v_item->>'product_id';
@@ -9692,7 +9692,7 @@ BEGIN
     v_subtotal := v_subtotal + v_item_total;
 
     IF v_coupon.kind = 'produto' THEN
-      SELECT * INTO v_pd FROM resolutoo.coupon_product_discounts
+      SELECT * INTO v_pd FROM servitrine.coupon_product_discounts
         WHERE coupon_id = v_coupon.id AND product_id = v_product.id;
       IF FOUND THEN
         IF v_pd.discount_type = 'percent' THEN
@@ -9704,7 +9704,7 @@ BEGIN
     END IF;
 
     IF v_promotion.id IS NOT NULL AND v_promotion.promotion_type = 'selfie_service' THEN
-      SELECT * INTO v_cpd FROM resolutoo.promotion_product_discounts
+      SELECT * INTO v_cpd FROM servitrine.promotion_product_discounts
         WHERE promotion_id = v_promotion.id AND product_id = v_product.id;
       IF FOUND THEN
         IF v_cpd.discount_type = 'percent' THEN
@@ -9717,8 +9717,8 @@ BEGIN
   END LOOP;
 
   IF p_delivery_type = 'entrega' THEN
-    SELECT * INTO v_settings FROM resolutoo.shipping_settings WHERE id = 1;
-    v_km := resolutoo._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
+    SELECT * INTO v_settings FROM servitrine.shipping_settings WHERE id = 1;
+    v_km := servitrine._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
     IF v_settings.max_km IS NOT NULL AND v_km > v_settings.max_km THEN
       RAISE EXCEPTION 'delivery address is % km away, which exceeds the maximum delivery range of % km', round(v_km::numeric, 1), v_settings.max_km;
     END IF;
@@ -9761,22 +9761,22 @@ BEGIN
         v_shipping_discount := v_shipping_discount + v_coupon.shipping_discount_value;
       END IF;
     END IF;
-    UPDATE resolutoo.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
+    UPDATE servitrine.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
   END IF;
 
   v_discount_amount := LEAST(GREATEST(v_discount_amount, 0), v_subtotal);
   v_shipping_discount := LEAST(GREATEST(v_shipping_discount, 0), v_shipping);
   v_total := (v_subtotal - v_discount_amount) + (v_shipping - v_shipping_discount);
 
-  SELECT id INTO v_customer_id FROM resolutoo.customers WHERE whatsapp = p_customer_whatsapp;
+  SELECT id INTO v_customer_id FROM servitrine.customers WHERE whatsapp = p_customer_whatsapp;
   IF v_customer_id IS NULL THEN
     v_customer_id := gen_random_uuid()::text;
-    INSERT INTO resolutoo.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
+    INSERT INTO servitrine.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
   ELSE
-    UPDATE resolutoo.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
+    UPDATE servitrine.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
   END IF;
 
-  INSERT INTO resolutoo.orders (
+  INSERT INTO servitrine.orders (
     id, customer_id, customer_name, customer_whatsapp, delivery_type,
     neighborhood, address, reference_point, payment_method, payment_status, status,
     shipping_price, total, customer_lat, customer_lng,
@@ -9789,20 +9789,20 @@ BEGIN
   );
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
-    SELECT * INTO v_product FROM resolutoo.products WHERE id = (v_item->>'product_id');
+    SELECT * INTO v_product FROM servitrine.products WHERE id = (v_item->>'product_id');
     v_quantity := (v_item->>'quantity')::bigint;
     v_item_id := gen_random_uuid()::text;
 
-    INSERT INTO resolutoo.order_items (id, order_id, product_id, product_name, unit_price, quantity)
+    INSERT INTO servitrine.order_items (id, order_id, product_id, product_name, unit_price, quantity)
       VALUES (v_item_id, v_order_id, v_product.id, v_product.name, v_product.price, v_quantity);
 
-    UPDATE resolutoo.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
+    UPDATE servitrine.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
   END LOOP;
 
-  RETURN resolutoo.get_order(v_order_id);
+  RETURN servitrine.get_order(v_order_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text) TO anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';
 
@@ -9826,18 +9826,18 @@ NOTIFY pgrst, 'reload schema';
 -- Execução: depois de sunset_crm_campanhas_multi_cupom.sql.
 -- =====================================================
 
-ALTER TABLE resolutoo.crm_campanha_extra_coupons ADD COLUMN IF NOT EXISTS message_template TEXT;
-ALTER TABLE resolutoo.crm_segment_coupons ADD COLUMN IF NOT EXISTS last_synced_segment_criteria JSONB;
+ALTER TABLE servitrine.crm_campanha_extra_coupons ADD COLUMN IF NOT EXISTS message_template TEXT;
+ALTER TABLE servitrine.crm_segment_coupons ADD COLUMN IF NOT EXISTS last_synced_segment_criteria JSONB;
 
 -- Campanhas já existentes: sem retrato anterior, assume o critério ATUAL
 -- do segmento como ponto de partida (não trata todo mundo como
 -- desatualizado de repente só por causa desta migration).
-UPDATE resolutoo.crm_segment_coupons cc
-  SET last_synced_segment_criteria = (SELECT s.filter_criteria FROM resolutoo.crm_segments s WHERE s.id = cc.segment_id)
+UPDATE servitrine.crm_segment_coupons cc
+  SET last_synced_segment_criteria = (SELECT s.filter_criteria FROM servitrine.crm_segments s WHERE s.id = cc.segment_id)
   WHERE last_synced_segment_criteria IS NULL;
 
-CREATE OR REPLACE FUNCTION resolutoo._campanha_coupon_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._campanha_coupon_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', id, 'segment_id', segment_id, 'coupon_id', coupon_id, 'orientation', orientation,
     'trigger_criteria', trigger_criteria, 'message_template', message_template,
@@ -9845,16 +9845,16 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, 
     'last_synced_segment_criteria', last_synced_segment_criteria,
     'extra_coupons', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
-        'id', ec.id, 'coupon', resolutoo._coupon_json(ec.coupon_id), 'message_template', ec.message_template
+        'id', ec.id, 'coupon', servitrine._coupon_json(ec.coupon_id), 'message_template', ec.message_template
       ) ORDER BY ec.created_at)
-      FROM resolutoo.crm_campanha_extra_coupons ec WHERE ec.campanha_id = crm_segment_coupons.id
+      FROM servitrine.crm_campanha_extra_coupons ec WHERE ec.campanha_id = crm_segment_coupons.id
     ), '[]'::jsonb)
-  ) FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  ) FROM servitrine.crm_segment_coupons WHERE id = p_id;
 $$;
 
 -- admin_create_campanha_coupon: mesma assinatura de antes, só passa a
 -- gravar o retrato inicial do critério do segmento.
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_campanha_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_campanha_coupon(
   p_token text,
   p_segment_id text,
   p_orientation text,
@@ -9873,9 +9873,9 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_create_campanha_coupon(
   p_shipping_discount_value double precision DEFAULT NULL,
   p_product_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_segment       resolutoo.crm_segments%ROWTYPE;
+  v_segment       servitrine.crm_segments%ROWTYPE;
   v_coupon_id     text := gen_random_uuid()::text;
   v_row_id        text := gen_random_uuid()::text;
   v_code          text := upper(trim(p_code));
@@ -9884,7 +9884,7 @@ DECLARE
   v_pd            jsonb;
   v_whatsapp      text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF v_code = '' THEN
     RAISE EXCEPTION 'code is required';
   END IF;
@@ -9898,7 +9898,7 @@ BEGIN
     RAISE EXCEPTION 'max_uses must be positive';
   END IF;
 
-  SELECT * INTO v_segment FROM resolutoo.crm_segments WHERE id = p_segment_id;
+  SELECT * INTO v_segment FROM servitrine.crm_segments WHERE id = p_segment_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'segment not found';
   END IF;
@@ -9921,7 +9921,7 @@ BEGIN
   v_kind := CASE WHEN v_has_products THEN 'produto' WHEN p_discount_type IS NOT NULL THEN 'desconto' ELSE 'frete' END;
 
   BEGIN
-    INSERT INTO resolutoo.coupons (
+    INSERT INTO servitrine.coupons (
       id, code, kind, discount_type, discount_value, shipping_discount_type, shipping_discount_value,
       combinable_with_public, allow_promotion_checkout, expires_at, max_uses
     ) VALUES (
@@ -9940,12 +9940,12 @@ BEGIN
 
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, v_coupon_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
-  INSERT INTO resolutoo.crm_segment_coupons (
+  INSERT INTO servitrine.crm_segment_coupons (
     id, segment_id, coupon_id, orientation, trigger_criteria, message_template, uses_per_customer, last_fired_at,
     last_synced_segment_criteria
   ) VALUES (
@@ -9958,25 +9958,25 @@ BEGIN
   IF p_orientation = 'segmento' THEN
     FOREACH v_whatsapp IN ARRAY p_customer_whatsapps LOOP
       IF v_whatsapp IS NOT NULL AND trim(v_whatsapp) <> '' THEN
-        INSERT INTO resolutoo.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
+        INSERT INTO servitrine.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
           SELECT gen_random_uuid()::text, v_coupon_id, v_whatsapp, p_uses_per_customer, 0
           WHERE NOT EXISTS (
-            SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon_id AND customer_whatsapp = v_whatsapp
+            SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon_id AND customer_whatsapp = v_whatsapp
           );
       END IF;
     END LOOP;
   END IF;
 
-  RETURN resolutoo._campanha_coupon_json(v_row_id);
+  RETURN servitrine._campanha_coupon_json(v_row_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_campanha_coupon(text, text, text, text, text, text[], jsonb, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_campanha_coupon(text, text, text, text, text, text[], jsonb, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
 
 -- admin_update_campanha_coupon: mesma assinatura, mas agora sempre que
 -- p_trigger_criteria vem preenchido (só acontece pra 'evento'), também
 -- re-sincroniza o retrato do critério do segmento — o admin acabou de
 -- revisar/ajustar os campos-alvo, então esse é o novo ponto de partida.
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_campanha_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_campanha_coupon(
   p_token text,
   p_id text,
   p_message_template text,
@@ -9992,16 +9992,16 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_update_campanha_coupon(
   p_product_discounts jsonb DEFAULT NULL,
   p_trigger_criteria jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_row           resolutoo.crm_segment_coupons%ROWTYPE;
-  v_segment       resolutoo.crm_segments%ROWTYPE;
+  v_row           servitrine.crm_segment_coupons%ROWTYPE;
+  v_segment       servitrine.crm_segments%ROWTYPE;
   v_kind          text;
   v_pd            jsonb;
   v_has_products  boolean := p_product_discounts IS NOT NULL AND jsonb_array_length(p_product_discounts) > 0;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_row FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_row FROM servitrine.crm_segment_coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha coupon not found';
   END IF;
@@ -10013,7 +10013,7 @@ BEGIN
   END IF;
   v_kind := CASE WHEN v_has_products THEN 'produto' WHEN p_discount_type IS NOT NULL THEN 'desconto' ELSE 'frete' END;
 
-  UPDATE resolutoo.coupons SET
+  UPDATE servitrine.coupons SET
     kind = v_kind,
     discount_type = CASE WHEN v_kind = 'produto' THEN NULL WHEN v_kind = 'frete' THEN p_shipping_discount_type ELSE p_discount_type END,
     discount_value = CASE WHEN v_kind = 'produto' THEN NULL WHEN v_kind = 'frete' THEN p_shipping_discount_value ELSE p_discount_value END,
@@ -10025,37 +10025,37 @@ BEGIN
     max_uses = p_max_uses
   WHERE id = v_row.coupon_id;
 
-  DELETE FROM resolutoo.coupon_product_discounts WHERE coupon_id = v_row.coupon_id;
+  DELETE FROM servitrine.coupon_product_discounts WHERE coupon_id = v_row.coupon_id;
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, v_row.coupon_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
-  UPDATE resolutoo.coupon_grants SET granted_uses = p_uses_per_customer WHERE coupon_id = v_row.coupon_id;
+  UPDATE servitrine.coupon_grants SET granted_uses = p_uses_per_customer WHERE coupon_id = v_row.coupon_id;
 
   IF v_row.orientation = 'evento' AND p_trigger_criteria IS NOT NULL THEN
-    SELECT * INTO v_segment FROM resolutoo.crm_segments WHERE id = v_row.segment_id;
+    SELECT * INTO v_segment FROM servitrine.crm_segments WHERE id = v_row.segment_id;
   END IF;
 
-  UPDATE resolutoo.crm_segment_coupons SET
+  UPDATE servitrine.crm_segment_coupons SET
     message_template = trim(p_message_template),
     uses_per_customer = p_uses_per_customer,
     trigger_criteria = CASE WHEN orientation = 'evento' AND p_trigger_criteria IS NOT NULL THEN p_trigger_criteria ELSE trigger_criteria END,
     last_synced_segment_criteria = CASE WHEN orientation = 'evento' AND p_trigger_criteria IS NOT NULL THEN v_segment.filter_criteria ELSE last_synced_segment_criteria END
   WHERE id = p_id;
 
-  RETURN resolutoo._campanha_coupon_json(p_id);
+  RETURN servitrine._campanha_coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_campanha_coupon(text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_campanha_coupon(text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb, jsonb) TO anon, authenticated;
 
 -- admin_create_campanha_extra_coupon ganha p_message_template — assinatura
 -- mudou (mais um parâmetro), precisa derrubar a versão antiga primeiro.
-DROP FUNCTION IF EXISTS resolutoo.admin_create_campanha_extra_coupon(text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb);
+DROP FUNCTION IF EXISTS servitrine.admin_create_campanha_extra_coupon(text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_campanha_extra_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_campanha_extra_coupon(
   p_token text,
   p_campanha_id text,
   p_code text,
@@ -10071,19 +10071,19 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_create_campanha_extra_coupon(
   p_shipping_discount_value double precision DEFAULT NULL,
   p_product_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_campanha      resolutoo.crm_segment_coupons%ROWTYPE;
+  v_campanha      servitrine.crm_segment_coupons%ROWTYPE;
   v_coupon_id     text := gen_random_uuid()::text;
   v_row_id        text := gen_random_uuid()::text;
   v_code          text := upper(trim(p_code));
   v_has_products  boolean := p_product_discounts IS NOT NULL AND jsonb_array_length(p_product_discounts) > 0;
   v_kind          text;
   v_pd            jsonb;
-  v_grant         resolutoo.coupon_grants%ROWTYPE;
+  v_grant         servitrine.coupon_grants%ROWTYPE;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_campanha FROM resolutoo.crm_segment_coupons WHERE id = p_campanha_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_campanha FROM servitrine.crm_segment_coupons WHERE id = p_campanha_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha not found';
   END IF;
@@ -10102,7 +10102,7 @@ BEGIN
   v_kind := CASE WHEN v_has_products THEN 'produto' WHEN p_discount_type IS NOT NULL THEN 'desconto' ELSE 'frete' END;
 
   BEGIN
-    INSERT INTO resolutoo.coupons (
+    INSERT INTO servitrine.coupons (
       id, code, kind, discount_type, discount_value, shipping_discount_type, shipping_discount_value,
       combinable_with_public, allow_promotion_checkout, expires_at, max_uses
     ) VALUES (
@@ -10121,27 +10121,27 @@ BEGIN
 
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, v_coupon_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
   IF v_campanha.active = 0 THEN
-    UPDATE resolutoo.coupons SET active = 0 WHERE id = v_coupon_id;
+    UPDATE servitrine.coupons SET active = 0 WHERE id = v_coupon_id;
   END IF;
 
-  INSERT INTO resolutoo.crm_campanha_extra_coupons (id, campanha_id, coupon_id, message_template)
+  INSERT INTO servitrine.crm_campanha_extra_coupons (id, campanha_id, coupon_id, message_template)
     VALUES (v_row_id, p_campanha_id, v_coupon_id, trim(p_message_template));
 
-  FOR v_grant IN SELECT * FROM resolutoo.coupon_grants WHERE coupon_id = v_campanha.coupon_id LOOP
-    INSERT INTO resolutoo.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
+  FOR v_grant IN SELECT * FROM servitrine.coupon_grants WHERE coupon_id = v_campanha.coupon_id LOOP
+    INSERT INTO servitrine.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
       VALUES (gen_random_uuid()::text, v_coupon_id, v_grant.customer_whatsapp, p_uses_per_customer, 0);
   END LOOP;
 
-  RETURN resolutoo._coupon_json(v_coupon_id);
+  RETURN servitrine._coupon_json(v_coupon_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_campanha_extra_coupon(text, text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_campanha_extra_coupon(text, text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';
 
@@ -10168,19 +10168,19 @@ NOTIFY pgrst, 'reload schema';
 -- Execução: depois de sunset_crm_campanhas_evento_snapshot.sql.
 -- =====================================================
 
-ALTER TABLE resolutoo.crm_segment_coupons ALTER COLUMN coupon_id DROP NOT NULL;
-ALTER TABLE resolutoo.crm_segment_coupons ADD COLUMN IF NOT EXISTS name TEXT NOT NULL DEFAULT '';
-ALTER TABLE resolutoo.crm_segment_coupons ADD COLUMN IF NOT EXISTS description TEXT;
-ALTER TABLE resolutoo.crm_segment_coupons ADD COLUMN IF NOT EXISTS starts_at TEXT;
-ALTER TABLE resolutoo.crm_segment_coupons ADD COLUMN IF NOT EXISTS ends_at TEXT;
+ALTER TABLE servitrine.crm_segment_coupons ALTER COLUMN coupon_id DROP NOT NULL;
+ALTER TABLE servitrine.crm_segment_coupons ADD COLUMN IF NOT EXISTS name TEXT NOT NULL DEFAULT '';
+ALTER TABLE servitrine.crm_segment_coupons ADD COLUMN IF NOT EXISTS description TEXT;
+ALTER TABLE servitrine.crm_segment_coupons ADD COLUMN IF NOT EXISTS starts_at TEXT;
+ALTER TABLE servitrine.crm_segment_coupons ADD COLUMN IF NOT EXISTS ends_at TEXT;
 
 -- Campanhas já existentes (criadas pelo fluxo antigo, tudo de uma vez)
 -- ganham um nome retroativo só pra não ficar em branco na listagem.
-UPDATE resolutoo.crm_segment_coupons SET name = 'Campanha ' || to_char(created_at::timestamptz, 'DD/MM/YYYY')
+UPDATE servitrine.crm_segment_coupons SET name = 'Campanha ' || to_char(created_at::timestamptz, 'DD/MM/YYYY')
   WHERE name = '';
 
-CREATE OR REPLACE FUNCTION resolutoo._campanha_coupon_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._campanha_coupon_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', id, 'segment_id', segment_id, 'coupon_id', coupon_id, 'orientation', orientation,
     'name', name, 'description', description, 'starts_at', starts_at, 'ends_at', ends_at,
@@ -10189,11 +10189,11 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, 
     'last_synced_segment_criteria', last_synced_segment_criteria,
     'extra_coupons', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
-        'id', ec.id, 'coupon', resolutoo._coupon_json(ec.coupon_id), 'message_template', ec.message_template
+        'id', ec.id, 'coupon', servitrine._coupon_json(ec.coupon_id), 'message_template', ec.message_template
       ) ORDER BY ec.created_at)
-      FROM resolutoo.crm_campanha_extra_coupons ec WHERE ec.campanha_id = crm_segment_coupons.id
+      FROM servitrine.crm_campanha_extra_coupons ec WHERE ec.campanha_id = crm_segment_coupons.id
     ), '[]'::jsonb)
-  ) FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  ) FROM servitrine.crm_segment_coupons WHERE id = p_id;
 $$;
 
 -- Cria só o "cadastro" da campanha — sem gatilho, sem cupom. Pra
@@ -10201,7 +10201,7 @@ $$;
 -- subcard próprio (admin_set_campanha_gatilho); pra 'segmento' nunca
 -- existe gatilho — ela dispara sozinha assim que o primeiro cupom for
 -- criado (ver admin_create_campanha_extra_coupon).
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_campanha(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_campanha(
   p_token text,
   p_segment_id text,
   p_orientation text,
@@ -10210,22 +10210,22 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_create_campanha(
   p_starts_at text DEFAULT NULL,
   p_ends_at text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_row_id text := gen_random_uuid()::text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_name) = '' THEN
     RAISE EXCEPTION 'name is required';
   END IF;
   IF p_orientation NOT IN ('segmento', 'evento') THEN
     RAISE EXCEPTION 'invalid orientation';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM resolutoo.crm_segments WHERE id = p_segment_id) THEN
+  IF NOT EXISTS (SELECT 1 FROM servitrine.crm_segments WHERE id = p_segment_id) THEN
     RAISE EXCEPTION 'segment not found';
   END IF;
 
-  INSERT INTO resolutoo.crm_segment_coupons (
+  INSERT INTO servitrine.crm_segment_coupons (
     id, segment_id, coupon_id, orientation, name, description, starts_at, ends_at,
     message_template, uses_per_customer
   ) VALUES (
@@ -10233,23 +10233,23 @@ BEGIN
     NULLIF(trim(p_starts_at), ''), NULLIF(trim(p_ends_at), ''), '', 1
   );
 
-  RETURN resolutoo._campanha_coupon_json(v_row_id);
+  RETURN servitrine._campanha_coupon_json(v_row_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_campanha(text, text, text, text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_campanha(text, text, text, text, text, text, text) TO anon, authenticated;
 
 -- Define/edita o gatilho (trigger_criteria) de uma campanha 'evento' —
 -- não mexe em nome/descrição/duração nem em nenhum cupom. Fica de fora
 -- de admin_update_campanha_coupon de propósito: essa função exige
 -- message_template válido, que não existe enquanto não há cupom nenhum.
-CREATE OR REPLACE FUNCTION resolutoo.admin_set_campanha_gatilho(p_token text, p_id text, p_trigger_criteria jsonb)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_set_campanha_gatilho(p_token text, p_id text, p_trigger_criteria jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_row     resolutoo.crm_segment_coupons%ROWTYPE;
-  v_segment resolutoo.crm_segments%ROWTYPE;
+  v_row     servitrine.crm_segment_coupons%ROWTYPE;
+  v_segment servitrine.crm_segments%ROWTYPE;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_row FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_row FROM servitrine.crm_segment_coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha not found';
   END IF;
@@ -10260,20 +10260,20 @@ BEGIN
     RAISE EXCEPTION 'trigger_criteria is required';
   END IF;
 
-  SELECT * INTO v_segment FROM resolutoo.crm_segments WHERE id = v_row.segment_id;
+  SELECT * INTO v_segment FROM servitrine.crm_segments WHERE id = v_row.segment_id;
   IF p_trigger_criteria = v_segment.filter_criteria THEN
     RAISE EXCEPTION 'trigger_criteria must differ from the segment''s current filter in at least one field';
   END IF;
 
-  UPDATE resolutoo.crm_segment_coupons SET
+  UPDATE servitrine.crm_segment_coupons SET
     trigger_criteria = p_trigger_criteria,
     last_synced_segment_criteria = v_segment.filter_criteria
   WHERE id = p_id;
 
-  RETURN resolutoo._campanha_coupon_json(p_id);
+  RETURN servitrine._campanha_coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_set_campanha_gatilho(text, text, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_set_campanha_gatilho(text, text, jsonb) TO anon, authenticated;
 
 -- admin_create_campanha_extra_coupon: agora também cobre o caso "esta
 -- campanha ainda não tem cupom nenhum" — o cupom criado vira o
@@ -10283,9 +10283,9 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_set_campanha_gatilho(text, text, jsonb
 -- exatamente o que a criação tudo-de-uma-vez fazia antes, só que adiado
 -- pra este momento. Se for 'evento', só arma mesmo, sem conceder nada
 -- (precisa de "Verificar" ou do auto-check bater o gatilho depois).
-DROP FUNCTION IF EXISTS resolutoo.admin_create_campanha_extra_coupon(text, text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb);
+DROP FUNCTION IF EXISTS servitrine.admin_create_campanha_extra_coupon(text, text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_campanha_extra_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_campanha_extra_coupon(
   p_token text,
   p_campanha_id text,
   p_code text,
@@ -10302,22 +10302,22 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_create_campanha_extra_coupon(
   p_product_discounts jsonb DEFAULT NULL,
   p_customer_whatsapps text[] DEFAULT '{}'
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_campanha      resolutoo.crm_segment_coupons%ROWTYPE;
+  v_campanha      servitrine.crm_segment_coupons%ROWTYPE;
   v_coupon_id     text := gen_random_uuid()::text;
   v_row_id        text := gen_random_uuid()::text;
   v_code          text := upper(trim(p_code));
   v_has_products  boolean := p_product_discounts IS NOT NULL AND jsonb_array_length(p_product_discounts) > 0;
   v_kind          text;
   v_pd            jsonb;
-  v_grant         resolutoo.coupon_grants%ROWTYPE;
+  v_grant         servitrine.coupon_grants%ROWTYPE;
   v_is_primary    boolean;
   v_in_window     boolean;
   v_whatsapp      text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_campanha FROM resolutoo.crm_segment_coupons WHERE id = p_campanha_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_campanha FROM servitrine.crm_segment_coupons WHERE id = p_campanha_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha not found';
   END IF;
@@ -10337,7 +10337,7 @@ BEGIN
   v_kind := CASE WHEN v_has_products THEN 'produto' WHEN p_discount_type IS NOT NULL THEN 'desconto' ELSE 'frete' END;
 
   BEGIN
-    INSERT INTO resolutoo.coupons (
+    INSERT INTO servitrine.coupons (
       id, code, kind, discount_type, discount_value, shipping_discount_type, shipping_discount_value,
       combinable_with_public, allow_promotion_checkout, expires_at, max_uses
     ) VALUES (
@@ -10356,20 +10356,20 @@ BEGIN
 
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, v_coupon_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
   IF v_campanha.active = 0 THEN
-    UPDATE resolutoo.coupons SET active = 0 WHERE id = v_coupon_id;
+    UPDATE servitrine.coupons SET active = 0 WHERE id = v_coupon_id;
   END IF;
 
   v_in_window := (v_campanha.starts_at IS NULL OR v_campanha.starts_at::timestamptz <= now())
     AND (v_campanha.ends_at IS NULL OR v_campanha.ends_at::timestamptz >= now());
 
   IF v_is_primary THEN
-    UPDATE resolutoo.crm_segment_coupons SET
+    UPDATE servitrine.crm_segment_coupons SET
       coupon_id = v_coupon_id,
       message_template = trim(p_message_template),
       uses_per_customer = p_uses_per_customer,
@@ -10379,45 +10379,45 @@ BEGIN
     IF v_campanha.orientation = 'segmento' AND v_in_window THEN
       FOREACH v_whatsapp IN ARRAY p_customer_whatsapps LOOP
         IF v_whatsapp IS NOT NULL AND trim(v_whatsapp) <> '' THEN
-          INSERT INTO resolutoo.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
+          INSERT INTO servitrine.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
             SELECT gen_random_uuid()::text, v_coupon_id, v_whatsapp, p_uses_per_customer, 0
             WHERE NOT EXISTS (
-              SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon_id AND customer_whatsapp = v_whatsapp
+              SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon_id AND customer_whatsapp = v_whatsapp
             );
         END IF;
       END LOOP;
     END IF;
   ELSE
-    INSERT INTO resolutoo.crm_campanha_extra_coupons (id, campanha_id, coupon_id, message_template)
+    INSERT INTO servitrine.crm_campanha_extra_coupons (id, campanha_id, coupon_id, message_template)
       VALUES (v_row_id, p_campanha_id, v_coupon_id, trim(p_message_template));
 
     -- A campanha já disparou antes (tem concessão do cupom principal)?
     -- Esse cupom novo entra pra mesma turma na hora.
-    FOR v_grant IN SELECT * FROM resolutoo.coupon_grants WHERE coupon_id = v_campanha.coupon_id LOOP
-      INSERT INTO resolutoo.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
+    FOR v_grant IN SELECT * FROM servitrine.coupon_grants WHERE coupon_id = v_campanha.coupon_id LOOP
+      INSERT INTO servitrine.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
         VALUES (gen_random_uuid()::text, v_coupon_id, v_grant.customer_whatsapp, p_uses_per_customer, 0);
     END LOOP;
   END IF;
 
-  RETURN resolutoo._coupon_json(v_coupon_id);
+  RETURN servitrine._coupon_json(v_coupon_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_campanha_extra_coupon(text, text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb, text[]) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_campanha_extra_coupon(text, text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb, text[]) TO anon, authenticated;
 
 -- admin_fire_campanha_event: agora ignora coupon_id NULL (campanha com
 -- gatilho mas ainda sem nenhum cupom) em vez de tentar conceder um
 -- cupom inexistente, e respeita a janela de duração da campanha.
-CREATE OR REPLACE FUNCTION resolutoo.admin_fire_campanha_event(p_token text, p_id text, p_customer_whatsapps text[])
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_fire_campanha_event(p_token text, p_id text, p_customer_whatsapps text[])
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_row       resolutoo.crm_segment_coupons%ROWTYPE;
+  v_row       servitrine.crm_segment_coupons%ROWTYPE;
   v_coupon_id text;
   v_whatsapp  text;
   v_newly     text[] := '{}';
   v_in_window boolean;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_row FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_row FROM servitrine.crm_segment_coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha coupon not found';
   END IF;
@@ -10438,15 +10438,15 @@ BEGIN
     SELECT id FROM (
       SELECT v_row.coupon_id AS id
       UNION ALL
-      SELECT coupon_id FROM resolutoo.crm_campanha_extra_coupons WHERE campanha_id = p_id
+      SELECT coupon_id FROM servitrine.crm_campanha_extra_coupons WHERE campanha_id = p_id
     ) x WHERE id IS NOT NULL
   LOOP
     FOREACH v_whatsapp IN ARRAY p_customer_whatsapps LOOP
       IF v_whatsapp IS NULL OR trim(v_whatsapp) = '' THEN
         CONTINUE;
       END IF;
-      IF NOT EXISTS (SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon_id AND customer_whatsapp = v_whatsapp) THEN
-        INSERT INTO resolutoo.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
+      IF NOT EXISTS (SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon_id AND customer_whatsapp = v_whatsapp) THEN
+        INSERT INTO servitrine.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
           VALUES (gen_random_uuid()::text, v_coupon_id, v_whatsapp, v_row.uses_per_customer, 0);
         IF v_coupon_id = v_row.coupon_id THEN
           v_newly := array_append(v_newly, v_whatsapp);
@@ -10456,13 +10456,13 @@ BEGIN
   END LOOP;
 
   IF array_length(v_newly, 1) > 0 THEN
-    UPDATE resolutoo.crm_segment_coupons SET last_fired_at = now()::text WHERE id = p_id;
+    UPDATE servitrine.crm_segment_coupons SET last_fired_at = now()::text WHERE id = p_id;
   END IF;
 
   RETURN jsonb_build_object('newly_granted', to_jsonb(v_newly));
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_fire_campanha_event(text, text, text[]) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_fire_campanha_event(text, text, text[]) TO anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';
 
@@ -10485,7 +10485,7 @@ NOTIFY pgrst, 'reload schema';
 -- Execução: depois de sunset_crm_campanhas_novo_fluxo.sql.
 -- =====================================================
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_campanha_cadastro(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_campanha_cadastro(
   p_token text,
   p_id text,
   p_name text,
@@ -10493,29 +10493,29 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_update_campanha_cadastro(
   p_starts_at text DEFAULT NULL,
   p_ends_at text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  IF NOT EXISTS (SELECT 1 FROM resolutoo.crm_segment_coupons WHERE id = p_id) THEN
+  PERFORM servitrine._require_admin(p_token);
+  IF NOT EXISTS (SELECT 1 FROM servitrine.crm_segment_coupons WHERE id = p_id) THEN
     RAISE EXCEPTION 'campanha not found';
   END IF;
   IF trim(p_name) = '' THEN
     RAISE EXCEPTION 'name is required';
   END IF;
 
-  UPDATE resolutoo.crm_segment_coupons SET
+  UPDATE servitrine.crm_segment_coupons SET
     name = trim(p_name),
     description = NULLIF(trim(p_description), ''),
     starts_at = NULLIF(trim(p_starts_at), ''),
     ends_at = NULLIF(trim(p_ends_at), '')
   WHERE id = p_id;
 
-  RETURN resolutoo._campanha_coupon_json(p_id);
+  RETURN servitrine._campanha_coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_campanha_cadastro(text, text, text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_campanha_cadastro(text, text, text, text, text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_campanha_extra_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_campanha_extra_coupon(
   p_token text,
   p_id text,
   p_message_template text,
@@ -10530,15 +10530,15 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_update_campanha_extra_coupon(
   p_shipping_discount_value double precision DEFAULT NULL,
   p_product_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_row           resolutoo.crm_campanha_extra_coupons%ROWTYPE;
+  v_row           servitrine.crm_campanha_extra_coupons%ROWTYPE;
   v_kind          text;
   v_pd            jsonb;
   v_has_products  boolean := p_product_discounts IS NOT NULL AND jsonb_array_length(p_product_discounts) > 0;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_row FROM resolutoo.crm_campanha_extra_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_row FROM servitrine.crm_campanha_extra_coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'extra coupon not found';
   END IF;
@@ -10550,7 +10550,7 @@ BEGIN
   END IF;
   v_kind := CASE WHEN v_has_products THEN 'produto' WHEN p_discount_type IS NOT NULL THEN 'desconto' ELSE 'frete' END;
 
-  UPDATE resolutoo.coupons SET
+  UPDATE servitrine.coupons SET
     kind = v_kind,
     discount_type = CASE WHEN v_kind = 'produto' THEN NULL WHEN v_kind = 'frete' THEN p_shipping_discount_type ELSE p_discount_type END,
     discount_value = CASE WHEN v_kind = 'produto' THEN NULL WHEN v_kind = 'frete' THEN p_shipping_discount_value ELSE p_discount_value END,
@@ -10562,22 +10562,22 @@ BEGIN
     max_uses = p_max_uses
   WHERE id = v_row.coupon_id;
 
-  DELETE FROM resolutoo.coupon_product_discounts WHERE coupon_id = v_row.coupon_id;
+  DELETE FROM servitrine.coupon_product_discounts WHERE coupon_id = v_row.coupon_id;
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, v_row.coupon_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
-  UPDATE resolutoo.coupon_grants SET granted_uses = p_uses_per_customer WHERE coupon_id = v_row.coupon_id;
+  UPDATE servitrine.coupon_grants SET granted_uses = p_uses_per_customer WHERE coupon_id = v_row.coupon_id;
 
-  UPDATE resolutoo.crm_campanha_extra_coupons SET message_template = trim(p_message_template) WHERE id = p_id;
+  UPDATE servitrine.crm_campanha_extra_coupons SET message_template = trim(p_message_template) WHERE id = p_id;
 
-  RETURN resolutoo._campanha_coupon_json(v_row.campanha_id);
+  RETURN servitrine._campanha_coupon_json(v_row.campanha_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_campanha_extra_coupon(text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_campanha_extra_coupon(text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';
 
@@ -10609,14 +10609,14 @@ NOTIFY pgrst, 'reload schema';
 -- Execução: pode rodar a qualquer momento (idempotente).
 -- =====================================================
 
-ALTER TABLE resolutoo.coupons ADD COLUMN IF NOT EXISTS starts_at TEXT;
-ALTER TABLE resolutoo.coupons ADD COLUMN IF NOT EXISTS message_template TEXT;
-ALTER TABLE resolutoo.coupons ADD COLUMN IF NOT EXISTS bday_customer_days_before BIGINT;
-ALTER TABLE resolutoo.coupons ADD COLUMN IF NOT EXISTS bday_store_date TEXT;
-ALTER TABLE resolutoo.coupons ADD COLUMN IF NOT EXISTS bday_store_days_before BIGINT;
+ALTER TABLE servitrine.coupons ADD COLUMN IF NOT EXISTS starts_at TEXT;
+ALTER TABLE servitrine.coupons ADD COLUMN IF NOT EXISTS message_template TEXT;
+ALTER TABLE servitrine.coupons ADD COLUMN IF NOT EXISTS bday_customer_days_before BIGINT;
+ALTER TABLE servitrine.coupons ADD COLUMN IF NOT EXISTS bday_store_date TEXT;
+ALTER TABLE servitrine.coupons ADD COLUMN IF NOT EXISTS bday_store_days_before BIGINT;
 
-CREATE OR REPLACE FUNCTION resolutoo._coupon_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._coupon_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', c.id, 'code', c.code, 'kind', c.kind, 'discount_type', c.discount_type, 'discount_value', c.discount_value,
     'shipping_discount_type', c.shipping_discount_type, 'shipping_discount_value', c.shipping_discount_value,
@@ -10627,18 +10627,18 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, 
     'message_template', c.message_template,
     'bday_customer_days_before', c.bday_customer_days_before,
     'bday_store_date', c.bday_store_date, 'bday_store_days_before', c.bday_store_days_before,
-    'grant_count', (SELECT COUNT(*) FROM resolutoo.coupon_grants g WHERE g.coupon_id = c.id),
+    'grant_count', (SELECT COUNT(*) FROM servitrine.coupon_grants g WHERE g.coupon_id = c.id),
     'product_discounts', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'product_id', pd.product_id, 'discount_type', pd.discount_type, 'discount_value', pd.discount_value
-      )) FROM resolutoo.coupon_product_discounts pd WHERE pd.coupon_id = c.id
+      )) FROM servitrine.coupon_product_discounts pd WHERE pd.coupon_id = c.id
     ), '[]'::jsonb)
-  ) FROM resolutoo.coupons c WHERE c.id = p_id;
+  ) FROM servitrine.coupons c WHERE c.id = p_id;
 $$;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_create_coupon(text, text, text, text, double precision, boolean, text, bigint, jsonb);
+DROP FUNCTION IF EXISTS servitrine.admin_create_coupon(text, text, text, text, double precision, boolean, text, bigint, jsonb);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_coupon(
   p_token text,
   p_code text,
   p_discount_type text DEFAULT NULL,
@@ -10656,7 +10656,7 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_create_coupon(
   p_bday_store_date text DEFAULT NULL,
   p_bday_store_days_before bigint DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
   v_code text := upper(trim(p_code));
@@ -10665,7 +10665,7 @@ DECLARE
   v_kind text := CASE WHEN v_has_products THEN 'produto' ELSE 'desconto' END;
   v_pd jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF v_code = '' THEN
     RAISE EXCEPTION 'code is required';
   END IF;
@@ -10692,7 +10692,7 @@ BEGIN
   END IF;
 
   BEGIN
-    INSERT INTO resolutoo.coupons (
+    INSERT INTO servitrine.coupons (
       id, code, kind, discount_type, discount_value, shipping_discount_type, shipping_discount_value,
       allow_promotion_checkout, combinable_with_public, starts_at, expires_at, max_uses,
       message_template, bday_customer_days_before, bday_store_date, bday_store_days_before
@@ -10713,7 +10713,7 @@ BEGIN
 
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (
           gen_random_uuid()::text, v_id, v_pd->>'product_id',
           v_pd->>'discount_type', (v_pd->>'discount_value')::double precision
@@ -10721,14 +10721,14 @@ BEGIN
     END LOOP;
   END IF;
 
-  RETURN resolutoo._coupon_json(v_id);
+  RETURN servitrine._coupon_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_coupon(text, text, text, double precision, text, double precision, boolean, boolean, text, text, bigint, jsonb, text, bigint, text, bigint) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_coupon(text, text, text, double precision, text, double precision, boolean, boolean, text, text, bigint, jsonb, text, bigint, text, bigint) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_update_coupon(text, text, boolean, boolean, text, bigint, text, double precision, jsonb);
+DROP FUNCTION IF EXISTS servitrine.admin_update_coupon(text, text, boolean, boolean, text, bigint, text, double precision, jsonb);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_coupon(
   p_token text,
   p_id text,
   p_active boolean,
@@ -10747,15 +10747,15 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_update_coupon(
   p_bday_store_date text DEFAULT NULL,
   p_bday_store_days_before bigint DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_has_products boolean := p_product_discounts IS NOT NULL AND jsonb_array_length(p_product_discounts) > 0;
   v_has_bday boolean := p_bday_customer_days_before IS NOT NULL OR p_bday_store_date IS NOT NULL;
   v_kind text := CASE WHEN v_has_products THEN 'produto' ELSE 'desconto' END;
   v_pd jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  IF NOT EXISTS (SELECT 1 FROM resolutoo.coupons WHERE id = p_id) THEN
+  PERFORM servitrine._require_admin(p_token);
+  IF NOT EXISTS (SELECT 1 FROM servitrine.coupons WHERE id = p_id) THEN
     RAISE EXCEPTION 'coupon not found';
   END IF;
   IF p_max_uses IS NOT NULL AND p_max_uses <= 0 THEN
@@ -10771,7 +10771,7 @@ BEGIN
     RAISE EXCEPTION 'bday_store_days_before is required when bday_store_date is set';
   END IF;
 
-  UPDATE resolutoo.coupons SET
+  UPDATE servitrine.coupons SET
     kind = v_kind,
     active = CASE WHEN p_active THEN 1 ELSE 0 END,
     discount_type = CASE WHEN v_kind = 'produto' THEN NULL ELSE p_discount_type END,
@@ -10789,36 +10789,36 @@ BEGIN
     bday_store_days_before = p_bday_store_days_before
   WHERE id = p_id;
 
-  DELETE FROM resolutoo.coupon_product_discounts WHERE coupon_id = p_id;
+  DELETE FROM servitrine.coupon_product_discounts WHERE coupon_id = p_id;
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, p_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
-  RETURN resolutoo._coupon_json(p_id);
+  RETURN servitrine._coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_coupon(text, text, boolean, text, double precision, text, double precision, boolean, boolean, text, text, bigint, jsonb, text, bigint, text, bigint) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_coupon(text, text, boolean, text, double precision, text, double precision, boolean, boolean, text, text, bigint, jsonb, text, bigint, text, bigint) TO anon, authenticated;
 
 -- validate_coupon/create_order: cupom com starts_at ainda não começou
 -- não pode ser usado; cupom de aniversário (cliente ou loja) é sempre
 -- "alvo" (só quem foi concedido pode usar), mesma regra que campanha.
-DROP FUNCTION IF EXISTS resolutoo.validate_coupon(text, text, text, text);
+DROP FUNCTION IF EXISTS servitrine.validate_coupon(text, text, text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.validate_coupon(
+CREATE OR REPLACE FUNCTION servitrine.validate_coupon(
   p_code text,
   p_promotion_id text DEFAULT NULL,
   p_customer_birthdate text DEFAULT NULL,
   p_customer_whatsapp text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
 DECLARE
-  v_coupon resolutoo.coupons%ROWTYPE;
+  v_coupon servitrine.coupons%ROWTYPE;
   v_is_targeted boolean;
 BEGIN
-  SELECT * INTO v_coupon FROM resolutoo.coupons WHERE upper(code) = upper(trim(p_code));
+  SELECT * INTO v_coupon FROM servitrine.coupons WHERE upper(code) = upper(trim(p_code));
   IF NOT FOUND THEN
     RAISE EXCEPTION 'coupon not found';
   END IF;
@@ -10844,9 +10844,9 @@ BEGIN
     END IF;
   END IF;
 
-  SELECT EXISTS(SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon.id)
-      OR EXISTS(SELECT 1 FROM resolutoo.crm_segment_coupons WHERE coupon_id = v_coupon.id)
-      OR EXISTS(SELECT 1 FROM resolutoo.crm_campanha_extra_coupons WHERE coupon_id = v_coupon.id)
+  SELECT EXISTS(SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon.id)
+      OR EXISTS(SELECT 1 FROM servitrine.crm_segment_coupons WHERE coupon_id = v_coupon.id)
+      OR EXISTS(SELECT 1 FROM servitrine.crm_campanha_extra_coupons WHERE coupon_id = v_coupon.id)
       OR v_coupon.bday_customer_days_before IS NOT NULL OR v_coupon.bday_store_date IS NOT NULL
     INTO v_is_targeted;
   IF v_is_targeted THEN
@@ -10854,7 +10854,7 @@ BEGIN
       RAISE EXCEPTION 'this coupon is not available for your account';
     END IF;
     IF NOT EXISTS (
-      SELECT 1 FROM resolutoo.coupon_grants
+      SELECT 1 FROM servitrine.coupon_grants
       WHERE coupon_id = v_coupon.id AND customer_whatsapp = p_customer_whatsapp AND used_count < granted_uses
     ) THEN
       RAISE EXCEPTION 'this coupon is not available for your account';
@@ -10869,16 +10869,16 @@ BEGIN
     'product_discounts', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'product_id', pd.product_id, 'discount_type', pd.discount_type, 'discount_value', pd.discount_value
-      )) FROM resolutoo.coupon_product_discounts pd WHERE pd.coupon_id = v_coupon.id
+      )) FROM servitrine.coupon_product_discounts pd WHERE pd.coupon_id = v_coupon.id
     ), '[]'::jsonb)
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.validate_coupon(text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.validate_coupon(text, text, text, text) TO anon, authenticated;
 
-DROP FUNCTION IF EXISTS resolutoo.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text);
+DROP FUNCTION IF EXISTS servitrine.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text);
 
-CREATE OR REPLACE FUNCTION resolutoo.create_order(
+CREATE OR REPLACE FUNCTION servitrine.create_order(
   p_customer_name text,
   p_customer_whatsapp text,
   p_delivery_type text,
@@ -10893,10 +10893,10 @@ CREATE OR REPLACE FUNCTION resolutoo.create_order(
   p_coupon_code text DEFAULT NULL,
   p_promotion_id text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_item               jsonb;
-  v_product            resolutoo.products%ROWTYPE;
+  v_product            servitrine.products%ROWTYPE;
   v_quantity           bigint;
   v_subtotal           double precision := 0;
   v_shipping           double precision := 0;
@@ -10905,16 +10905,16 @@ DECLARE
   v_customer_id        text;
   v_order_id           text := gen_random_uuid()::text;
   v_item_id            text;
-  v_settings           resolutoo.shipping_settings%ROWTYPE;
+  v_settings           servitrine.shipping_settings%ROWTYPE;
   v_km                 double precision;
   v_birthdate          date;
-  v_promotion          resolutoo.promotions%ROWTYPE;
-  v_coupon             resolutoo.coupons%ROWTYPE;
+  v_promotion          servitrine.promotions%ROWTYPE;
+  v_coupon             servitrine.coupons%ROWTYPE;
   v_coupon_code        text;
-  v_grant              resolutoo.coupon_grants%ROWTYPE;
+  v_grant              servitrine.coupon_grants%ROWTYPE;
   v_is_targeted        boolean;
-  v_pd                 resolutoo.coupon_product_discounts%ROWTYPE;
-  v_cpd                resolutoo.promotion_product_discounts%ROWTYPE;
+  v_pd                 servitrine.coupon_product_discounts%ROWTYPE;
+  v_cpd                servitrine.promotion_product_discounts%ROWTYPE;
   v_item_total         double precision;
   v_total              double precision;
   v_submitted_ids      text[];
@@ -10951,7 +10951,7 @@ BEGIN
   END IF;
 
   IF p_promotion_id IS NOT NULL THEN
-    SELECT * INTO v_promotion FROM resolutoo.promotions WHERE id = p_promotion_id;
+    SELECT * INTO v_promotion FROM servitrine.promotions WHERE id = p_promotion_id;
     IF NOT FOUND OR v_promotion.active = 0
        OR (v_promotion.starts_at IS NOT NULL AND v_promotion.starts_at::timestamptz > now())
        OR (v_promotion.expires_at IS NOT NULL AND v_promotion.expires_at::timestamptz <= now()) THEN
@@ -10973,7 +10973,7 @@ BEGIN
   END IF;
 
   IF p_coupon_code IS NOT NULL AND trim(p_coupon_code) <> '' THEN
-    SELECT * INTO v_coupon FROM resolutoo.coupons WHERE upper(code) = upper(trim(p_coupon_code));
+    SELECT * INTO v_coupon FROM servitrine.coupons WHERE upper(code) = upper(trim(p_coupon_code));
     IF NOT FOUND THEN
       RAISE EXCEPTION 'coupon not found';
     END IF;
@@ -10996,19 +10996,19 @@ BEGIN
       RAISE EXCEPTION 'this coupon is only valid during your birthday month';
     END IF;
 
-    SELECT EXISTS(SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon.id)
-        OR EXISTS(SELECT 1 FROM resolutoo.crm_segment_coupons WHERE coupon_id = v_coupon.id)
-        OR EXISTS(SELECT 1 FROM resolutoo.crm_campanha_extra_coupons WHERE coupon_id = v_coupon.id)
+    SELECT EXISTS(SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon.id)
+        OR EXISTS(SELECT 1 FROM servitrine.crm_segment_coupons WHERE coupon_id = v_coupon.id)
+        OR EXISTS(SELECT 1 FROM servitrine.crm_campanha_extra_coupons WHERE coupon_id = v_coupon.id)
         OR v_coupon.bday_customer_days_before IS NOT NULL OR v_coupon.bday_store_date IS NOT NULL
       INTO v_is_targeted;
     IF v_is_targeted THEN
-      SELECT * INTO v_grant FROM resolutoo.coupon_grants
+      SELECT * INTO v_grant FROM servitrine.coupon_grants
         WHERE coupon_id = v_coupon.id AND customer_whatsapp = p_customer_whatsapp AND used_count < granted_uses
         FOR UPDATE;
       IF NOT FOUND THEN
         RAISE EXCEPTION 'this coupon is not available for your account';
       END IF;
-      UPDATE resolutoo.coupon_grants SET used_count = used_count + 1 WHERE id = v_grant.id;
+      UPDATE servitrine.coupon_grants SET used_count = used_count + 1 WHERE id = v_grant.id;
     END IF;
     v_coupon_code := v_coupon.code;
   END IF;
@@ -11019,7 +11019,7 @@ BEGIN
       RAISE EXCEPTION 'item quantity must be positive';
     END IF;
 
-    SELECT * INTO v_product FROM resolutoo.products
+    SELECT * INTO v_product FROM servitrine.products
       WHERE id = (v_item->>'product_id') FOR UPDATE;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'product % not found', v_item->>'product_id';
@@ -11035,7 +11035,7 @@ BEGIN
     v_subtotal := v_subtotal + v_item_total;
 
     IF v_coupon.kind = 'produto' THEN
-      SELECT * INTO v_pd FROM resolutoo.coupon_product_discounts
+      SELECT * INTO v_pd FROM servitrine.coupon_product_discounts
         WHERE coupon_id = v_coupon.id AND product_id = v_product.id;
       IF FOUND THEN
         IF v_pd.discount_type = 'percent' THEN
@@ -11047,7 +11047,7 @@ BEGIN
     END IF;
 
     IF v_promotion.id IS NOT NULL AND v_promotion.promotion_type = 'selfie_service' THEN
-      SELECT * INTO v_cpd FROM resolutoo.promotion_product_discounts
+      SELECT * INTO v_cpd FROM servitrine.promotion_product_discounts
         WHERE promotion_id = v_promotion.id AND product_id = v_product.id;
       IF FOUND THEN
         IF v_cpd.discount_type = 'percent' THEN
@@ -11060,8 +11060,8 @@ BEGIN
   END LOOP;
 
   IF p_delivery_type = 'entrega' THEN
-    SELECT * INTO v_settings FROM resolutoo.shipping_settings WHERE id = 1;
-    v_km := resolutoo._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
+    SELECT * INTO v_settings FROM servitrine.shipping_settings WHERE id = 1;
+    v_km := servitrine._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
     IF v_settings.max_km IS NOT NULL AND v_km > v_settings.max_km THEN
       RAISE EXCEPTION 'delivery address is % km away, which exceeds the maximum delivery range of % km', round(v_km::numeric, 1), v_settings.max_km;
     END IF;
@@ -11104,22 +11104,22 @@ BEGIN
         v_shipping_discount := v_shipping_discount + v_coupon.shipping_discount_value;
       END IF;
     END IF;
-    UPDATE resolutoo.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
+    UPDATE servitrine.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
   END IF;
 
   v_discount_amount := LEAST(GREATEST(v_discount_amount, 0), v_subtotal);
   v_shipping_discount := LEAST(GREATEST(v_shipping_discount, 0), v_shipping);
   v_total := (v_subtotal - v_discount_amount) + (v_shipping - v_shipping_discount);
 
-  SELECT id INTO v_customer_id FROM resolutoo.customers WHERE whatsapp = p_customer_whatsapp;
+  SELECT id INTO v_customer_id FROM servitrine.customers WHERE whatsapp = p_customer_whatsapp;
   IF v_customer_id IS NULL THEN
     v_customer_id := gen_random_uuid()::text;
-    INSERT INTO resolutoo.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
+    INSERT INTO servitrine.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
   ELSE
-    UPDATE resolutoo.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
+    UPDATE servitrine.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
   END IF;
 
-  INSERT INTO resolutoo.orders (
+  INSERT INTO servitrine.orders (
     id, customer_id, customer_name, customer_whatsapp, delivery_type,
     neighborhood, address, reference_point, payment_method, payment_status, status,
     shipping_price, total, customer_lat, customer_lng,
@@ -11132,44 +11132,44 @@ BEGIN
   );
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
-    SELECT * INTO v_product FROM resolutoo.products WHERE id = (v_item->>'product_id');
+    SELECT * INTO v_product FROM servitrine.products WHERE id = (v_item->>'product_id');
     v_quantity := (v_item->>'quantity')::bigint;
     v_item_id := gen_random_uuid()::text;
 
-    INSERT INTO resolutoo.order_items (id, order_id, product_id, product_name, unit_price, quantity)
+    INSERT INTO servitrine.order_items (id, order_id, product_id, product_name, unit_price, quantity)
       VALUES (v_item_id, v_order_id, v_product.id, v_product.name, v_product.price, v_quantity);
 
-    UPDATE resolutoo.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
+    UPDATE servitrine.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
   END LOOP;
 
-  RETURN resolutoo.get_order(v_order_id);
+  RETURN servitrine.get_order(v_order_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text) TO anon, authenticated;
 
 -- Concede (idempotente) os cupons de aniversário (cliente e loja) cujo
 -- dia de disparo é HOJE — "dia de disparo" = data-alvo menos
 -- dias_antes. Sem cron no projeto, isso roda do front (AdminCrm) toda
 -- vez que o admin abre o CRM, igual ao auto-check de campanha evento.
-CREATE OR REPLACE FUNCTION resolutoo.admin_check_birthday_coupons(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_check_birthday_coupons(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_coupon    resolutoo.coupons%ROWTYPE;
-  v_customer  resolutoo.customers%ROWTYPE;
+  v_coupon    servitrine.coupons%ROWTYPE;
+  v_customer  servitrine.customers%ROWTYPE;
   v_target    date;
   v_out       jsonb := '[]'::jsonb;
   v_newly     text[];
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
 
-  FOR v_coupon IN SELECT * FROM resolutoo.coupons WHERE active = 1 AND bday_customer_days_before IS NOT NULL LOOP
+  FOR v_coupon IN SELECT * FROM servitrine.coupons WHERE active = 1 AND bday_customer_days_before IS NOT NULL LOOP
     v_newly := '{}';
-    FOR v_customer IN SELECT * FROM resolutoo.customers WHERE birthdate IS NOT NULL LOOP
+    FOR v_customer IN SELECT * FROM servitrine.customers WHERE birthdate IS NOT NULL LOOP
       v_target := current_date + v_coupon.bday_customer_days_before;
       IF extract(month FROM v_customer.birthdate) = extract(month FROM v_target)
          AND extract(day FROM v_customer.birthdate) = extract(day FROM v_target) THEN
-        IF NOT EXISTS (SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon.id AND customer_whatsapp = v_customer.whatsapp) THEN
-          INSERT INTO resolutoo.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
+        IF NOT EXISTS (SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon.id AND customer_whatsapp = v_customer.whatsapp) THEN
+          INSERT INTO servitrine.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
             VALUES (gen_random_uuid()::text, v_coupon.id, v_customer.whatsapp, 1, 0);
           v_newly := array_append(v_newly, v_customer.whatsapp);
         END IF;
@@ -11182,13 +11182,13 @@ BEGIN
     END IF;
   END LOOP;
 
-  FOR v_coupon IN SELECT * FROM resolutoo.coupons WHERE active = 1 AND bday_store_date IS NOT NULL LOOP
+  FOR v_coupon IN SELECT * FROM servitrine.coupons WHERE active = 1 AND bday_store_date IS NOT NULL LOOP
     v_target := current_date + v_coupon.bday_store_days_before;
     IF to_char(v_target, 'MM-DD') = v_coupon.bday_store_date THEN
       v_newly := '{}';
-      FOR v_customer IN SELECT * FROM resolutoo.customers LOOP
-        IF NOT EXISTS (SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon.id AND customer_whatsapp = v_customer.whatsapp) THEN
-          INSERT INTO resolutoo.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
+      FOR v_customer IN SELECT * FROM servitrine.customers LOOP
+        IF NOT EXISTS (SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon.id AND customer_whatsapp = v_customer.whatsapp) THEN
+          INSERT INTO servitrine.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
             VALUES (gen_random_uuid()::text, v_coupon.id, v_customer.whatsapp, 1, 0);
           v_newly := array_append(v_newly, v_customer.whatsapp);
         END IF;
@@ -11204,7 +11204,7 @@ BEGIN
   RETURN v_out;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_check_birthday_coupons(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_check_birthday_coupons(text) TO anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';
 
@@ -11220,7 +11220,7 @@ NOTIFY pgrst, 'reload schema';
 --    lógica de admin_delete_campanha_extra_coupon, só que pro slot
 --    principal.
 -- 3) Cupom exclusivo (principal e extras) ganha agenda de início
---    (starts_at, no cupom em si — resolutoo.coupons já tem essa coluna) —
+--    (starts_at, no cupom em si — servitrine.coupons já tem essa coluna) —
 --    o disparo automático (evento e bootstrap de 'segmento') passa a
 --    respeitar essa janela por cupom, não só a janela da campanha.
 -- 4) "Encerrar por evento": campanha inteira (end_criteria em
@@ -11233,11 +11233,11 @@ NOTIFY pgrst, 'reload schema';
 -- Execução: depois de sunset_cupom_avulso_multi_tipo.sql.
 -- =====================================================
 
-ALTER TABLE resolutoo.crm_segment_coupons ADD COLUMN IF NOT EXISTS end_criteria JSONB;
-ALTER TABLE resolutoo.crm_campanha_extra_coupons ADD COLUMN IF NOT EXISTS end_criteria JSONB;
+ALTER TABLE servitrine.crm_segment_coupons ADD COLUMN IF NOT EXISTS end_criteria JSONB;
+ALTER TABLE servitrine.crm_campanha_extra_coupons ADD COLUMN IF NOT EXISTS end_criteria JSONB;
 
-CREATE OR REPLACE FUNCTION resolutoo._campanha_coupon_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._campanha_coupon_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', id, 'segment_id', segment_id, 'coupon_id', coupon_id, 'orientation', orientation,
     'name', name, 'description', description, 'starts_at', starts_at, 'ends_at', ends_at,
@@ -11246,24 +11246,24 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, 
     'last_synced_segment_criteria', last_synced_segment_criteria,
     'extra_coupons', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
-        'id', ec.id, 'coupon', resolutoo._coupon_json(ec.coupon_id), 'message_template', ec.message_template, 'end_criteria', ec.end_criteria
+        'id', ec.id, 'coupon', servitrine._coupon_json(ec.coupon_id), 'message_template', ec.message_template, 'end_criteria', ec.end_criteria
       ) ORDER BY ec.created_at)
-      FROM resolutoo.crm_campanha_extra_coupons ec WHERE ec.campanha_id = crm_segment_coupons.id
+      FROM servitrine.crm_campanha_extra_coupons ec WHERE ec.campanha_id = crm_segment_coupons.id
     ), '[]'::jsonb)
-  ) FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  ) FROM servitrine.crm_segment_coupons WHERE id = p_id;
 $$;
 
 -- p_trigger_criteria = NULL agora é uma limpeza válida (volta pro
 -- estado "sem critério"), não um erro — só a validação "precisa
 -- diferir do segmento" continua exigindo NOT NULL.
-CREATE OR REPLACE FUNCTION resolutoo.admin_set_campanha_gatilho(p_token text, p_id text, p_trigger_criteria jsonb)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_set_campanha_gatilho(p_token text, p_id text, p_trigger_criteria jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_row     resolutoo.crm_segment_coupons%ROWTYPE;
-  v_segment resolutoo.crm_segments%ROWTYPE;
+  v_row     servitrine.crm_segment_coupons%ROWTYPE;
+  v_segment servitrine.crm_segments%ROWTYPE;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_row FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_row FROM servitrine.crm_segment_coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha not found';
   END IF;
@@ -11272,94 +11272,94 @@ BEGIN
   END IF;
 
   IF p_trigger_criteria IS NULL THEN
-    UPDATE resolutoo.crm_segment_coupons SET trigger_criteria = NULL, last_synced_segment_criteria = NULL WHERE id = p_id;
-    RETURN resolutoo._campanha_coupon_json(p_id);
+    UPDATE servitrine.crm_segment_coupons SET trigger_criteria = NULL, last_synced_segment_criteria = NULL WHERE id = p_id;
+    RETURN servitrine._campanha_coupon_json(p_id);
   END IF;
 
-  SELECT * INTO v_segment FROM resolutoo.crm_segments WHERE id = v_row.segment_id;
+  SELECT * INTO v_segment FROM servitrine.crm_segments WHERE id = v_row.segment_id;
   IF p_trigger_criteria = v_segment.filter_criteria THEN
     RAISE EXCEPTION 'trigger_criteria must differ from the segment''s current filter in at least one field';
   END IF;
 
-  UPDATE resolutoo.crm_segment_coupons SET
+  UPDATE servitrine.crm_segment_coupons SET
     trigger_criteria = p_trigger_criteria,
     last_synced_segment_criteria = v_segment.filter_criteria
   WHERE id = p_id;
 
-  RETURN resolutoo._campanha_coupon_json(p_id);
+  RETURN servitrine._campanha_coupon_json(p_id);
 END;
 $$;
 
 -- Define/edita o critério de encerramento automático da campanha
 -- inteira (principal + extras) — NULL limpa.
-CREATE OR REPLACE FUNCTION resolutoo.admin_set_campanha_end_criteria(p_token text, p_id text, p_end_criteria jsonb)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_set_campanha_end_criteria(p_token text, p_id text, p_end_criteria jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  IF NOT EXISTS (SELECT 1 FROM resolutoo.crm_segment_coupons WHERE id = p_id) THEN
+  PERFORM servitrine._require_admin(p_token);
+  IF NOT EXISTS (SELECT 1 FROM servitrine.crm_segment_coupons WHERE id = p_id) THEN
     RAISE EXCEPTION 'campanha not found';
   END IF;
-  UPDATE resolutoo.crm_segment_coupons SET end_criteria = p_end_criteria WHERE id = p_id;
-  RETURN resolutoo._campanha_coupon_json(p_id);
+  UPDATE servitrine.crm_segment_coupons SET end_criteria = p_end_criteria WHERE id = p_id;
+  RETURN servitrine._campanha_coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_set_campanha_end_criteria(text, text, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_set_campanha_end_criteria(text, text, jsonb) TO anon, authenticated;
 
 -- Mesma coisa, só que pra UM cupom extra específico (não a campanha
 -- inteira) — NULL limpa.
-CREATE OR REPLACE FUNCTION resolutoo.admin_set_extra_coupon_end_criteria(p_token text, p_id text, p_end_criteria jsonb)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_set_extra_coupon_end_criteria(p_token text, p_id text, p_end_criteria jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_campanha_id text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT campanha_id INTO v_campanha_id FROM resolutoo.crm_campanha_extra_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT campanha_id INTO v_campanha_id FROM servitrine.crm_campanha_extra_coupons WHERE id = p_id;
   IF v_campanha_id IS NULL THEN
     RAISE EXCEPTION 'extra coupon not found';
   END IF;
-  UPDATE resolutoo.crm_campanha_extra_coupons SET end_criteria = p_end_criteria WHERE id = p_id;
-  RETURN resolutoo._campanha_coupon_json(v_campanha_id);
+  UPDATE servitrine.crm_campanha_extra_coupons SET end_criteria = p_end_criteria WHERE id = p_id;
+  RETURN servitrine._campanha_coupon_json(v_campanha_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_set_extra_coupon_end_criteria(text, text, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_set_extra_coupon_end_criteria(text, text, jsonb) TO anon, authenticated;
 
 -- Desativa só o cupom extra (não a campanha inteira) — usado quando o
 -- end_criteria dele bate, calculado no front.
-CREATE OR REPLACE FUNCTION resolutoo.admin_deactivate_campanha_extra_coupon(p_token text, p_id text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_deactivate_campanha_extra_coupon(p_token text, p_id text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_row resolutoo.crm_campanha_extra_coupons%ROWTYPE;
+  v_row servitrine.crm_campanha_extra_coupons%ROWTYPE;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_row FROM resolutoo.crm_campanha_extra_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_row FROM servitrine.crm_campanha_extra_coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'extra coupon not found';
   END IF;
-  UPDATE resolutoo.coupons SET active = 0 WHERE id = v_row.coupon_id;
-  RETURN resolutoo._campanha_coupon_json(v_row.campanha_id);
+  UPDATE servitrine.coupons SET active = 0 WHERE id = v_row.coupon_id;
+  RETURN servitrine._campanha_coupon_json(v_row.campanha_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_deactivate_campanha_extra_coupon(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_deactivate_campanha_extra_coupon(text, text) TO anon, authenticated;
 
 -- Desvincula o cupom PRINCIPAL da campanha (volta a "aguardando
--- cupom") — não apaga resolutoo.coupons, mesma lógica de sempre.
-CREATE OR REPLACE FUNCTION resolutoo.admin_delete_campanha_primary_coupon(p_token text, p_id text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+-- cupom") — não apaga servitrine.coupons, mesma lógica de sempre.
+CREATE OR REPLACE FUNCTION servitrine.admin_delete_campanha_primary_coupon(p_token text, p_id text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  IF NOT EXISTS (SELECT 1 FROM resolutoo.crm_segment_coupons WHERE id = p_id) THEN
+  PERFORM servitrine._require_admin(p_token);
+  IF NOT EXISTS (SELECT 1 FROM servitrine.crm_segment_coupons WHERE id = p_id) THEN
     RAISE EXCEPTION 'campanha not found';
   END IF;
-  UPDATE resolutoo.crm_segment_coupons SET coupon_id = NULL, message_template = '' WHERE id = p_id;
-  RETURN resolutoo._campanha_coupon_json(p_id);
+  UPDATE servitrine.crm_segment_coupons SET coupon_id = NULL, message_template = '' WHERE id = p_id;
+  RETURN servitrine._campanha_coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_delete_campanha_primary_coupon(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_delete_campanha_primary_coupon(text, text) TO anon, authenticated;
 
 -- admin_update_campanha_coupon (cupom principal): ganha p_starts_at.
-DROP FUNCTION IF EXISTS resolutoo.admin_update_campanha_coupon(text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb);
+DROP FUNCTION IF EXISTS servitrine.admin_update_campanha_coupon(text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_campanha_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_campanha_coupon(
   p_token text,
   p_id text,
   p_message_template text,
@@ -11375,15 +11375,15 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_update_campanha_coupon(
   p_shipping_discount_value double precision DEFAULT NULL,
   p_product_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_row           resolutoo.crm_segment_coupons%ROWTYPE;
+  v_row           servitrine.crm_segment_coupons%ROWTYPE;
   v_kind          text;
   v_pd            jsonb;
   v_has_products  boolean := p_product_discounts IS NOT NULL AND jsonb_array_length(p_product_discounts) > 0;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_row FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_row FROM servitrine.crm_segment_coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha coupon not found';
   END IF;
@@ -11395,7 +11395,7 @@ BEGIN
   END IF;
   v_kind := CASE WHEN v_has_products THEN 'produto' WHEN p_discount_type IS NOT NULL THEN 'desconto' ELSE 'frete' END;
 
-  UPDATE resolutoo.coupons SET
+  UPDATE servitrine.coupons SET
     kind = v_kind,
     discount_type = CASE WHEN v_kind = 'produto' THEN NULL WHEN v_kind = 'frete' THEN p_shipping_discount_type ELSE p_discount_type END,
     discount_value = CASE WHEN v_kind = 'produto' THEN NULL WHEN v_kind = 'frete' THEN p_shipping_discount_value ELSE p_discount_value END,
@@ -11408,32 +11408,32 @@ BEGIN
     max_uses = p_max_uses
   WHERE id = v_row.coupon_id;
 
-  DELETE FROM resolutoo.coupon_product_discounts WHERE coupon_id = v_row.coupon_id;
+  DELETE FROM servitrine.coupon_product_discounts WHERE coupon_id = v_row.coupon_id;
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, v_row.coupon_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
-  UPDATE resolutoo.coupon_grants SET granted_uses = p_uses_per_customer WHERE coupon_id = v_row.coupon_id;
+  UPDATE servitrine.coupon_grants SET granted_uses = p_uses_per_customer WHERE coupon_id = v_row.coupon_id;
 
-  UPDATE resolutoo.crm_segment_coupons SET
+  UPDATE servitrine.crm_segment_coupons SET
     message_template = trim(p_message_template),
     uses_per_customer = p_uses_per_customer
   WHERE id = p_id;
 
-  RETURN resolutoo._campanha_coupon_json(p_id);
+  RETURN servitrine._campanha_coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_campanha_coupon(text, text, text, bigint, boolean, boolean, text, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_campanha_coupon(text, text, text, bigint, boolean, boolean, text, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
 
 -- admin_create_campanha_extra_coupon: ganha p_starts_at (persistido no
 -- cupom, principal ou extra) — o bootstrap de 'segmento' só dispara se
 -- a janela (campanha E cupom) já começou.
-DROP FUNCTION IF EXISTS resolutoo.admin_create_campanha_extra_coupon(text, text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb, text[]);
+DROP FUNCTION IF EXISTS servitrine.admin_create_campanha_extra_coupon(text, text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb, text[]);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_campanha_extra_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_campanha_extra_coupon(
   p_token text,
   p_campanha_id text,
   p_code text,
@@ -11451,22 +11451,22 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_create_campanha_extra_coupon(
   p_product_discounts jsonb DEFAULT NULL,
   p_customer_whatsapps text[] DEFAULT '{}'
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_campanha      resolutoo.crm_segment_coupons%ROWTYPE;
+  v_campanha      servitrine.crm_segment_coupons%ROWTYPE;
   v_coupon_id     text := gen_random_uuid()::text;
   v_row_id        text := gen_random_uuid()::text;
   v_code          text := upper(trim(p_code));
   v_has_products  boolean := p_product_discounts IS NOT NULL AND jsonb_array_length(p_product_discounts) > 0;
   v_kind          text;
   v_pd            jsonb;
-  v_grant         resolutoo.coupon_grants%ROWTYPE;
+  v_grant         servitrine.coupon_grants%ROWTYPE;
   v_is_primary    boolean;
   v_in_window     boolean;
   v_whatsapp      text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_campanha FROM resolutoo.crm_segment_coupons WHERE id = p_campanha_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_campanha FROM servitrine.crm_segment_coupons WHERE id = p_campanha_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha not found';
   END IF;
@@ -11486,7 +11486,7 @@ BEGIN
   v_kind := CASE WHEN v_has_products THEN 'produto' WHEN p_discount_type IS NOT NULL THEN 'desconto' ELSE 'frete' END;
 
   BEGIN
-    INSERT INTO resolutoo.coupons (
+    INSERT INTO servitrine.coupons (
       id, code, kind, discount_type, discount_value, shipping_discount_type, shipping_discount_value,
       combinable_with_public, allow_promotion_checkout, starts_at, expires_at, max_uses
     ) VALUES (
@@ -11505,13 +11505,13 @@ BEGIN
 
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, v_coupon_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
   IF v_campanha.active = 0 THEN
-    UPDATE resolutoo.coupons SET active = 0 WHERE id = v_coupon_id;
+    UPDATE servitrine.coupons SET active = 0 WHERE id = v_coupon_id;
   END IF;
 
   v_in_window := (v_campanha.starts_at IS NULL OR v_campanha.starts_at::timestamptz <= now())
@@ -11519,7 +11519,7 @@ BEGIN
     AND (p_starts_at IS NULL OR trim(p_starts_at) = '' OR p_starts_at::timestamptz <= now());
 
   IF v_is_primary THEN
-    UPDATE resolutoo.crm_segment_coupons SET
+    UPDATE servitrine.crm_segment_coupons SET
       coupon_id = v_coupon_id,
       message_template = trim(p_message_template),
       uses_per_customer = p_uses_per_customer,
@@ -11529,38 +11529,38 @@ BEGIN
     IF v_campanha.orientation = 'segmento' AND v_in_window THEN
       FOREACH v_whatsapp IN ARRAY p_customer_whatsapps LOOP
         IF v_whatsapp IS NOT NULL AND trim(v_whatsapp) <> '' THEN
-          INSERT INTO resolutoo.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
+          INSERT INTO servitrine.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
             SELECT gen_random_uuid()::text, v_coupon_id, v_whatsapp, p_uses_per_customer, 0
             WHERE NOT EXISTS (
-              SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon_id AND customer_whatsapp = v_whatsapp
+              SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon_id AND customer_whatsapp = v_whatsapp
             );
         END IF;
       END LOOP;
     END IF;
   ELSE
-    INSERT INTO resolutoo.crm_campanha_extra_coupons (id, campanha_id, coupon_id, message_template)
+    INSERT INTO servitrine.crm_campanha_extra_coupons (id, campanha_id, coupon_id, message_template)
       VALUES (v_row_id, p_campanha_id, v_coupon_id, trim(p_message_template));
 
     -- A campanha já disparou antes (tem concessão do cupom principal)?
     -- Esse cupom novo entra pra mesma turma na hora — desde que a
     -- janela dele já tenha começado.
     IF v_in_window THEN
-      FOR v_grant IN SELECT * FROM resolutoo.coupon_grants WHERE coupon_id = v_campanha.coupon_id LOOP
-        INSERT INTO resolutoo.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
+      FOR v_grant IN SELECT * FROM servitrine.coupon_grants WHERE coupon_id = v_campanha.coupon_id LOOP
+        INSERT INTO servitrine.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
           VALUES (gen_random_uuid()::text, v_coupon_id, v_grant.customer_whatsapp, p_uses_per_customer, 0);
       END LOOP;
     END IF;
   END IF;
 
-  RETURN resolutoo._coupon_json(v_coupon_id);
+  RETURN servitrine._coupon_json(v_coupon_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_campanha_extra_coupon(text, text, text, text, bigint, boolean, boolean, text, text, bigint, text, double precision, text, double precision, jsonb, text[]) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_campanha_extra_coupon(text, text, text, text, bigint, boolean, boolean, text, text, bigint, text, double precision, text, double precision, jsonb, text[]) TO anon, authenticated;
 
 -- admin_update_campanha_extra_coupon: ganha p_starts_at.
-DROP FUNCTION IF EXISTS resolutoo.admin_update_campanha_extra_coupon(text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb);
+DROP FUNCTION IF EXISTS servitrine.admin_update_campanha_extra_coupon(text, text, text, bigint, boolean, boolean, text, bigint, text, double precision, text, double precision, jsonb);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_campanha_extra_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_campanha_extra_coupon(
   p_token text,
   p_id text,
   p_message_template text,
@@ -11576,15 +11576,15 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_update_campanha_extra_coupon(
   p_shipping_discount_value double precision DEFAULT NULL,
   p_product_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_row           resolutoo.crm_campanha_extra_coupons%ROWTYPE;
+  v_row           servitrine.crm_campanha_extra_coupons%ROWTYPE;
   v_kind          text;
   v_pd            jsonb;
   v_has_products  boolean := p_product_discounts IS NOT NULL AND jsonb_array_length(p_product_discounts) > 0;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_row FROM resolutoo.crm_campanha_extra_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_row FROM servitrine.crm_campanha_extra_coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'extra coupon not found';
   END IF;
@@ -11596,7 +11596,7 @@ BEGIN
   END IF;
   v_kind := CASE WHEN v_has_products THEN 'produto' WHEN p_discount_type IS NOT NULL THEN 'desconto' ELSE 'frete' END;
 
-  UPDATE resolutoo.coupons SET
+  UPDATE servitrine.coupons SET
     kind = v_kind,
     discount_type = CASE WHEN v_kind = 'produto' THEN NULL WHEN v_kind = 'frete' THEN p_shipping_discount_type ELSE p_discount_type END,
     discount_value = CASE WHEN v_kind = 'produto' THEN NULL WHEN v_kind = 'frete' THEN p_shipping_discount_value ELSE p_discount_value END,
@@ -11609,37 +11609,37 @@ BEGIN
     max_uses = p_max_uses
   WHERE id = v_row.coupon_id;
 
-  DELETE FROM resolutoo.coupon_product_discounts WHERE coupon_id = v_row.coupon_id;
+  DELETE FROM servitrine.coupon_product_discounts WHERE coupon_id = v_row.coupon_id;
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, v_row.coupon_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
-  UPDATE resolutoo.coupon_grants SET granted_uses = p_uses_per_customer WHERE coupon_id = v_row.coupon_id;
+  UPDATE servitrine.coupon_grants SET granted_uses = p_uses_per_customer WHERE coupon_id = v_row.coupon_id;
 
-  UPDATE resolutoo.crm_campanha_extra_coupons SET message_template = trim(p_message_template) WHERE id = p_id;
+  UPDATE servitrine.crm_campanha_extra_coupons SET message_template = trim(p_message_template) WHERE id = p_id;
 
-  RETURN resolutoo._campanha_coupon_json(v_row.campanha_id);
+  RETURN servitrine._campanha_coupon_json(v_row.campanha_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_campanha_extra_coupon(text, text, text, bigint, boolean, boolean, text, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_campanha_extra_coupon(text, text, text, bigint, boolean, boolean, text, text, bigint, text, double precision, text, double precision, jsonb) TO anon, authenticated;
 
 -- admin_fire_campanha_event: cada cupom da campanha (principal e
 -- extras) só recebe concessão se a JANELA DELE (starts_at/expires_at
 -- próprios, não só os da campanha) já estiver valendo agora.
-CREATE OR REPLACE FUNCTION resolutoo.admin_fire_campanha_event(p_token text, p_id text, p_customer_whatsapps text[])
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_fire_campanha_event(p_token text, p_id text, p_customer_whatsapps text[])
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_row       resolutoo.crm_segment_coupons%ROWTYPE;
-  v_coupon    resolutoo.coupons%ROWTYPE;
+  v_row       servitrine.crm_segment_coupons%ROWTYPE;
+  v_coupon    servitrine.coupons%ROWTYPE;
   v_whatsapp  text;
   v_newly     text[] := '{}';
   v_in_window boolean;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_row FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_row FROM servitrine.crm_segment_coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha coupon not found';
   END IF;
@@ -11657,9 +11657,9 @@ BEGIN
   END IF;
 
   FOR v_coupon IN
-    SELECT c.* FROM resolutoo.coupons c WHERE c.id = v_row.coupon_id
+    SELECT c.* FROM servitrine.coupons c WHERE c.id = v_row.coupon_id
     UNION ALL
-    SELECT c.* FROM resolutoo.coupons c JOIN resolutoo.crm_campanha_extra_coupons ec ON ec.coupon_id = c.id WHERE ec.campanha_id = p_id
+    SELECT c.* FROM servitrine.coupons c JOIN servitrine.crm_campanha_extra_coupons ec ON ec.coupon_id = c.id WHERE ec.campanha_id = p_id
   LOOP
     IF v_coupon.active = 0
        OR (v_coupon.starts_at IS NOT NULL AND v_coupon.starts_at::timestamptz > now())
@@ -11670,8 +11670,8 @@ BEGIN
       IF v_whatsapp IS NULL OR trim(v_whatsapp) = '' THEN
         CONTINUE;
       END IF;
-      IF NOT EXISTS (SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon.id AND customer_whatsapp = v_whatsapp) THEN
-        INSERT INTO resolutoo.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
+      IF NOT EXISTS (SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon.id AND customer_whatsapp = v_whatsapp) THEN
+        INSERT INTO servitrine.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
           VALUES (gen_random_uuid()::text, v_coupon.id, v_whatsapp, v_row.uses_per_customer, 0);
         IF v_coupon.id = v_row.coupon_id THEN
           v_newly := array_append(v_newly, v_whatsapp);
@@ -11681,13 +11681,13 @@ BEGIN
   END LOOP;
 
   IF array_length(v_newly, 1) > 0 THEN
-    UPDATE resolutoo.crm_segment_coupons SET last_fired_at = now()::text WHERE id = p_id;
+    UPDATE servitrine.crm_segment_coupons SET last_fired_at = now()::text WHERE id = p_id;
   END IF;
 
   RETURN jsonb_build_object('newly_granted', to_jsonb(v_newly));
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_fire_campanha_event(text, text, text[]) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_fire_campanha_event(text, text, text[]) TO anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';
 
@@ -11697,17 +11697,17 @@ NOTIFY pgrst, 'reload schema';
 -- =====================================================
 -- Campo de descrição livre (texto interno, só pro admin, não vai pro
 -- cliente): um pro gatilho do evento (crm_segment_coupons), e um pra
--- qualquer cupom (resolutoo.coupons — cobre avulso, principal e extra, já
+-- qualquer cupom (servitrine.coupons — cobre avulso, principal e extra, já
 -- que todos moram na mesma tabela).
 --
 -- Execução: depois de sunset_crm_campanhas_encerrar_evento_e_agenda.sql.
 -- =====================================================
 
-ALTER TABLE resolutoo.coupons ADD COLUMN IF NOT EXISTS description TEXT;
-ALTER TABLE resolutoo.crm_segment_coupons ADD COLUMN IF NOT EXISTS trigger_description TEXT;
+ALTER TABLE servitrine.coupons ADD COLUMN IF NOT EXISTS description TEXT;
+ALTER TABLE servitrine.crm_segment_coupons ADD COLUMN IF NOT EXISTS trigger_description TEXT;
 
-CREATE OR REPLACE FUNCTION resolutoo._coupon_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._coupon_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', c.id, 'code', c.code, 'kind', c.kind, 'description', c.description,
     'discount_type', c.discount_type, 'discount_value', c.discount_value,
@@ -11719,17 +11719,17 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, 
     'message_template', c.message_template,
     'bday_customer_days_before', c.bday_customer_days_before,
     'bday_store_date', c.bday_store_date, 'bday_store_days_before', c.bday_store_days_before,
-    'grant_count', (SELECT COUNT(*) FROM resolutoo.coupon_grants g WHERE g.coupon_id = c.id),
+    'grant_count', (SELECT COUNT(*) FROM servitrine.coupon_grants g WHERE g.coupon_id = c.id),
     'product_discounts', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'product_id', pd.product_id, 'discount_type', pd.discount_type, 'discount_value', pd.discount_value
-      )) FROM resolutoo.coupon_product_discounts pd WHERE pd.coupon_id = c.id
+      )) FROM servitrine.coupon_product_discounts pd WHERE pd.coupon_id = c.id
     ), '[]'::jsonb)
-  ) FROM resolutoo.coupons c WHERE c.id = p_id;
+  ) FROM servitrine.coupons c WHERE c.id = p_id;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo._campanha_coupon_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._campanha_coupon_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', id, 'segment_id', segment_id, 'coupon_id', coupon_id, 'orientation', orientation,
     'name', name, 'description', description, 'starts_at', starts_at, 'ends_at', ends_at,
@@ -11739,25 +11739,25 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, 
     'last_synced_segment_criteria', last_synced_segment_criteria,
     'extra_coupons', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
-        'id', ec.id, 'coupon', resolutoo._coupon_json(ec.coupon_id), 'message_template', ec.message_template, 'end_criteria', ec.end_criteria
+        'id', ec.id, 'coupon', servitrine._coupon_json(ec.coupon_id), 'message_template', ec.message_template, 'end_criteria', ec.end_criteria
       ) ORDER BY ec.created_at)
-      FROM resolutoo.crm_campanha_extra_coupons ec WHERE ec.campanha_id = crm_segment_coupons.id
+      FROM servitrine.crm_campanha_extra_coupons ec WHERE ec.campanha_id = crm_segment_coupons.id
     ), '[]'::jsonb)
-  ) FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  ) FROM servitrine.crm_segment_coupons WHERE id = p_id;
 $$;
 
 -- admin_set_campanha_gatilho ganha p_trigger_description (descrição
 -- livre do gatilho, independente do critério em si).
-CREATE OR REPLACE FUNCTION resolutoo.admin_set_campanha_gatilho(
+CREATE OR REPLACE FUNCTION servitrine.admin_set_campanha_gatilho(
   p_token text, p_id text, p_trigger_criteria jsonb, p_trigger_description text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_row     resolutoo.crm_segment_coupons%ROWTYPE;
-  v_segment resolutoo.crm_segments%ROWTYPE;
+  v_row     servitrine.crm_segment_coupons%ROWTYPE;
+  v_segment servitrine.crm_segments%ROWTYPE;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_row FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_row FROM servitrine.crm_segment_coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha not found';
   END IF;
@@ -11766,30 +11766,30 @@ BEGIN
   END IF;
 
   IF p_trigger_criteria IS NULL THEN
-    UPDATE resolutoo.crm_segment_coupons SET
+    UPDATE servitrine.crm_segment_coupons SET
       trigger_criteria = NULL, last_synced_segment_criteria = NULL, trigger_description = NULLIF(trim(p_trigger_description), '')
     WHERE id = p_id;
-    RETURN resolutoo._campanha_coupon_json(p_id);
+    RETURN servitrine._campanha_coupon_json(p_id);
   END IF;
 
-  SELECT * INTO v_segment FROM resolutoo.crm_segments WHERE id = v_row.segment_id;
+  SELECT * INTO v_segment FROM servitrine.crm_segments WHERE id = v_row.segment_id;
   IF p_trigger_criteria = v_segment.filter_criteria THEN
     RAISE EXCEPTION 'trigger_criteria must differ from the segment''s current filter in at least one field';
   END IF;
 
-  UPDATE resolutoo.crm_segment_coupons SET
+  UPDATE servitrine.crm_segment_coupons SET
     trigger_criteria = p_trigger_criteria,
     last_synced_segment_criteria = v_segment.filter_criteria,
     trigger_description = NULLIF(trim(p_trigger_description), '')
   WHERE id = p_id;
 
-  RETURN resolutoo._campanha_coupon_json(p_id);
+  RETURN servitrine._campanha_coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_set_campanha_gatilho(text, text, jsonb, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_set_campanha_gatilho(text, text, jsonb, text) TO anon, authenticated;
 
 -- admin_create_coupon (avulso) ganha p_description.
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_coupon(
   p_token text,
   p_code text,
   p_discount_type text DEFAULT NULL,
@@ -11808,7 +11808,7 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_create_coupon(
   p_bday_store_days_before bigint DEFAULT NULL,
   p_description text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
   v_code text := upper(trim(p_code));
@@ -11817,7 +11817,7 @@ DECLARE
   v_kind text := CASE WHEN v_has_products THEN 'produto' ELSE 'desconto' END;
   v_pd jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF v_code = '' THEN
     RAISE EXCEPTION 'code is required';
   END IF;
@@ -11844,7 +11844,7 @@ BEGIN
   END IF;
 
   BEGIN
-    INSERT INTO resolutoo.coupons (
+    INSERT INTO servitrine.coupons (
       id, code, kind, discount_type, discount_value, shipping_discount_type, shipping_discount_value,
       allow_promotion_checkout, combinable_with_public, starts_at, expires_at, max_uses,
       message_template, bday_customer_days_before, bday_store_date, bday_store_days_before, description
@@ -11865,7 +11865,7 @@ BEGIN
 
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (
           gen_random_uuid()::text, v_id, v_pd->>'product_id',
           v_pd->>'discount_type', (v_pd->>'discount_value')::double precision
@@ -11873,13 +11873,13 @@ BEGIN
     END LOOP;
   END IF;
 
-  RETURN resolutoo._coupon_json(v_id);
+  RETURN servitrine._coupon_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_coupon(text, text, text, double precision, text, double precision, boolean, boolean, text, text, bigint, jsonb, text, bigint, text, bigint, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_coupon(text, text, text, double precision, text, double precision, boolean, boolean, text, text, bigint, jsonb, text, bigint, text, bigint, text) TO anon, authenticated;
 
 -- admin_update_coupon (avulso) ganha p_description.
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_coupon(
   p_token text,
   p_id text,
   p_active boolean,
@@ -11899,15 +11899,15 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_update_coupon(
   p_bday_store_days_before bigint DEFAULT NULL,
   p_description text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_has_products boolean := p_product_discounts IS NOT NULL AND jsonb_array_length(p_product_discounts) > 0;
   v_has_bday boolean := p_bday_customer_days_before IS NOT NULL OR p_bday_store_date IS NOT NULL;
   v_kind text := CASE WHEN v_has_products THEN 'produto' ELSE 'desconto' END;
   v_pd jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  IF NOT EXISTS (SELECT 1 FROM resolutoo.coupons WHERE id = p_id) THEN
+  PERFORM servitrine._require_admin(p_token);
+  IF NOT EXISTS (SELECT 1 FROM servitrine.coupons WHERE id = p_id) THEN
     RAISE EXCEPTION 'coupon not found';
   END IF;
   IF p_max_uses IS NOT NULL AND p_max_uses <= 0 THEN
@@ -11923,7 +11923,7 @@ BEGIN
     RAISE EXCEPTION 'bday_store_days_before is required when bday_store_date is set';
   END IF;
 
-  UPDATE resolutoo.coupons SET
+  UPDATE servitrine.coupons SET
     kind = v_kind,
     active = CASE WHEN p_active THEN 1 ELSE 0 END,
     discount_type = CASE WHEN v_kind = 'produto' THEN NULL ELSE p_discount_type END,
@@ -11942,21 +11942,21 @@ BEGIN
     description = NULLIF(trim(p_description), '')
   WHERE id = p_id;
 
-  DELETE FROM resolutoo.coupon_product_discounts WHERE coupon_id = p_id;
+  DELETE FROM servitrine.coupon_product_discounts WHERE coupon_id = p_id;
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, p_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
-  RETURN resolutoo._coupon_json(p_id);
+  RETURN servitrine._coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_coupon(text, text, boolean, text, double precision, text, double precision, boolean, boolean, text, text, bigint, jsonb, text, bigint, text, bigint, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_coupon(text, text, boolean, text, double precision, text, double precision, boolean, boolean, text, text, bigint, jsonb, text, bigint, text, bigint, text) TO anon, authenticated;
 
 -- admin_update_campanha_coupon (cupom principal) ganha p_description.
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_campanha_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_campanha_coupon(
   p_token text,
   p_id text,
   p_message_template text,
@@ -11973,15 +11973,15 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_update_campanha_coupon(
   p_product_discounts jsonb DEFAULT NULL,
   p_description text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_row           resolutoo.crm_segment_coupons%ROWTYPE;
+  v_row           servitrine.crm_segment_coupons%ROWTYPE;
   v_kind          text;
   v_pd            jsonb;
   v_has_products  boolean := p_product_discounts IS NOT NULL AND jsonb_array_length(p_product_discounts) > 0;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_row FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_row FROM servitrine.crm_segment_coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha coupon not found';
   END IF;
@@ -11993,7 +11993,7 @@ BEGIN
   END IF;
   v_kind := CASE WHEN v_has_products THEN 'produto' WHEN p_discount_type IS NOT NULL THEN 'desconto' ELSE 'frete' END;
 
-  UPDATE resolutoo.coupons SET
+  UPDATE servitrine.coupons SET
     kind = v_kind,
     discount_type = CASE WHEN v_kind = 'produto' THEN NULL WHEN v_kind = 'frete' THEN p_shipping_discount_type ELSE p_discount_type END,
     discount_value = CASE WHEN v_kind = 'produto' THEN NULL WHEN v_kind = 'frete' THEN p_shipping_discount_value ELSE p_discount_value END,
@@ -12007,28 +12007,28 @@ BEGIN
     description = NULLIF(trim(p_description), '')
   WHERE id = v_row.coupon_id;
 
-  DELETE FROM resolutoo.coupon_product_discounts WHERE coupon_id = v_row.coupon_id;
+  DELETE FROM servitrine.coupon_product_discounts WHERE coupon_id = v_row.coupon_id;
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, v_row.coupon_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
-  UPDATE resolutoo.coupon_grants SET granted_uses = p_uses_per_customer WHERE coupon_id = v_row.coupon_id;
+  UPDATE servitrine.coupon_grants SET granted_uses = p_uses_per_customer WHERE coupon_id = v_row.coupon_id;
 
-  UPDATE resolutoo.crm_segment_coupons SET
+  UPDATE servitrine.crm_segment_coupons SET
     message_template = trim(p_message_template),
     uses_per_customer = p_uses_per_customer
   WHERE id = p_id;
 
-  RETURN resolutoo._campanha_coupon_json(p_id);
+  RETURN servitrine._campanha_coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_campanha_coupon(text, text, text, bigint, boolean, boolean, text, text, bigint, text, double precision, text, double precision, jsonb, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_campanha_coupon(text, text, text, bigint, boolean, boolean, text, text, bigint, text, double precision, text, double precision, jsonb, text) TO anon, authenticated;
 
 -- admin_create_campanha_extra_coupon ganha p_description.
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_campanha_extra_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_campanha_extra_coupon(
   p_token text,
   p_campanha_id text,
   p_code text,
@@ -12047,22 +12047,22 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_create_campanha_extra_coupon(
   p_customer_whatsapps text[] DEFAULT '{}',
   p_description text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_campanha      resolutoo.crm_segment_coupons%ROWTYPE;
+  v_campanha      servitrine.crm_segment_coupons%ROWTYPE;
   v_coupon_id     text := gen_random_uuid()::text;
   v_row_id        text := gen_random_uuid()::text;
   v_code          text := upper(trim(p_code));
   v_has_products  boolean := p_product_discounts IS NOT NULL AND jsonb_array_length(p_product_discounts) > 0;
   v_kind          text;
   v_pd            jsonb;
-  v_grant         resolutoo.coupon_grants%ROWTYPE;
+  v_grant         servitrine.coupon_grants%ROWTYPE;
   v_is_primary    boolean;
   v_in_window     boolean;
   v_whatsapp      text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_campanha FROM resolutoo.crm_segment_coupons WHERE id = p_campanha_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_campanha FROM servitrine.crm_segment_coupons WHERE id = p_campanha_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha not found';
   END IF;
@@ -12082,7 +12082,7 @@ BEGIN
   v_kind := CASE WHEN v_has_products THEN 'produto' WHEN p_discount_type IS NOT NULL THEN 'desconto' ELSE 'frete' END;
 
   BEGIN
-    INSERT INTO resolutoo.coupons (
+    INSERT INTO servitrine.coupons (
       id, code, kind, discount_type, discount_value, shipping_discount_type, shipping_discount_value,
       combinable_with_public, allow_promotion_checkout, starts_at, expires_at, max_uses, description
     ) VALUES (
@@ -12101,13 +12101,13 @@ BEGIN
 
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, v_coupon_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
   IF v_campanha.active = 0 THEN
-    UPDATE resolutoo.coupons SET active = 0 WHERE id = v_coupon_id;
+    UPDATE servitrine.coupons SET active = 0 WHERE id = v_coupon_id;
   END IF;
 
   v_in_window := (v_campanha.starts_at IS NULL OR v_campanha.starts_at::timestamptz <= now())
@@ -12115,7 +12115,7 @@ BEGIN
     AND (p_starts_at IS NULL OR trim(p_starts_at) = '' OR p_starts_at::timestamptz <= now());
 
   IF v_is_primary THEN
-    UPDATE resolutoo.crm_segment_coupons SET
+    UPDATE servitrine.crm_segment_coupons SET
       coupon_id = v_coupon_id,
       message_template = trim(p_message_template),
       uses_per_customer = p_uses_per_customer,
@@ -12125,33 +12125,33 @@ BEGIN
     IF v_campanha.orientation = 'segmento' AND v_in_window THEN
       FOREACH v_whatsapp IN ARRAY p_customer_whatsapps LOOP
         IF v_whatsapp IS NOT NULL AND trim(v_whatsapp) <> '' THEN
-          INSERT INTO resolutoo.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
+          INSERT INTO servitrine.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
             SELECT gen_random_uuid()::text, v_coupon_id, v_whatsapp, p_uses_per_customer, 0
             WHERE NOT EXISTS (
-              SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon_id AND customer_whatsapp = v_whatsapp
+              SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon_id AND customer_whatsapp = v_whatsapp
             );
         END IF;
       END LOOP;
     END IF;
   ELSE
-    INSERT INTO resolutoo.crm_campanha_extra_coupons (id, campanha_id, coupon_id, message_template)
+    INSERT INTO servitrine.crm_campanha_extra_coupons (id, campanha_id, coupon_id, message_template)
       VALUES (v_row_id, p_campanha_id, v_coupon_id, trim(p_message_template));
 
     IF v_in_window THEN
-      FOR v_grant IN SELECT * FROM resolutoo.coupon_grants WHERE coupon_id = v_campanha.coupon_id LOOP
-        INSERT INTO resolutoo.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
+      FOR v_grant IN SELECT * FROM servitrine.coupon_grants WHERE coupon_id = v_campanha.coupon_id LOOP
+        INSERT INTO servitrine.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count)
           VALUES (gen_random_uuid()::text, v_coupon_id, v_grant.customer_whatsapp, p_uses_per_customer, 0);
       END LOOP;
     END IF;
   END IF;
 
-  RETURN resolutoo._coupon_json(v_coupon_id);
+  RETURN servitrine._coupon_json(v_coupon_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_campanha_extra_coupon(text, text, text, text, bigint, boolean, boolean, text, text, bigint, text, double precision, text, double precision, jsonb, text[], text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_campanha_extra_coupon(text, text, text, text, bigint, boolean, boolean, text, text, bigint, text, double precision, text, double precision, jsonb, text[], text) TO anon, authenticated;
 
 -- admin_update_campanha_extra_coupon ganha p_description.
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_campanha_extra_coupon(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_campanha_extra_coupon(
   p_token text,
   p_id text,
   p_message_template text,
@@ -12168,15 +12168,15 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_update_campanha_extra_coupon(
   p_product_discounts jsonb DEFAULT NULL,
   p_description text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_row           resolutoo.crm_campanha_extra_coupons%ROWTYPE;
+  v_row           servitrine.crm_campanha_extra_coupons%ROWTYPE;
   v_kind          text;
   v_pd            jsonb;
   v_has_products  boolean := p_product_discounts IS NOT NULL AND jsonb_array_length(p_product_discounts) > 0;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_row FROM resolutoo.crm_campanha_extra_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_row FROM servitrine.crm_campanha_extra_coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'extra coupon not found';
   END IF;
@@ -12188,7 +12188,7 @@ BEGIN
   END IF;
   v_kind := CASE WHEN v_has_products THEN 'produto' WHEN p_discount_type IS NOT NULL THEN 'desconto' ELSE 'frete' END;
 
-  UPDATE resolutoo.coupons SET
+  UPDATE servitrine.coupons SET
     kind = v_kind,
     discount_type = CASE WHEN v_kind = 'produto' THEN NULL WHEN v_kind = 'frete' THEN p_shipping_discount_type ELSE p_discount_type END,
     discount_value = CASE WHEN v_kind = 'produto' THEN NULL WHEN v_kind = 'frete' THEN p_shipping_discount_value ELSE p_discount_value END,
@@ -12202,22 +12202,22 @@ BEGIN
     description = NULLIF(trim(p_description), '')
   WHERE id = v_row.coupon_id;
 
-  DELETE FROM resolutoo.coupon_product_discounts WHERE coupon_id = v_row.coupon_id;
+  DELETE FROM servitrine.coupon_product_discounts WHERE coupon_id = v_row.coupon_id;
   IF v_has_products THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.coupon_product_discounts (id, coupon_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, v_row.coupon_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
   END IF;
 
-  UPDATE resolutoo.coupon_grants SET granted_uses = p_uses_per_customer WHERE coupon_id = v_row.coupon_id;
+  UPDATE servitrine.coupon_grants SET granted_uses = p_uses_per_customer WHERE coupon_id = v_row.coupon_id;
 
-  UPDATE resolutoo.crm_campanha_extra_coupons SET message_template = trim(p_message_template) WHERE id = p_id;
+  UPDATE servitrine.crm_campanha_extra_coupons SET message_template = trim(p_message_template) WHERE id = p_id;
 
-  RETURN resolutoo._campanha_coupon_json(v_row.campanha_id);
+  RETURN servitrine._campanha_coupon_json(v_row.campanha_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_campanha_extra_coupon(text, text, text, bigint, boolean, boolean, text, text, bigint, text, double precision, text, double precision, jsonb, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_campanha_extra_coupon(text, text, text, bigint, boolean, boolean, text, text, bigint, text, double precision, text, double precision, jsonb, text) TO anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';
 
@@ -12235,7 +12235,7 @@ NOTIFY pgrst, 'reload schema';
 -- em vez de um único par de colunas.
 -- =====================================================
 
-CREATE TABLE IF NOT EXISTS resolutoo.store_hours (
+CREATE TABLE IF NOT EXISTS servitrine.store_hours (
   day_of_week smallint PRIMARY KEY CHECK (day_of_week BETWEEN 0 AND 6), -- 0=domingo .. 6=sábado
   is_open boolean NOT NULL DEFAULT true,
   intervals jsonb NOT NULL DEFAULT '[]'::jsonb -- [{"opens_at":"10:00","closes_at":"14:00"}, ...]
@@ -12243,51 +12243,51 @@ CREATE TABLE IF NOT EXISTS resolutoo.store_hours (
 
 -- Idempotente pra quem já rodou a versão anterior (opens_at/closes_at
 -- únicos) desta migration antes desta reescrita.
-ALTER TABLE resolutoo.store_hours ADD COLUMN IF NOT EXISTS intervals jsonb NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE servitrine.store_hours ADD COLUMN IF NOT EXISTS intervals jsonb NOT NULL DEFAULT '[]'::jsonb;
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'resolutoo' AND table_name = 'store_hours' AND column_name = 'opens_at') THEN
-    UPDATE resolutoo.store_hours SET intervals = jsonb_build_array(jsonb_build_object('opens_at', opens_at, 'closes_at', closes_at))
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'servitrine' AND table_name = 'store_hours' AND column_name = 'opens_at') THEN
+    UPDATE servitrine.store_hours SET intervals = jsonb_build_array(jsonb_build_object('opens_at', opens_at, 'closes_at', closes_at))
       WHERE opens_at IS NOT NULL AND closes_at IS NOT NULL AND intervals = '[]'::jsonb;
-    ALTER TABLE resolutoo.store_hours DROP COLUMN opens_at;
-    ALTER TABLE resolutoo.store_hours DROP COLUMN closes_at;
+    ALTER TABLE servitrine.store_hours DROP COLUMN opens_at;
+    ALTER TABLE servitrine.store_hours DROP COLUMN closes_at;
   END IF;
 END $$;
 
-INSERT INTO resolutoo.store_hours (day_of_week, is_open, intervals)
+INSERT INTO servitrine.store_hours (day_of_week, is_open, intervals)
   SELECT d, true, jsonb_build_array(jsonb_build_object('opens_at', '09:00', 'closes_at', '18:00'))
   FROM generate_series(0, 6) AS d
   ON CONFLICT (day_of_week) DO NOTHING;
 
-CREATE TABLE IF NOT EXISTS resolutoo.store_status (
+CREATE TABLE IF NOT EXISTS servitrine.store_status (
   id int PRIMARY KEY DEFAULT 1,
   manually_closed boolean NOT NULL DEFAULT false,
   manual_closed_reason text,
   CHECK (id = 1)
 );
 
-INSERT INTO resolutoo.store_status (id, manually_closed) VALUES (1, false) ON CONFLICT (id) DO NOTHING;
+INSERT INTO servitrine.store_status (id, manually_closed) VALUES (1, false) ON CONFLICT (id) DO NOTHING;
 
-ALTER TABLE resolutoo.store_hours ENABLE ROW LEVEL SECURITY;
-GRANT SELECT ON resolutoo.store_hours TO anon, authenticated;
-DROP POLICY IF EXISTS "sunset_anon_select_store_hours" ON resolutoo.store_hours;
-CREATE POLICY "sunset_anon_select_store_hours" ON resolutoo.store_hours
+ALTER TABLE servitrine.store_hours ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON servitrine.store_hours TO anon, authenticated;
+DROP POLICY IF EXISTS "sunset_anon_select_store_hours" ON servitrine.store_hours;
+CREATE POLICY "sunset_anon_select_store_hours" ON servitrine.store_hours
   FOR SELECT TO anon, authenticated USING (true);
 
-ALTER TABLE resolutoo.store_status ENABLE ROW LEVEL SECURITY;
-GRANT SELECT ON resolutoo.store_status TO anon, authenticated;
-DROP POLICY IF EXISTS "sunset_anon_select_store_status" ON resolutoo.store_status;
-CREATE POLICY "sunset_anon_select_store_status" ON resolutoo.store_status
+ALTER TABLE servitrine.store_status ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON servitrine.store_status TO anon, authenticated;
+DROP POLICY IF EXISTS "sunset_anon_select_store_status" ON servitrine.store_status;
+CREATE POLICY "sunset_anon_select_store_status" ON servitrine.store_status
   FOR SELECT TO anon, authenticated USING (true);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_set_store_hours(p_token text, p_hours jsonb)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_set_store_hours(p_token text, p_hours jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_h jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   FOR v_h IN SELECT * FROM jsonb_array_elements(p_hours) LOOP
-    UPDATE resolutoo.store_hours SET
+    UPDATE servitrine.store_hours SET
       is_open = COALESCE((v_h->>'is_open')::boolean, false),
       intervals = COALESCE(v_h->'intervals', '[]'::jsonb)
     WHERE day_of_week = (v_h->>'day_of_week')::smallint;
@@ -12295,25 +12295,25 @@ BEGIN
   RETURN jsonb_build_object('ok', true);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_set_store_hours(text, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_set_store_hours(text, jsonb) TO anon, authenticated;
 
 -- Fechamento manual: se o admin está fechando a loja justamente num
 -- horário em que ela deveria estar aberta (segundo o horário semanal —
 -- qualquer um dos intervalos do dia cobrindo o horário atual), exige
 -- justificativa — senão pode fechar/abrir livremente.
-CREATE OR REPLACE FUNCTION resolutoo.admin_set_store_manual_status(p_token text, p_manually_closed boolean, p_reason text DEFAULT NULL)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_set_store_manual_status(p_token text, p_manually_closed boolean, p_reason text DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_now            timestamp := now() at time zone 'America/Recife';
   v_dow            smallint := extract(dow from v_now)::smallint;
-  v_hour_row       resolutoo.store_hours%ROWTYPE;
+  v_hour_row       servitrine.store_hours%ROWTYPE;
   v_now_time       time := v_now::time;
   v_interval       jsonb;
   v_should_be_open boolean := false;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_manually_closed THEN
-    SELECT * INTO v_hour_row FROM resolutoo.store_hours WHERE day_of_week = v_dow;
+    SELECT * INTO v_hour_row FROM servitrine.store_hours WHERE day_of_week = v_dow;
     IF FOUND AND v_hour_row.is_open THEN
       FOR v_interval IN SELECT * FROM jsonb_array_elements(v_hour_row.intervals) LOOP
         IF v_now_time >= (v_interval->>'opens_at')::time AND v_now_time < (v_interval->>'closes_at')::time THEN
@@ -12327,7 +12327,7 @@ BEGIN
     END IF;
   END IF;
 
-  UPDATE resolutoo.store_status SET
+  UPDATE servitrine.store_status SET
     manually_closed = p_manually_closed,
     manual_closed_reason = CASE WHEN p_manually_closed THEN NULLIF(trim(p_reason), '') ELSE NULL END
   WHERE id = 1;
@@ -12335,7 +12335,7 @@ BEGIN
   RETURN jsonb_build_object('ok', true);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_set_store_manual_status(text, boolean, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_set_store_manual_status(text, boolean, text) TO anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';
 
@@ -12350,10 +12350,10 @@ NOTIFY pgrst, 'reload schema';
 -- Execução: depois de sunset_cupom_e_gatilho_descricao.sql.
 -- =====================================================
 
-ALTER TABLE resolutoo.crm_segment_coupons ADD COLUMN IF NOT EXISTS end_description TEXT;
+ALTER TABLE servitrine.crm_segment_coupons ADD COLUMN IF NOT EXISTS end_description TEXT;
 
-CREATE OR REPLACE FUNCTION resolutoo._campanha_coupon_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._campanha_coupon_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', id, 'segment_id', segment_id, 'coupon_id', coupon_id, 'orientation', orientation,
     'name', name, 'description', description, 'starts_at', starts_at, 'ends_at', ends_at,
@@ -12363,30 +12363,30 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, 
     'last_synced_segment_criteria', last_synced_segment_criteria,
     'extra_coupons', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
-        'id', ec.id, 'coupon', resolutoo._coupon_json(ec.coupon_id), 'message_template', ec.message_template, 'end_criteria', ec.end_criteria
+        'id', ec.id, 'coupon', servitrine._coupon_json(ec.coupon_id), 'message_template', ec.message_template, 'end_criteria', ec.end_criteria
       ) ORDER BY ec.created_at)
-      FROM resolutoo.crm_campanha_extra_coupons ec WHERE ec.campanha_id = crm_segment_coupons.id
+      FROM servitrine.crm_campanha_extra_coupons ec WHERE ec.campanha_id = crm_segment_coupons.id
     ), '[]'::jsonb)
-  ) FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  ) FROM servitrine.crm_segment_coupons WHERE id = p_id;
 $$;
 
 -- admin_set_campanha_end_criteria ganha p_end_description (aditivo, sem
 -- precisar de DROP já que o parâmetro novo é opcional e vai no final).
-CREATE OR REPLACE FUNCTION resolutoo.admin_set_campanha_end_criteria(p_token text, p_id text, p_end_criteria jsonb, p_end_description text DEFAULT NULL)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_set_campanha_end_criteria(p_token text, p_id text, p_end_criteria jsonb, p_end_description text DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  IF NOT EXISTS (SELECT 1 FROM resolutoo.crm_segment_coupons WHERE id = p_id) THEN
+  PERFORM servitrine._require_admin(p_token);
+  IF NOT EXISTS (SELECT 1 FROM servitrine.crm_segment_coupons WHERE id = p_id) THEN
     RAISE EXCEPTION 'campanha not found';
   END IF;
-  UPDATE resolutoo.crm_segment_coupons SET
+  UPDATE servitrine.crm_segment_coupons SET
     end_criteria = p_end_criteria,
     end_description = NULLIF(trim(p_end_description), '')
   WHERE id = p_id;
-  RETURN resolutoo._campanha_coupon_json(p_id);
+  RETURN servitrine._campanha_coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_set_campanha_end_criteria(text, text, jsonb, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_set_campanha_end_criteria(text, text, jsonb, text) TO anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';
 
@@ -12400,14 +12400,14 @@ NOTIFY pgrst, 'reload schema';
 -- de sessão em outro lugar).
 -- =====================================================
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_ping(p_token text)
-RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_ping(p_token text)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   RETURN true;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_ping(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_ping(text) TO anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';
 
@@ -12438,31 +12438,31 @@ CREATE EXTENSION IF NOT EXISTS pg_net;
 --    polling do navegador tentando o mesmo pedido ao mesmo tempo).
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.set_pix_charge(
+CREATE OR REPLACE FUNCTION servitrine.set_pix_charge(
   p_order_id text, p_payment_id text, p_qr_base64 text, p_copia_cola text
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public AS $$
 BEGIN
-  UPDATE resolutoo.orders SET
+  UPDATE servitrine.orders SET
     pix_payment_id = p_payment_id,
     pix_qr_base64 = p_qr_base64,
     pix_copia_cola = p_copia_cola,
     updated_at = now()::text
   WHERE id = p_order_id AND pix_payment_id IS NULL;
-  RETURN resolutoo.get_order(p_order_id);
+  RETURN servitrine.get_order(p_order_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.set_pix_charge(text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.set_pix_charge(text, text, text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.confirm_pix_payment(p_order_id text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine.confirm_pix_payment(p_order_id text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public AS $$
 BEGIN
-  UPDATE resolutoo.orders SET payment_status = 'pago', updated_at = now()::text
+  UPDATE servitrine.orders SET payment_status = 'pago', updated_at = now()::text
     WHERE id = p_order_id AND payment_method = 'pix' AND payment_status <> 'pago';
-  RETURN resolutoo.get_order(p_order_id);
+  RETURN servitrine.get_order(p_order_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.confirm_pix_payment(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.confirm_pix_payment(text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- 2. Trigger: no exato momento que payment_status vira 'pago' (por
@@ -12471,11 +12471,11 @@ GRANT EXECUTE ON FUNCTION resolutoo.confirm_pix_payment(text) TO anon, authentic
 --    enfileira) pra Edge Function que aciona o WhatsApp via Rust/Railway.
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo._notify_pix_paid()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, net AS $$
+CREATE OR REPLACE FUNCTION servitrine._notify_pix_paid()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, net AS $$
 BEGIN
   PERFORM net.http_post(
-    url := 'https://resolutoo-tabas.vercel.app/api/notify-payment',
+    url := 'https://servitrine-tabas.vercel.app/api/notify-payment',
     body := jsonb_build_object('order_id', NEW.id),
     headers := jsonb_build_object('Content-Type', 'application/json')
   );
@@ -12483,12 +12483,12 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS sunset_pix_paid_notify ON resolutoo.orders;
+DROP TRIGGER IF EXISTS sunset_pix_paid_notify ON servitrine.orders;
 CREATE TRIGGER sunset_pix_paid_notify
-  AFTER UPDATE ON resolutoo.orders
+  AFTER UPDATE ON servitrine.orders
   FOR EACH ROW
   WHEN (OLD.payment_status IS DISTINCT FROM NEW.payment_status AND NEW.payment_status = 'pago' AND NEW.payment_method = 'pix')
-  EXECUTE FUNCTION resolutoo._notify_pix_paid();
+  EXECUTE FUNCTION servitrine._notify_pix_paid();
 
 -- ─────────────────────────────────────────────────────
 -- 3. pg_cron backstop: confere Pix pendente a cada 1 min, independente
@@ -12497,18 +12497,18 @@ CREATE TRIGGER sunset_pix_paid_notify
 --    não ficar varrendo histórico velho pra sempre.
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo._cron_check_pending_pix()
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, net AS $$
+CREATE OR REPLACE FUNCTION servitrine._cron_check_pending_pix()
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, net AS $$
 DECLARE
-  v_order resolutoo.orders%ROWTYPE;
+  v_order servitrine.orders%ROWTYPE;
 BEGIN
   FOR v_order IN
-    SELECT * FROM resolutoo.orders
+    SELECT * FROM servitrine.orders
     WHERE payment_method = 'pix' AND payment_status <> 'pago' AND pix_payment_id IS NOT NULL
       AND created_at::timestamptz > now() - interval '2 days'
   LOOP
     PERFORM net.http_post(
-      url := 'https://resolutoo-tabas.vercel.app/api/pix-check',
+      url := 'https://servitrine-tabas.vercel.app/api/pix-check',
       body := jsonb_build_object('order_id', v_order.id),
       headers := jsonb_build_object('Content-Type', 'application/json')
     );
@@ -12523,7 +12523,7 @@ BEGIN
   END IF;
 END $$;
 
-SELECT cron.schedule('sunset_pix_backstop', '* * * * *', $$SELECT resolutoo._cron_check_pending_pix();$$);
+SELECT cron.schedule('sunset_pix_backstop', '* * * * *', $$SELECT servitrine._cron_check_pending_pix();$$);
 
 NOTIFY pgrst, 'reload schema';
 
@@ -12538,19 +12538,19 @@ NOTIFY pgrst, 'reload schema';
 -- fontes (cupom avulso + promoção selfie_service ativa).
 -- =====================================================
 
-CREATE OR REPLACE FUNCTION resolutoo.list_promotional_products()
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine.list_promotional_products()
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT COALESCE(jsonb_agg(row), '[]'::jsonb) FROM (
     SELECT jsonb_build_object(
       'product_id', pd.product_id, 'coupon_code', c.code,
       'discount_type', pd.discount_type, 'discount_value', pd.discount_value
     ) AS row
-    FROM resolutoo.coupon_product_discounts pd
-    JOIN resolutoo.coupons c ON c.id = pd.coupon_id
+    FROM servitrine.coupon_product_discounts pd
+    JOIN servitrine.coupons c ON c.id = pd.coupon_id
     WHERE c.active <> 0
       AND (c.expires_at IS NULL OR c.expires_at::timestamptz > now())
       AND (c.max_uses IS NULL OR c.used_count < c.max_uses)
-      AND NOT EXISTS (SELECT 1 FROM resolutoo.coupon_grants g WHERE g.coupon_id = c.id)
+      AND NOT EXISTS (SELECT 1 FROM servitrine.coupon_grants g WHERE g.coupon_id = c.id)
 
     UNION ALL
 
@@ -12558,15 +12558,15 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, 
       'product_id', pd.product_id, 'coupon_code', '',
       'discount_type', pd.discount_type, 'discount_value', pd.discount_value
     ) AS row
-    FROM resolutoo.promotion_product_discounts pd
-    JOIN resolutoo.promotions p ON p.id = pd.promotion_id
+    FROM servitrine.promotion_product_discounts pd
+    JOIN servitrine.promotions p ON p.id = pd.promotion_id
     WHERE p.promotion_type = 'selfie_service'
       AND p.active <> 0
       AND (p.starts_at IS NULL OR p.starts_at::timestamptz <= now())
       AND (p.expires_at IS NULL OR p.expires_at::timestamptz > now())
   ) t;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.list_promotional_products() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.list_promotional_products() TO anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';
 
@@ -12578,7 +12578,7 @@ NOTIFY pgrst, 'reload schema';
 -- snapshot fixo dos produtos daquela categoria NO MOMENTO em que foi
 -- adicionada — vira uma regra de verdade (promotion_category_discounts).
 -- Um produto criado (ou recategorizado) DEPOIS que a promoção já existe
--- entra em promoção automaticamente, via trigger em resolutoo.products —
+-- entra em promoção automaticamente, via trigger em servitrine.products —
 -- sem precisar reabrir/salvar a promoção de novo. promotions.product_ids
 -- passa a ser sempre recalculado a partir de promotion_product_discounts
 -- (nunca editado à mão), então checkout (create_order, que valida contra
@@ -12588,22 +12588,22 @@ NOTIFY pgrst, 'reload schema';
 -- Execução: depois de sunset_promocao_catalogo_publico.sql.
 -- =====================================================
 
-CREATE TABLE IF NOT EXISTS resolutoo.promotion_category_discounts (
+CREATE TABLE IF NOT EXISTS servitrine.promotion_category_discounts (
   id text PRIMARY KEY,
-  promotion_id text NOT NULL REFERENCES resolutoo.promotions(id) ON DELETE CASCADE,
+  promotion_id text NOT NULL REFERENCES servitrine.promotions(id) ON DELETE CASCADE,
   category_id text NOT NULL,
   discount_type text NOT NULL,
   discount_value double precision NOT NULL
 );
-CREATE INDEX IF NOT EXISTS promotion_category_discounts_promotion_idx ON resolutoo.promotion_category_discounts (promotion_id);
-CREATE INDEX IF NOT EXISTS promotion_category_discounts_category_idx ON resolutoo.promotion_category_discounts (category_id);
-ALTER TABLE resolutoo.promotion_category_discounts ENABLE ROW LEVEL SECURITY;
+CREATE INDEX IF NOT EXISTS promotion_category_discounts_promotion_idx ON servitrine.promotion_category_discounts (promotion_id);
+CREATE INDEX IF NOT EXISTS promotion_category_discounts_category_idx ON servitrine.promotion_category_discounts (category_id);
+ALTER TABLE servitrine.promotion_category_discounts ENABLE ROW LEVEL SECURITY;
 
 -- _promotion_json ganha category_discounts, pra tela de editar promoção
 -- reconstruir quais produtos vieram de "categoria inteira" (e com qual
 -- desconto), em vez de re-tagueação manual no client.
-CREATE OR REPLACE FUNCTION resolutoo._promotion_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._promotion_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', c.id, 'title', c.title, 'image_url', c.image_url, 'product_ids', to_jsonb(c.product_ids),
     'promotion_type', c.promotion_type,
@@ -12613,14 +12613,14 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, 
     'product_discounts', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'product_id', pd.product_id, 'discount_type', pd.discount_type, 'discount_value', pd.discount_value
-      )) FROM resolutoo.promotion_product_discounts pd WHERE pd.promotion_id = c.id
+      )) FROM servitrine.promotion_product_discounts pd WHERE pd.promotion_id = c.id
     ), '[]'::jsonb),
     'category_discounts', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'category_id', cd.category_id, 'discount_type', cd.discount_type, 'discount_value', cd.discount_value
-      )) FROM resolutoo.promotion_category_discounts cd WHERE cd.promotion_id = c.id
+      )) FROM servitrine.promotion_category_discounts cd WHERE cd.promotion_id = c.id
     ), '[]'::jsonb)
-  ) FROM resolutoo.promotions c WHERE c.id = p_id;
+  ) FROM servitrine.promotions c WHERE c.id = p_id;
 $$;
 
 -- Garante que todo produto ATUAL de uma categoria com desconto-de-categoria
@@ -12630,52 +12630,52 @@ $$;
 -- quanto pelo trigger abaixo, toda vez que um produto entra/muda pra essa
 -- categoria — funciona independente de o produto ter sido cadastrado antes
 -- ou depois da promoção.
-CREATE OR REPLACE FUNCTION resolutoo._sync_promotion_category_products(p_category_id text)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._sync_promotion_category_products(p_category_id text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public AS $$
 DECLARE
-  v_rule    resolutoo.promotion_category_discounts%ROWTYPE;
-  v_product resolutoo.products%ROWTYPE;
+  v_rule    servitrine.promotion_category_discounts%ROWTYPE;
+  v_product servitrine.products%ROWTYPE;
 BEGIN
   FOR v_rule IN
-    SELECT pcd.* FROM resolutoo.promotion_category_discounts pcd
-    JOIN resolutoo.promotions p ON p.id = pcd.promotion_id
+    SELECT pcd.* FROM servitrine.promotion_category_discounts pcd
+    JOIN servitrine.promotions p ON p.id = pcd.promotion_id
     WHERE pcd.category_id = p_category_id AND p.promotion_type = 'selfie_service'
   LOOP
-    FOR v_product IN SELECT * FROM resolutoo.products WHERE category_id = p_category_id AND active <> 0 LOOP
-      INSERT INTO resolutoo.promotion_product_discounts (id, promotion_id, product_id, discount_type, discount_value)
+    FOR v_product IN SELECT * FROM servitrine.products WHERE category_id = p_category_id AND active <> 0 LOOP
+      INSERT INTO servitrine.promotion_product_discounts (id, promotion_id, product_id, discount_type, discount_value)
         SELECT gen_random_uuid()::text, v_rule.promotion_id, v_product.id, v_rule.discount_type, v_rule.discount_value
         WHERE NOT EXISTS (
-          SELECT 1 FROM resolutoo.promotion_product_discounts
+          SELECT 1 FROM servitrine.promotion_product_discounts
           WHERE promotion_id = v_rule.promotion_id AND product_id = v_product.id
         );
     END LOOP;
 
-    UPDATE resolutoo.promotions SET product_ids = (
+    UPDATE servitrine.promotions SET product_ids = (
       SELECT COALESCE(array_agg(DISTINCT product_id), ARRAY[]::text[])
-      FROM resolutoo.promotion_product_discounts WHERE promotion_id = v_rule.promotion_id
+      FROM servitrine.promotion_product_discounts WHERE promotion_id = v_rule.promotion_id
     ) WHERE id = v_rule.promotion_id;
   END LOOP;
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo._products_category_promo_sync_trigger()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._products_category_promo_sync_trigger()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public AS $$
 BEGIN
   IF NEW.category_id IS NOT NULL THEN
-    PERFORM resolutoo._sync_promotion_category_products(NEW.category_id);
+    PERFORM servitrine._sync_promotion_category_products(NEW.category_id);
   END IF;
   RETURN NEW;
 END;
 $$;
 
-DROP TRIGGER IF EXISTS sunset_product_category_promo_sync ON resolutoo.products;
+DROP TRIGGER IF EXISTS sunset_product_category_promo_sync ON servitrine.products;
 CREATE TRIGGER sunset_product_category_promo_sync
-  AFTER INSERT OR UPDATE OF category_id ON resolutoo.products
+  AFTER INSERT OR UPDATE OF category_id ON servitrine.products
   FOR EACH ROW
-  EXECUTE FUNCTION resolutoo._products_category_promo_sync_trigger();
+  EXECUTE FUNCTION servitrine._products_category_promo_sync_trigger();
 
 -- admin_create_promotion / admin_update_promotion ganham p_category_discounts.
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_promotion(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_promotion(
   p_token text, p_title text, p_image_url text, p_product_ids text[],
   p_promotion_type text DEFAULT 'kit',
   p_discount_type text DEFAULT NULL, p_discount_value double precision DEFAULT NULL,
@@ -12684,13 +12684,13 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_create_promotion(
   p_product_discounts jsonb DEFAULT NULL,
   p_category_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
   v_pd jsonb;
   v_cd jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_title) = '' THEN
     RAISE EXCEPTION 'title is required';
   END IF;
@@ -12722,7 +12722,7 @@ BEGIN
     END IF;
   END IF;
 
-  INSERT INTO resolutoo.promotions (
+  INSERT INTO servitrine.promotions (
     id, title, image_url, product_ids, promotion_type, discount_type, discount_value,
     shipping_discount_type, shipping_discount_value, starts_at, expires_at
   ) VALUES (
@@ -12735,30 +12735,30 @@ BEGIN
 
   IF p_promotion_type = 'selfie_service' THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.promotion_product_discounts (id, promotion_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.promotion_product_discounts (id, promotion_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, v_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
 
     IF p_category_discounts IS NOT NULL THEN
       FOR v_cd IN SELECT * FROM jsonb_array_elements(p_category_discounts) LOOP
-        INSERT INTO resolutoo.promotion_category_discounts (id, promotion_id, category_id, discount_type, discount_value)
+        INSERT INTO servitrine.promotion_category_discounts (id, promotion_id, category_id, discount_type, discount_value)
           VALUES (gen_random_uuid()::text, v_id, v_cd->>'category_id', v_cd->>'discount_type', (v_cd->>'discount_value')::double precision);
-        PERFORM resolutoo._sync_promotion_category_products(v_cd->>'category_id');
+        PERFORM servitrine._sync_promotion_category_products(v_cd->>'category_id');
       END LOOP;
     END IF;
 
-    UPDATE resolutoo.promotions SET product_ids = (
+    UPDATE servitrine.promotions SET product_ids = (
       SELECT COALESCE(array_agg(DISTINCT product_id), ARRAY[]::text[])
-      FROM resolutoo.promotion_product_discounts WHERE promotion_id = v_id
+      FROM servitrine.promotion_product_discounts WHERE promotion_id = v_id
     ) WHERE id = v_id;
   END IF;
 
-  RETURN resolutoo._promotion_json(v_id);
+  RETURN servitrine._promotion_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_promotion(text, text, text, text[], text, text, double precision, text, double precision, text, text, jsonb, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_promotion(text, text, text, text[], text, text, double precision, text, double precision, text, text, jsonb, jsonb) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_promotion(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_promotion(
   p_token text, p_id text, p_title text, p_image_url text, p_product_ids text[],
   p_promotion_type text,
   p_discount_type text, p_discount_value double precision,
@@ -12768,12 +12768,12 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_update_promotion(
   p_product_discounts jsonb DEFAULT NULL,
   p_category_discounts jsonb DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_pd jsonb;
   v_cd jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_title) = '' THEN
     RAISE EXCEPTION 'title is required';
   END IF;
@@ -12794,7 +12794,7 @@ BEGIN
     RAISE EXCEPTION 'a kit promotion needs a product discount and/or a shipping discount';
   END IF;
 
-  UPDATE resolutoo.promotions SET
+  UPDATE servitrine.promotions SET
     title = trim(p_title), image_url = p_image_url, product_ids = p_product_ids,
     promotion_type = p_promotion_type,
     discount_type = CASE WHEN p_promotion_type = 'selfie_service' THEN NULL ELSE p_discount_type END,
@@ -12807,33 +12807,33 @@ BEGIN
     RAISE EXCEPTION 'promotion not found';
   END IF;
 
-  DELETE FROM resolutoo.promotion_product_discounts WHERE promotion_id = p_id;
-  DELETE FROM resolutoo.promotion_category_discounts WHERE promotion_id = p_id;
+  DELETE FROM servitrine.promotion_product_discounts WHERE promotion_id = p_id;
+  DELETE FROM servitrine.promotion_category_discounts WHERE promotion_id = p_id;
 
   IF p_promotion_type = 'selfie_service' THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.promotion_product_discounts (id, promotion_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.promotion_product_discounts (id, promotion_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, p_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
 
     IF p_category_discounts IS NOT NULL THEN
       FOR v_cd IN SELECT * FROM jsonb_array_elements(p_category_discounts) LOOP
-        INSERT INTO resolutoo.promotion_category_discounts (id, promotion_id, category_id, discount_type, discount_value)
+        INSERT INTO servitrine.promotion_category_discounts (id, promotion_id, category_id, discount_type, discount_value)
           VALUES (gen_random_uuid()::text, p_id, v_cd->>'category_id', v_cd->>'discount_type', (v_cd->>'discount_value')::double precision);
-        PERFORM resolutoo._sync_promotion_category_products(v_cd->>'category_id');
+        PERFORM servitrine._sync_promotion_category_products(v_cd->>'category_id');
       END LOOP;
     END IF;
 
-    UPDATE resolutoo.promotions SET product_ids = (
+    UPDATE servitrine.promotions SET product_ids = (
       SELECT COALESCE(array_agg(DISTINCT product_id), ARRAY[]::text[])
-      FROM resolutoo.promotion_product_discounts WHERE promotion_id = p_id
+      FROM servitrine.promotion_product_discounts WHERE promotion_id = p_id
     ) WHERE id = p_id;
   END IF;
 
-  RETURN resolutoo._promotion_json(p_id);
+  RETURN servitrine._promotion_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_promotion(text, text, text, text, text[], text, text, double precision, text, double precision, boolean, text, text, jsonb, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_promotion(text, text, text, text, text[], text, text, double precision, text, double precision, boolean, text, text, jsonb, jsonb) TO anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';
 
@@ -12855,53 +12855,53 @@ NOTIFY pgrst, 'reload schema';
 -- Execução: depois de sunset_motoboy_payout.sql e sunset_comissao_origem_pedido.sql.
 -- =====================================================
 
-ALTER TABLE resolutoo.motoboys ADD COLUMN IF NOT EXISTS password_plain text;
-ALTER TABLE resolutoo.vendedores ADD COLUMN IF NOT EXISTS password_plain text;
+ALTER TABLE servitrine.motoboys ADD COLUMN IF NOT EXISTS password_plain text;
+ALTER TABLE servitrine.vendedores ADD COLUMN IF NOT EXISTS password_plain text;
 
 -- ─────────────────────────────────────────────────────
 -- Motoboy: create/update passam a gravar password_plain junto com o hash.
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_motoboy(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_motoboy(
   p_token text, p_name text, p_phone text, p_email text, p_password text,
   p_whatsapp text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_password IS NULL OR trim(p_password) = '' THEN
     RAISE EXCEPTION 'password is required to create a motoboy';
   END IF;
   BEGIN
-    INSERT INTO resolutoo.motoboys (id, name, phone, email, password_hash, password_plain, whatsapp, active)
+    INSERT INTO servitrine.motoboys (id, name, phone, email, password_hash, password_plain, whatsapp, active)
       VALUES (v_id, p_name, p_phone, p_email, crypt(p_password, gen_salt('bf')), p_password, p_whatsapp, 1);
   EXCEPTION WHEN unique_violation THEN
     RAISE EXCEPTION 'email already in use';
   END;
-  RETURN resolutoo._motoboy_json(v_id);
+  RETURN servitrine._motoboy_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_motoboy(text, text, text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_motoboy(text, text, text, text, text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_motoboy(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_motoboy(
   p_token text, p_id text, p_name text, p_phone text, p_email text,
   p_password text DEFAULT NULL, p_active boolean DEFAULT true,
   p_whatsapp text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_password IS NOT NULL AND trim(p_password) <> '' THEN
-    UPDATE resolutoo.motoboys SET
+    UPDATE servitrine.motoboys SET
       name = p_name, phone = p_phone, email = p_email,
       password_hash = crypt(p_password, gen_salt('bf')), password_plain = p_password,
       active = CASE WHEN p_active THEN 1 ELSE 0 END,
       whatsapp = COALESCE(p_whatsapp, whatsapp)
     WHERE id = p_id;
   ELSE
-    UPDATE resolutoo.motoboys SET
+    UPDATE servitrine.motoboys SET
       name = p_name, phone = p_phone, email = p_email, active = CASE WHEN p_active THEN 1 ELSE 0 END,
       whatsapp = COALESCE(p_whatsapp, whatsapp)
     WHERE id = p_id;
@@ -12909,39 +12909,39 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'motoboy not found';
   END IF;
-  RETURN resolutoo._motoboy_json(p_id);
+  RETURN servitrine._motoboy_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_motoboy(text, text, text, text, text, text, boolean, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_motoboy(text, text, text, text, text, text, boolean, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_get_motoboy_password(p_token text, p_id text)
-RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_get_motoboy_password(p_token text, p_id text)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_password text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT password_plain INTO v_password FROM resolutoo.motoboys WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT password_plain INTO v_password FROM servitrine.motoboys WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'motoboy not found';
   END IF;
   RETURN v_password;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_get_motoboy_password(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_get_motoboy_password(text, text) TO anon, authenticated;
 
 -- ─────────────────────────────────────────────────────
 -- Vendedor: mesma coisa.
 -- ─────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_vendedor(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_vendedor(
   p_token text, p_name text, p_email text, p_password text,
   p_commission_active boolean DEFAULT false, p_commission_percent double precision DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_id text := gen_random_uuid()::text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_name) = '' OR trim(p_email) = '' THEN
     RAISE EXCEPTION 'name and email are required';
   END IF;
@@ -12952,7 +12952,7 @@ BEGIN
     RAISE EXCEPTION 'commission_percent must be between 0 and 100';
   END IF;
   BEGIN
-    INSERT INTO resolutoo.vendedores (id, name, email, password_hash, password_plain, commission_active, commission_percent)
+    INSERT INTO servitrine.vendedores (id, name, email, password_hash, password_plain, commission_active, commission_percent)
       VALUES (
         v_id, p_name, p_email, crypt(p_password, gen_salt('bf')), p_password,
         CASE WHEN p_commission_active THEN 1 ELSE 0 END,
@@ -12961,30 +12961,30 @@ BEGIN
   EXCEPTION WHEN unique_violation THEN
     RAISE EXCEPTION 'email already in use';
   END;
-  RETURN resolutoo._vendedor_json(v_id);
+  RETURN servitrine._vendedor_json(v_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_vendedor(text, text, text, text, boolean, double precision) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_vendedor(text, text, text, text, boolean, double precision) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_vendedor(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_vendedor(
   p_token text, p_id text, p_name text, p_email text, p_active boolean DEFAULT true, p_password text DEFAULT NULL,
   p_commission_active boolean DEFAULT false, p_commission_percent double precision DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_commission_active AND (p_commission_percent IS NULL OR p_commission_percent <= 0 OR p_commission_percent > 100) THEN
     RAISE EXCEPTION 'commission_percent must be between 0 and 100';
   END IF;
   IF p_password IS NOT NULL AND trim(p_password) <> '' THEN
-    UPDATE resolutoo.vendedores SET
+    UPDATE servitrine.vendedores SET
       name = p_name, email = p_email, active = CASE WHEN p_active THEN 1 ELSE 0 END,
       password_hash = crypt(p_password, gen_salt('bf')), password_plain = p_password,
       commission_active = CASE WHEN p_commission_active THEN 1 ELSE 0 END,
       commission_percent = CASE WHEN p_commission_active THEN p_commission_percent ELSE NULL END
     WHERE id = p_id;
   ELSE
-    UPDATE resolutoo.vendedores SET
+    UPDATE servitrine.vendedores SET
       name = p_name, email = p_email, active = CASE WHEN p_active THEN 1 ELSE 0 END,
       commission_active = CASE WHEN p_commission_active THEN 1 ELSE 0 END,
       commission_percent = CASE WHEN p_commission_active THEN p_commission_percent ELSE NULL END
@@ -12993,25 +12993,25 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'vendedor not found';
   END IF;
-  RETURN resolutoo._vendedor_json(p_id);
+  RETURN servitrine._vendedor_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_vendedor(text, text, text, text, boolean, text, boolean, double precision) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_vendedor(text, text, text, text, boolean, text, boolean, double precision) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_get_vendedor_password(p_token text, p_id text)
-RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_get_vendedor_password(p_token text, p_id text)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_password text;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT password_plain INTO v_password FROM resolutoo.vendedores WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT password_plain INTO v_password FROM servitrine.vendedores WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'vendedor not found';
   END IF;
   RETURN v_password;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_get_vendedor_password(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_get_vendedor_password(text, text) TO anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';
 
@@ -13028,18 +13028,18 @@ NOTIFY pgrst, 'reload schema';
 -- cruzada no client — zero risco pro resto do catálogo/checkout.
 -- =====================================================
 
-CREATE OR REPLACE FUNCTION resolutoo.product_sales_counts()
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine.product_sales_counts()
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT COALESCE(jsonb_agg(jsonb_build_object('product_id', product_id, 'sold_count', sold_count)), '[]'::jsonb)
   FROM (
     SELECT oi.product_id, SUM(oi.quantity) AS sold_count
-    FROM resolutoo.order_items oi
-    JOIN resolutoo.orders o ON o.id = oi.order_id
+    FROM servitrine.order_items oi
+    JOIN servitrine.orders o ON o.id = oi.order_id
     WHERE o.payment_status = 'pago'
     GROUP BY oi.product_id
   ) t;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.product_sales_counts() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.product_sales_counts() TO anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';
 
@@ -13070,7 +13070,7 @@ NOTIFY pgrst, 'reload schema';
 -- Execução: depois de sunset_promocao_categoria_dinamica.sql.
 -- =====================================================
 
-CREATE OR REPLACE FUNCTION resolutoo.create_order(
+CREATE OR REPLACE FUNCTION servitrine.create_order(
   p_customer_name text,
   p_customer_whatsapp text,
   p_delivery_type text,
@@ -13085,10 +13085,10 @@ CREATE OR REPLACE FUNCTION resolutoo.create_order(
   p_coupon_code text DEFAULT NULL,
   p_promotion_id text DEFAULT NULL
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_item               jsonb;
-  v_product            resolutoo.products%ROWTYPE;
+  v_product            servitrine.products%ROWTYPE;
   v_quantity           bigint;
   v_subtotal           double precision := 0;
   v_shipping           double precision := 0;
@@ -13097,16 +13097,16 @@ DECLARE
   v_customer_id        text;
   v_order_id           text := gen_random_uuid()::text;
   v_item_id            text;
-  v_settings           resolutoo.shipping_settings%ROWTYPE;
+  v_settings           servitrine.shipping_settings%ROWTYPE;
   v_km                 double precision;
   v_birthdate          date;
-  v_promotion          resolutoo.promotions%ROWTYPE;
-  v_coupon             resolutoo.coupons%ROWTYPE;
+  v_promotion          servitrine.promotions%ROWTYPE;
+  v_coupon             servitrine.coupons%ROWTYPE;
   v_coupon_code        text;
-  v_grant               resolutoo.coupon_grants%ROWTYPE;
+  v_grant               servitrine.coupon_grants%ROWTYPE;
   v_is_targeted        boolean;
-  v_pd                 resolutoo.coupon_product_discounts%ROWTYPE;
-  v_cpd                resolutoo.promotion_product_discounts%ROWTYPE;
+  v_pd                 servitrine.coupon_product_discounts%ROWTYPE;
+  v_cpd                servitrine.promotion_product_discounts%ROWTYPE;
   v_item_total         double precision;
   v_total              double precision;
   v_submitted_ids      text[];
@@ -13143,7 +13143,7 @@ BEGIN
   END IF;
 
   IF p_promotion_id IS NOT NULL THEN
-    SELECT * INTO v_promotion FROM resolutoo.promotions WHERE id = p_promotion_id;
+    SELECT * INTO v_promotion FROM servitrine.promotions WHERE id = p_promotion_id;
     IF NOT FOUND OR v_promotion.active = 0
        OR (v_promotion.starts_at IS NOT NULL AND v_promotion.starts_at::timestamptz > now())
        OR (v_promotion.expires_at IS NOT NULL AND v_promotion.expires_at::timestamptz <= now()) THEN
@@ -13165,7 +13165,7 @@ BEGIN
   END IF;
 
   IF p_coupon_code IS NOT NULL AND trim(p_coupon_code) <> '' THEN
-    SELECT * INTO v_coupon FROM resolutoo.coupons WHERE upper(code) = upper(trim(p_coupon_code));
+    SELECT * INTO v_coupon FROM servitrine.coupons WHERE upper(code) = upper(trim(p_coupon_code));
     IF NOT FOUND THEN
       RAISE EXCEPTION 'coupon not found';
     END IF;
@@ -13185,15 +13185,15 @@ BEGIN
       RAISE EXCEPTION 'this coupon is only valid during your birthday month';
     END IF;
 
-    SELECT EXISTS(SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = v_coupon.id) INTO v_is_targeted;
+    SELECT EXISTS(SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = v_coupon.id) INTO v_is_targeted;
     IF v_is_targeted THEN
-      SELECT * INTO v_grant FROM resolutoo.coupon_grants
+      SELECT * INTO v_grant FROM servitrine.coupon_grants
         WHERE coupon_id = v_coupon.id AND customer_whatsapp = p_customer_whatsapp AND used_count < granted_uses
         FOR UPDATE;
       IF NOT FOUND THEN
         RAISE EXCEPTION 'this coupon is not available for your account';
       END IF;
-      UPDATE resolutoo.coupon_grants SET used_count = used_count + 1 WHERE id = v_grant.id;
+      UPDATE servitrine.coupon_grants SET used_count = used_count + 1 WHERE id = v_grant.id;
     END IF;
     v_coupon_code := v_coupon.code;
   END IF;
@@ -13204,7 +13204,7 @@ BEGIN
       RAISE EXCEPTION 'item quantity must be positive';
     END IF;
 
-    SELECT * INTO v_product FROM resolutoo.products
+    SELECT * INTO v_product FROM servitrine.products
       WHERE id = (v_item->>'product_id') FOR UPDATE;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'product % not found', v_item->>'product_id';
@@ -13220,7 +13220,7 @@ BEGIN
     v_subtotal := v_subtotal + v_item_total;
 
     IF v_coupon.kind = 'produto' THEN
-      SELECT * INTO v_pd FROM resolutoo.coupon_product_discounts
+      SELECT * INTO v_pd FROM servitrine.coupon_product_discounts
         WHERE coupon_id = v_coupon.id AND product_id = v_product.id;
       IF FOUND THEN
         IF v_pd.discount_type = 'percent' THEN
@@ -13238,8 +13238,8 @@ BEGIN
     -- for NULL (checkout normal, sem banner) essa comparação vira NULL pra
     -- toda linha e não influencia a ordem, então cai pra "qualquer promoção
     -- selfie_service ativa que inclua o produto".
-    SELECT pd.* INTO v_cpd FROM resolutoo.promotion_product_discounts pd
-      JOIN resolutoo.promotions p ON p.id = pd.promotion_id
+    SELECT pd.* INTO v_cpd FROM servitrine.promotion_product_discounts pd
+      JOIN servitrine.promotions p ON p.id = pd.promotion_id
       WHERE pd.product_id = v_product.id
         AND p.promotion_type = 'selfie_service'
         AND p.active <> 0
@@ -13257,8 +13257,8 @@ BEGIN
   END LOOP;
 
   IF p_delivery_type = 'entrega' THEN
-    SELECT * INTO v_settings FROM resolutoo.shipping_settings WHERE id = 1;
-    v_km := resolutoo._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
+    SELECT * INTO v_settings FROM servitrine.shipping_settings WHERE id = 1;
+    v_km := servitrine._distance_km(v_settings.store_lat, v_settings.store_lng, p_customer_lat, p_customer_lng);
     IF v_settings.max_km IS NOT NULL AND v_km > v_settings.max_km THEN
       RAISE EXCEPTION 'delivery address is % km away, which exceeds the maximum delivery range of % km', round(v_km::numeric, 1), v_settings.max_km;
     END IF;
@@ -13302,22 +13302,22 @@ BEGIN
         v_shipping_discount := v_shipping_discount + v_coupon.shipping_discount_value;
       END IF;
     END IF;
-    UPDATE resolutoo.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
+    UPDATE servitrine.coupons SET used_count = used_count + 1 WHERE id = v_coupon.id;
   END IF;
 
   v_discount_amount := LEAST(GREATEST(v_discount_amount, 0), v_subtotal);
   v_shipping_discount := LEAST(GREATEST(v_shipping_discount, 0), v_shipping);
   v_total := (v_subtotal - v_discount_amount) + (v_shipping - v_shipping_discount);
 
-  SELECT id INTO v_customer_id FROM resolutoo.customers WHERE whatsapp = p_customer_whatsapp;
+  SELECT id INTO v_customer_id FROM servitrine.customers WHERE whatsapp = p_customer_whatsapp;
   IF v_customer_id IS NULL THEN
     v_customer_id := gen_random_uuid()::text;
-    INSERT INTO resolutoo.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
+    INSERT INTO servitrine.customers (id, name, whatsapp, birthdate) VALUES (v_customer_id, p_customer_name, p_customer_whatsapp, p_customer_birthdate);
   ELSE
-    UPDATE resolutoo.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
+    UPDATE servitrine.customers SET name = p_customer_name, birthdate = p_customer_birthdate WHERE id = v_customer_id;
   END IF;
 
-  INSERT INTO resolutoo.orders (
+  INSERT INTO servitrine.orders (
     id, customer_id, customer_name, customer_whatsapp, delivery_type,
     neighborhood, address, reference_point, payment_method, payment_status, status,
     shipping_price, total, customer_lat, customer_lng,
@@ -13330,20 +13330,20 @@ BEGIN
   );
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
-    SELECT * INTO v_product FROM resolutoo.products WHERE id = (v_item->>'product_id');
+    SELECT * INTO v_product FROM servitrine.products WHERE id = (v_item->>'product_id');
     v_quantity := (v_item->>'quantity')::bigint;
     v_item_id := gen_random_uuid()::text;
 
-    INSERT INTO resolutoo.order_items (id, order_id, product_id, product_name, unit_price, quantity)
+    INSERT INTO servitrine.order_items (id, order_id, product_id, product_name, unit_price, quantity)
       VALUES (v_item_id, v_order_id, v_product.id, v_product.name, v_product.price, v_quantity);
 
-    UPDATE resolutoo.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
+    UPDATE servitrine.products SET quantity = quantity - v_quantity WHERE id = v_product.id;
   END LOOP;
 
-  RETURN resolutoo.get_order(v_order_id);
+  RETURN servitrine.get_order(v_order_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.create_order(text, text, text, text, text, text, jsonb, double precision, double precision, text, text, text, text) TO anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';
 
@@ -13358,7 +13358,7 @@ NOTIFY pgrst, 'reload schema';
 -- salvo no banco, não é um ajuste local do navegador do admin).
 -- =====================================================
 
-ALTER TABLE resolutoo.site_settings
+ALTER TABLE servitrine.site_settings
   ADD COLUMN IF NOT EXISTS bg_mode text NOT NULL DEFAULT 'svg1',
   ADD COLUMN IF NOT EXISTS bg_image_url text,
   ADD COLUMN IF NOT EXISTS bg_scale numeric NOT NULL DEFAULT 1,
@@ -13366,13 +13366,13 @@ ALTER TABLE resolutoo.site_settings
   ADD COLUMN IF NOT EXISTS bg_y numeric NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS bg_fit text NOT NULL DEFAULT 'meet';
 
-ALTER TABLE resolutoo.site_settings
+ALTER TABLE servitrine.site_settings
   ADD CONSTRAINT sunset_site_settings_bg_mode_check CHECK (bg_mode IN ('svg1', 'synthwave', 'stars', 'custom'));
 
-ALTER TABLE resolutoo.site_settings
+ALTER TABLE servitrine.site_settings
   ADD CONSTRAINT sunset_site_settings_bg_fit_check CHECK (bg_fit IN ('meet', 'slice'));
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_bg_settings(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_bg_settings(
   p_token text,
   p_bg_mode text,
   p_bg_image_url text,
@@ -13381,16 +13381,16 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_update_bg_settings(
   p_bg_y numeric,
   p_bg_fit text
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_bg_mode NOT IN ('svg1', 'synthwave', 'stars', 'custom') THEN
     RAISE EXCEPTION 'invalid bg_mode';
   END IF;
   IF p_bg_fit NOT IN ('meet', 'slice') THEN
     RAISE EXCEPTION 'invalid bg_fit';
   END IF;
-  UPDATE resolutoo.site_settings SET
+  UPDATE servitrine.site_settings SET
     bg_mode = p_bg_mode,
     bg_image_url = p_bg_image_url,
     bg_scale = p_bg_scale,
@@ -13404,7 +13404,7 @@ BEGIN
   );
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_bg_settings(text, text, text, numeric, numeric, numeric, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_bg_settings(text, text, text, numeric, numeric, numeric, text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_smoke_and_badges_settings.sql
@@ -13417,7 +13417,7 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_update_bg_settings(text, text, text, n
 -- (lista pequena, sem necessidade de tabela relacional própria).
 -- =====================================================
 
-ALTER TABLE resolutoo.site_settings
+ALTER TABLE servitrine.site_settings
   ADD COLUMN IF NOT EXISTS smoke_speed numeric NOT NULL DEFAULT 3,
   ADD COLUMN IF NOT EXISTS smoke_count int NOT NULL DEFAULT 9,
   ADD COLUMN IF NOT EXISTS smoke_width numeric NOT NULL DEFAULT 64,
@@ -13430,23 +13430,23 @@ ALTER TABLE resolutoo.site_settings
   ADD COLUMN IF NOT EXISTS badges_layout text NOT NULL DEFAULT 'row',
   ADD COLUMN IF NOT EXISTS badges_gap numeric NOT NULL DEFAULT 8;
 
-ALTER TABLE resolutoo.site_settings
+ALTER TABLE servitrine.site_settings
   ADD CONSTRAINT sunset_site_settings_badges_layout_check CHECK (badges_layout IN ('row', 'column'));
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_smoke_settings(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_smoke_settings(
   p_token text,
   p_speed numeric,
   p_count int,
   p_width numeric,
   p_height numeric
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_count < 1 OR p_count > 40 THEN
     RAISE EXCEPTION 'invalid smoke count';
   END IF;
-  UPDATE resolutoo.site_settings SET
+  UPDATE servitrine.site_settings SET
     smoke_speed = p_speed,
     smoke_count = p_count,
     smoke_width = p_width,
@@ -13455,21 +13455,21 @@ BEGIN
   RETURN jsonb_build_object('smoke_speed', p_speed, 'smoke_count', p_count, 'smoke_width', p_width, 'smoke_height', p_height);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_smoke_settings(text, numeric, int, numeric, numeric) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_smoke_settings(text, numeric, int, numeric, numeric) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_badges(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_badges(
   p_token text,
   p_badges jsonb,
   p_layout text,
   p_gap numeric
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_layout NOT IN ('row', 'column') THEN
     RAISE EXCEPTION 'invalid badges_layout';
   END IF;
-  UPDATE resolutoo.site_settings SET
+  UPDATE servitrine.site_settings SET
     badges = p_badges,
     badges_layout = p_layout,
     badges_gap = p_gap
@@ -13477,7 +13477,7 @@ BEGIN
   RETURN jsonb_build_object('badges', p_badges, 'badges_layout', p_layout, 'badges_gap', p_gap);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_badges(text, jsonb, text, numeric) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_badges(text, jsonb, text, numeric) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_badges_offset_y.sql
@@ -13488,25 +13488,25 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_update_badges(text, jsonb, text, numer
 -- entre o banner e ele, sem mexer em código.
 -- =====================================================
 
-ALTER TABLE resolutoo.site_settings
+ALTER TABLE servitrine.site_settings
   ADD COLUMN IF NOT EXISTS badges_offset_y numeric NOT NULL DEFAULT 0;
 
-DROP FUNCTION IF EXISTS resolutoo.admin_update_badges(text, jsonb, text, numeric);
+DROP FUNCTION IF EXISTS servitrine.admin_update_badges(text, jsonb, text, numeric);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_badges(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_badges(
   p_token text,
   p_badges jsonb,
   p_layout text,
   p_gap numeric,
   p_offset_y numeric
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_layout NOT IN ('row', 'column') THEN
     RAISE EXCEPTION 'invalid badges_layout';
   END IF;
-  UPDATE resolutoo.site_settings SET
+  UPDATE servitrine.site_settings SET
     badges = p_badges,
     badges_layout = p_layout,
     badges_gap = p_gap,
@@ -13515,7 +13515,7 @@ BEGIN
   RETURN jsonb_build_object('badges', p_badges, 'badges_layout', p_layout, 'badges_gap', p_gap, 'badges_offset_y', p_offset_y);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_badges(text, jsonb, text, numeric, numeric) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_badges(text, jsonb, text, numeric, numeric) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_cupom_exclusivo_agendamento.sql
@@ -13535,24 +13535,24 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_update_badges(text, jsonb, text, numer
 -- concessão pendente (grant) cujo prazo+horário já bateu.
 -- =====================================================
 
-ALTER TABLE resolutoo.crm_segment_coupons
+ALTER TABLE servitrine.crm_segment_coupons
   ADD COLUMN IF NOT EXISTS schedule_delay_days int,
   ADD COLUMN IF NOT EXISTS schedule_hour int;
-ALTER TABLE resolutoo.crm_segment_coupons
+ALTER TABLE servitrine.crm_segment_coupons
   ADD CONSTRAINT sunset_crm_segment_coupons_schedule_hour_check CHECK (schedule_hour IS NULL OR (schedule_hour >= 0 AND schedule_hour <= 23));
 
-ALTER TABLE resolutoo.crm_campanha_extra_coupons
+ALTER TABLE servitrine.crm_campanha_extra_coupons
   ADD COLUMN IF NOT EXISTS schedule_delay_days int,
   ADD COLUMN IF NOT EXISTS schedule_hour int;
-ALTER TABLE resolutoo.crm_campanha_extra_coupons
+ALTER TABLE servitrine.crm_campanha_extra_coupons
   ADD CONSTRAINT sunset_crm_campanha_extra_coupons_schedule_hour_check CHECK (schedule_hour IS NULL OR (schedule_hour >= 0 AND schedule_hour <= 23));
 
 -- NULL = ainda não notificado (pendente, seja imediato ou agendado).
-ALTER TABLE resolutoo.coupon_grants
+ALTER TABLE servitrine.coupon_grants
   ADD COLUMN IF NOT EXISTS notified_at text;
 
-CREATE OR REPLACE FUNCTION resolutoo._campanha_coupon_json(p_id text)
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, public AS $$
+CREATE OR REPLACE FUNCTION servitrine._campanha_coupon_json(p_id text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = servitrine, public AS $$
   SELECT jsonb_build_object(
     'id', id, 'segment_id', segment_id, 'coupon_id', coupon_id, 'orientation', orientation,
     'name', name, 'description', description, 'starts_at', starts_at, 'ends_at', ends_at,
@@ -13563,44 +13563,44 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = resolutoo, 
     'schedule_delay_days', schedule_delay_days, 'schedule_hour', schedule_hour,
     'extra_coupons', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
-        'id', ec.id, 'coupon', resolutoo._coupon_json(ec.coupon_id), 'message_template', ec.message_template, 'end_criteria', ec.end_criteria,
+        'id', ec.id, 'coupon', servitrine._coupon_json(ec.coupon_id), 'message_template', ec.message_template, 'end_criteria', ec.end_criteria,
         'schedule_delay_days', ec.schedule_delay_days, 'schedule_hour', ec.schedule_hour
       ) ORDER BY ec.created_at)
-      FROM resolutoo.crm_campanha_extra_coupons ec WHERE ec.campanha_id = crm_segment_coupons.id
+      FROM servitrine.crm_campanha_extra_coupons ec WHERE ec.campanha_id = crm_segment_coupons.id
     ), '[]'::jsonb)
-  ) FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  ) FROM servitrine.crm_segment_coupons WHERE id = p_id;
 $$;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_set_campanha_coupon_schedule(p_token text, p_id text, p_delay_days int, p_hour int)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_set_campanha_coupon_schedule(p_token text, p_id text, p_delay_days int, p_hour int)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_delay_days IS NOT NULL AND p_hour IS NULL THEN
     RAISE EXCEPTION 'hour is required when scheduling';
   END IF;
   IF p_hour IS NOT NULL AND (p_hour < 0 OR p_hour > 23) THEN
     RAISE EXCEPTION 'invalid hour';
   END IF;
-  UPDATE resolutoo.crm_segment_coupons SET schedule_delay_days = p_delay_days, schedule_hour = p_hour WHERE id = p_id;
-  RETURN resolutoo._campanha_coupon_json(p_id);
+  UPDATE servitrine.crm_segment_coupons SET schedule_delay_days = p_delay_days, schedule_hour = p_hour WHERE id = p_id;
+  RETURN servitrine._campanha_coupon_json(p_id);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_set_campanha_coupon_schedule(text, text, int, int) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_set_campanha_coupon_schedule(text, text, int, int) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_set_extra_coupon_schedule(p_token text, p_id text, p_delay_days int, p_hour int)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_set_extra_coupon_schedule(p_token text, p_id text, p_delay_days int, p_hour int)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_delay_days IS NOT NULL AND p_hour IS NULL THEN
     RAISE EXCEPTION 'hour is required when scheduling';
   END IF;
   IF p_hour IS NOT NULL AND (p_hour < 0 OR p_hour > 23) THEN
     RAISE EXCEPTION 'invalid hour';
   END IF;
-  UPDATE resolutoo.crm_campanha_extra_coupons SET schedule_delay_days = p_delay_days, schedule_hour = p_hour WHERE id = p_id;
+  UPDATE servitrine.crm_campanha_extra_coupons SET schedule_delay_days = p_delay_days, schedule_hour = p_hour WHERE id = p_id;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_set_extra_coupon_schedule(text, text, int, int) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_set_extra_coupon_schedule(text, text, int, int) TO anon, authenticated;
 
 -- Grava o grant já com notified_at preenchido (não agendado -> pronto
 -- pra notificar na hora, front chama notifyCouponGrant logo depois) OU
@@ -13609,10 +13609,10 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_set_extra_coupon_schedule(text, text, 
 -- a retornar 'to_notify' (principal + extras sem agendamento, juntos —
 -- antes só o principal era notificado, extras eram concedidos sem
 -- avisar o cliente).
-CREATE OR REPLACE FUNCTION resolutoo.admin_fire_campanha_event(p_token text, p_id text, p_customer_whatsapps text[])
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_fire_campanha_event(p_token text, p_id text, p_customer_whatsapps text[])
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
-  v_row       resolutoo.crm_segment_coupons%ROWTYPE;
+  v_row       servitrine.crm_segment_coupons%ROWTYPE;
   v_whatsapp  text;
   v_newly     text[] := '{}';
   v_in_window boolean;
@@ -13620,8 +13620,8 @@ DECLARE
   v_notify_ws text[];
   rec         record;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
-  SELECT * INTO v_row FROM resolutoo.crm_segment_coupons WHERE id = p_id;
+  PERFORM servitrine._require_admin(p_token);
+  SELECT * INTO v_row FROM servitrine.crm_segment_coupons WHERE id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'campanha coupon not found';
   END IF;
@@ -13642,12 +13642,12 @@ BEGIN
     SELECT c.id AS coupon_id, c.active, c.starts_at, c.expires_at,
            v_row.schedule_delay_days AS delay, v_row.schedule_hour AS hour, v_row.message_template AS message_template,
            true AS is_primary
-    FROM resolutoo.coupons c WHERE c.id = v_row.coupon_id
+    FROM servitrine.coupons c WHERE c.id = v_row.coupon_id
     UNION ALL
     SELECT c.id, c.active, c.starts_at, c.expires_at,
            ec.schedule_delay_days, ec.schedule_hour, ec.message_template,
            false
-    FROM resolutoo.coupons c JOIN resolutoo.crm_campanha_extra_coupons ec ON ec.coupon_id = c.id WHERE ec.campanha_id = p_id
+    FROM servitrine.coupons c JOIN servitrine.crm_campanha_extra_coupons ec ON ec.coupon_id = c.id WHERE ec.campanha_id = p_id
   LOOP
     IF rec.active = 0
        OR (rec.starts_at IS NOT NULL AND rec.starts_at::timestamptz > now())
@@ -13659,8 +13659,8 @@ BEGIN
       IF v_whatsapp IS NULL OR trim(v_whatsapp) = '' THEN
         CONTINUE;
       END IF;
-      IF NOT EXISTS (SELECT 1 FROM resolutoo.coupon_grants WHERE coupon_id = rec.coupon_id AND customer_whatsapp = v_whatsapp) THEN
-        INSERT INTO resolutoo.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count, notified_at)
+      IF NOT EXISTS (SELECT 1 FROM servitrine.coupon_grants WHERE coupon_id = rec.coupon_id AND customer_whatsapp = v_whatsapp) THEN
+        INSERT INTO servitrine.coupon_grants (id, coupon_id, customer_whatsapp, granted_uses, used_count, notified_at)
           VALUES (
             gen_random_uuid()::text, rec.coupon_id, v_whatsapp, v_row.uses_per_customer, 0,
             CASE WHEN rec.delay IS NULL THEN now()::text ELSE NULL END
@@ -13679,25 +13679,25 @@ BEGIN
   END LOOP;
 
   IF array_length(v_newly, 1) > 0 THEN
-    UPDATE resolutoo.crm_segment_coupons SET last_fired_at = now()::text WHERE id = p_id;
+    UPDATE servitrine.crm_segment_coupons SET last_fired_at = now()::text WHERE id = p_id;
   END IF;
 
   RETURN jsonb_build_object('newly_granted', to_jsonb(v_newly), 'to_notify', v_to_notify);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_fire_campanha_event(text, text, text[]) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_fire_campanha_event(text, text, text[]) TO anon, authenticated;
 
 -- Roda a cada load do CRM (junto do resto do auto-check): resolve todo
 -- grant pendente (notified_at NULL) de cupom AGENDADO cujo prazo (dias
 -- desde a concessão) já passou e cuja hora de Brasília bate com a
 -- configurada — marca como notificado e devolve pro front disparar o
 -- WhatsApp de cada um.
-CREATE OR REPLACE FUNCTION resolutoo.admin_dispatch_scheduled_coupon_notifications(p_token text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_dispatch_scheduled_coupon_notifications(p_token text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 DECLARE
   v_result jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
 
   WITH due AS (
     SELECT
@@ -13705,9 +13705,9 @@ BEGIN
       g.coupon_id,
       g.customer_whatsapp,
       COALESCE(sc.message_template, ec.message_template) AS message_template
-    FROM resolutoo.coupon_grants g
-    LEFT JOIN resolutoo.crm_segment_coupons sc ON sc.coupon_id = g.coupon_id AND sc.schedule_delay_days IS NOT NULL
-    LEFT JOIN resolutoo.crm_campanha_extra_coupons ec ON ec.coupon_id = g.coupon_id AND ec.schedule_delay_days IS NOT NULL
+    FROM servitrine.coupon_grants g
+    LEFT JOIN servitrine.crm_segment_coupons sc ON sc.coupon_id = g.coupon_id AND sc.schedule_delay_days IS NOT NULL
+    LEFT JOIN servitrine.crm_campanha_extra_coupons ec ON ec.coupon_id = g.coupon_id AND ec.schedule_delay_days IS NOT NULL
     WHERE g.notified_at IS NULL
       AND (sc.coupon_id IS NOT NULL OR ec.coupon_id IS NOT NULL)
       AND (g.created_at::timestamptz + make_interval(days => COALESCE(sc.schedule_delay_days, ec.schedule_delay_days))) <= now()
@@ -13717,16 +13717,16 @@ BEGIN
     INTO v_result
   FROM due;
 
-  UPDATE resolutoo.coupon_grants g SET notified_at = now()::text
+  UPDATE servitrine.coupon_grants g SET notified_at = now()::text
   WHERE g.notified_at IS NULL
     AND EXISTS (
-      SELECT 1 FROM resolutoo.crm_segment_coupons sc
+      SELECT 1 FROM servitrine.crm_segment_coupons sc
       WHERE sc.coupon_id = g.coupon_id AND sc.schedule_delay_days IS NOT NULL
         AND (g.created_at::timestamptz + make_interval(days => sc.schedule_delay_days)) <= now()
         AND EXTRACT(HOUR FROM (now() AT TIME ZONE 'America/Sao_Paulo'))::int = sc.schedule_hour
     )
     OR EXISTS (
-      SELECT 1 FROM resolutoo.crm_campanha_extra_coupons ec
+      SELECT 1 FROM servitrine.crm_campanha_extra_coupons ec
       WHERE ec.coupon_id = g.coupon_id AND ec.schedule_delay_days IS NOT NULL
         AND (g.created_at::timestamptz + make_interval(days => ec.schedule_delay_days)) <= now()
         AND EXTRACT(HOUR FROM (now() AT TIME ZONE 'America/Sao_Paulo'))::int = ec.schedule_hour
@@ -13735,21 +13735,21 @@ BEGIN
   RETURN v_result;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_dispatch_scheduled_coupon_notifications(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_dispatch_scheduled_coupon_notifications(text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_promotion_subtitle.sql
 -- ───────────────────────────────────────────────────────────────────
--- Subtítulo do banner na landing (segunda linha do rodapé do .resolutoo-jcard,
+-- Subtítulo do banner na landing (segunda linha do rodapé do .servitrine-jcard,
 -- hardcoded como "Promoções" até aqui) — agora configurável por promoção.
 -- Vazio/NULL continua caindo pro "Promoções" padrão no frontend.
-ALTER TABLE resolutoo.promotions ADD COLUMN IF NOT EXISTS subtitle text;
+ALTER TABLE servitrine.promotions ADD COLUMN IF NOT EXISTS subtitle text;
 
-CREATE OR REPLACE FUNCTION resolutoo._promotion_json(p_id text)
+CREATE OR REPLACE FUNCTION servitrine._promotion_json(p_id text)
  RETURNS jsonb
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO 'resolutoo', 'public'
+ SET search_path TO 'servitrine', 'public'
 AS $function$
   SELECT jsonb_build_object(
     'id', c.id, 'title', c.title, 'subtitle', c.subtitle, 'image_url', c.image_url, 'product_ids', to_jsonb(c.product_ids),
@@ -13760,17 +13760,17 @@ AS $function$
     'product_discounts', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'product_id', pd.product_id, 'discount_type', pd.discount_type, 'discount_value', pd.discount_value
-      )) FROM resolutoo.promotion_product_discounts pd WHERE pd.promotion_id = c.id
+      )) FROM servitrine.promotion_product_discounts pd WHERE pd.promotion_id = c.id
     ), '[]'::jsonb),
     'category_discounts', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'category_id', cd.category_id, 'discount_type', cd.discount_type, 'discount_value', cd.discount_value
-      )) FROM resolutoo.promotion_category_discounts cd WHERE cd.promotion_id = c.id
+      )) FROM servitrine.promotion_category_discounts cd WHERE cd.promotion_id = c.id
     ), '[]'::jsonb)
-  ) FROM resolutoo.promotions c WHERE c.id = p_id;
+  ) FROM servitrine.promotions c WHERE c.id = p_id;
 $function$;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_create_promotion(
+CREATE OR REPLACE FUNCTION servitrine.admin_create_promotion(
   p_token text, p_title text, p_image_url text, p_product_ids text[],
   p_promotion_type text DEFAULT 'kit'::text,
   p_discount_type text DEFAULT NULL::text,
@@ -13786,14 +13786,14 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_create_promotion(
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'resolutoo', 'public', 'extensions'
+ SET search_path TO 'servitrine', 'public', 'extensions'
 AS $function$
 DECLARE
   v_id text := gen_random_uuid()::text;
   v_pd jsonb;
   v_cd jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_title) = '' THEN
     RAISE EXCEPTION 'title is required';
   END IF;
@@ -13825,7 +13825,7 @@ BEGIN
     END IF;
   END IF;
 
-  INSERT INTO resolutoo.promotions (
+  INSERT INTO servitrine.promotions (
     id, title, subtitle, image_url, product_ids, promotion_type, discount_type, discount_value,
     shipping_discount_type, shipping_discount_value, starts_at, expires_at
   ) VALUES (
@@ -13838,29 +13838,29 @@ BEGIN
 
   IF p_promotion_type = 'selfie_service' THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.promotion_product_discounts (id, promotion_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.promotion_product_discounts (id, promotion_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, v_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
 
     IF p_category_discounts IS NOT NULL THEN
       FOR v_cd IN SELECT * FROM jsonb_array_elements(p_category_discounts) LOOP
-        INSERT INTO resolutoo.promotion_category_discounts (id, promotion_id, category_id, discount_type, discount_value)
+        INSERT INTO servitrine.promotion_category_discounts (id, promotion_id, category_id, discount_type, discount_value)
           VALUES (gen_random_uuid()::text, v_id, v_cd->>'category_id', v_cd->>'discount_type', (v_cd->>'discount_value')::double precision);
-        PERFORM resolutoo._sync_promotion_category_products(v_cd->>'category_id');
+        PERFORM servitrine._sync_promotion_category_products(v_cd->>'category_id');
       END LOOP;
     END IF;
 
-    UPDATE resolutoo.promotions SET product_ids = (
+    UPDATE servitrine.promotions SET product_ids = (
       SELECT COALESCE(array_agg(DISTINCT product_id), ARRAY[]::text[])
-      FROM resolutoo.promotion_product_discounts WHERE promotion_id = v_id
+      FROM servitrine.promotion_product_discounts WHERE promotion_id = v_id
     ) WHERE id = v_id;
   END IF;
 
-  RETURN resolutoo._promotion_json(v_id);
+  RETURN servitrine._promotion_json(v_id);
 END;
 $function$;
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_promotion(
+CREATE OR REPLACE FUNCTION servitrine.admin_update_promotion(
   p_token text, p_id text, p_title text, p_image_url text, p_product_ids text[],
   p_promotion_type text, p_discount_type text, p_discount_value double precision,
   p_shipping_discount_type text, p_shipping_discount_value double precision, p_active boolean,
@@ -13873,13 +13873,13 @@ CREATE OR REPLACE FUNCTION resolutoo.admin_update_promotion(
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'resolutoo', 'public', 'extensions'
+ SET search_path TO 'servitrine', 'public', 'extensions'
 AS $function$
 DECLARE
   v_pd jsonb;
   v_cd jsonb;
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF trim(p_title) = '' THEN
     RAISE EXCEPTION 'title is required';
   END IF;
@@ -13900,7 +13900,7 @@ BEGIN
     RAISE EXCEPTION 'a kit promotion needs a product discount and/or a shipping discount';
   END IF;
 
-  UPDATE resolutoo.promotions SET
+  UPDATE servitrine.promotions SET
     title = trim(p_title), subtitle = NULLIF(trim(p_subtitle), ''), image_url = p_image_url, product_ids = p_product_ids,
     promotion_type = p_promotion_type,
     discount_type = CASE WHEN p_promotion_type = 'selfie_service' THEN NULL ELSE p_discount_type END,
@@ -13913,71 +13913,71 @@ BEGIN
     RAISE EXCEPTION 'promotion not found';
   END IF;
 
-  DELETE FROM resolutoo.promotion_product_discounts WHERE promotion_id = p_id;
-  DELETE FROM resolutoo.promotion_category_discounts WHERE promotion_id = p_id;
+  DELETE FROM servitrine.promotion_product_discounts WHERE promotion_id = p_id;
+  DELETE FROM servitrine.promotion_category_discounts WHERE promotion_id = p_id;
 
   IF p_promotion_type = 'selfie_service' THEN
     FOR v_pd IN SELECT * FROM jsonb_array_elements(p_product_discounts) LOOP
-      INSERT INTO resolutoo.promotion_product_discounts (id, promotion_id, product_id, discount_type, discount_value)
+      INSERT INTO servitrine.promotion_product_discounts (id, promotion_id, product_id, discount_type, discount_value)
         VALUES (gen_random_uuid()::text, p_id, v_pd->>'product_id', v_pd->>'discount_type', (v_pd->>'discount_value')::double precision);
     END LOOP;
 
     IF p_category_discounts IS NOT NULL THEN
       FOR v_cd IN SELECT * FROM jsonb_array_elements(p_category_discounts) LOOP
-        INSERT INTO resolutoo.promotion_category_discounts (id, promotion_id, category_id, discount_type, discount_value)
+        INSERT INTO servitrine.promotion_category_discounts (id, promotion_id, category_id, discount_type, discount_value)
           VALUES (gen_random_uuid()::text, p_id, v_cd->>'category_id', v_cd->>'discount_type', (v_cd->>'discount_value')::double precision);
-        PERFORM resolutoo._sync_promotion_category_products(v_cd->>'category_id');
+        PERFORM servitrine._sync_promotion_category_products(v_cd->>'category_id');
       END LOOP;
     END IF;
 
-    UPDATE resolutoo.promotions SET product_ids = (
+    UPDATE servitrine.promotions SET product_ids = (
       SELECT COALESCE(array_agg(DISTINCT product_id), ARRAY[]::text[])
-      FROM resolutoo.promotion_product_discounts WHERE promotion_id = p_id
+      FROM servitrine.promotion_product_discounts WHERE promotion_id = p_id
     ) WHERE id = p_id;
   END IF;
 
-  RETURN resolutoo._promotion_json(p_id);
+  RETURN servitrine._promotion_json(p_id);
 END;
 $function$;
 
-GRANT EXECUTE ON FUNCTION resolutoo.admin_create_promotion(text, text, text, text[], text, text, double precision, text, double precision, text, text, jsonb, jsonb, text) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_promotion(text, text, text, text, text[], text, text, double precision, text, double precision, boolean, text, text, jsonb, jsonb, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_create_promotion(text, text, text, text[], text, text, double precision, text, double precision, text, text, jsonb, jsonb, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_promotion(text, text, text, text, text[], text, text, double precision, text, double precision, boolean, text, text, jsonb, jsonb, text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_customer_auth.sql
 -- ───────────────────────────────────────────────────────────────────
 -- Login de cliente por whatsapp+senha (PIN numérico de 4 dígitos, igual o
 -- código de recuperação por WhatsApp é de 3 dígitos). Mesmo padrão de
--- admin_login/vendedor_login/motoboy_login: pgcrypto crypt() + resolutoo.sessions
--- (role='customer'). resolutoo.customers já existe (linhas criadas hoje pelo
+-- admin_login/vendedor_login/motoboy_login: pgcrypto crypt() + servitrine.sessions
+-- (role='customer'). servitrine.customers já existe (linhas criadas hoje pelo
 -- checkout sem senha nenhuma) — registro faz UPSERT por whatsapp em vez de
 -- sempre inserir, pra não duplicar quem já tem pedido feito antes de logar.
-ALTER TABLE resolutoo.customers ADD COLUMN IF NOT EXISTS email text;
-ALTER TABLE resolutoo.customers ADD COLUMN IF NOT EXISTS password_hash text;
+ALTER TABLE servitrine.customers ADD COLUMN IF NOT EXISTS email text;
+ALTER TABLE servitrine.customers ADD COLUMN IF NOT EXISTS password_hash text;
 
 -- Código de recuperação de senha (3 dígitos, enviado por WhatsApp pelo
 -- backend Rust — só ele toca a Evolution API). Curto de propósito (expira
 -- rápido, 10 min) já que é só 3 dígitos.
-CREATE TABLE IF NOT EXISTS resolutoo.customer_password_resets (
+CREATE TABLE IF NOT EXISTS servitrine.customer_password_resets (
   id text PRIMARY KEY DEFAULT gen_random_uuid()::text,
-  customer_id text NOT NULL REFERENCES resolutoo.customers(id) ON DELETE CASCADE,
+  customer_id text NOT NULL REFERENCES servitrine.customers(id) ON DELETE CASCADE,
   code text NOT NULL,
   expires_at timestamptz NOT NULL,
   used boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS idx_customer_password_resets_customer ON resolutoo.customer_password_resets(customer_id);
+CREATE INDEX IF NOT EXISTS idx_customer_password_resets_customer ON servitrine.customer_password_resets(customer_id);
 
-CREATE OR REPLACE FUNCTION resolutoo._require_customer(p_token text)
+CREATE OR REPLACE FUNCTION servitrine._require_customer(p_token text)
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'resolutoo', 'public', 'extensions'
+ SET search_path TO 'servitrine', 'public', 'extensions'
 AS $function$
 DECLARE
   v_subject text;
 BEGIN
-  SELECT subject_id INTO v_subject FROM resolutoo.sessions
+  SELECT subject_id INTO v_subject FROM servitrine.sessions
     WHERE token = p_token AND role = 'customer' AND expires_at > now();
   IF v_subject IS NULL THEN
     RAISE EXCEPTION 'unauthorized';
@@ -13986,30 +13986,30 @@ BEGIN
 END;
 $function$;
 
-CREATE OR REPLACE FUNCTION resolutoo._customer_json(p_id text)
+CREATE OR REPLACE FUNCTION servitrine._customer_json(p_id text)
  RETURNS jsonb
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO 'resolutoo', 'public'
+ SET search_path TO 'servitrine', 'public'
 AS $function$
   SELECT jsonb_build_object('id', id, 'name', name, 'whatsapp', whatsapp, 'email', email, 'birthdate', birthdate)
-  FROM resolutoo.customers WHERE id = p_id;
+  FROM servitrine.customers WHERE id = p_id;
 $function$;
 
 -- Cadastro: se já existe uma linha com esse whatsapp (criada num checkout
 -- anterior sem senha), completa o cadastro nela em vez de duplicar cliente.
 -- Se já tinha senha definida, bloqueia (já é cadastrado — usar login).
-CREATE OR REPLACE FUNCTION resolutoo.customer_register(
+CREATE OR REPLACE FUNCTION servitrine.customer_register(
   p_whatsapp text, p_password text, p_name text, p_email text, p_birthdate text
 )
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'resolutoo', 'public', 'extensions'
+ SET search_path TO 'servitrine', 'public', 'extensions'
 AS $function$
 DECLARE
   v_id text;
-  v_existing resolutoo.customers%ROWTYPE;
+  v_existing servitrine.customers%ROWTYPE;
   v_token text;
 BEGIN
   IF trim(p_name) = '' THEN
@@ -14028,61 +14028,61 @@ BEGIN
     RAISE EXCEPTION 'password must be exactly 4 digits';
   END IF;
 
-  SELECT * INTO v_existing FROM resolutoo.customers WHERE whatsapp = p_whatsapp;
+  SELECT * INTO v_existing FROM servitrine.customers WHERE whatsapp = p_whatsapp;
   IF FOUND THEN
     IF v_existing.password_hash IS NOT NULL THEN
       RAISE EXCEPTION 'this whatsapp is already registered';
     END IF;
     v_id := v_existing.id;
-    UPDATE resolutoo.customers SET
+    UPDATE servitrine.customers SET
       name = trim(p_name), email = trim(p_email), birthdate = p_birthdate,
       password_hash = crypt(p_password, gen_salt('bf'))
     WHERE id = v_id;
   ELSE
     v_id := gen_random_uuid()::text;
-    INSERT INTO resolutoo.customers (id, name, whatsapp, email, birthdate, password_hash, created_at)
+    INSERT INTO servitrine.customers (id, name, whatsapp, email, birthdate, password_hash, created_at)
     VALUES (v_id, trim(p_name), p_whatsapp, trim(p_email), p_birthdate, crypt(p_password, gen_salt('bf')), now()::text);
   END IF;
 
   v_token := encode(gen_random_bytes(32), 'hex');
-  INSERT INTO resolutoo.sessions (token, role, subject_id, expires_at) VALUES (v_token, 'customer', v_id, now() + interval '30 days');
+  INSERT INTO servitrine.sessions (token, role, subject_id, expires_at) VALUES (v_token, 'customer', v_id, now() + interval '30 days');
 
-  RETURN jsonb_build_object('token', v_token, 'customer', resolutoo._customer_json(v_id));
+  RETURN jsonb_build_object('token', v_token, 'customer', servitrine._customer_json(v_id));
 END;
 $function$;
 
-CREATE OR REPLACE FUNCTION resolutoo.customer_login(p_whatsapp text, p_password text)
+CREATE OR REPLACE FUNCTION servitrine.customer_login(p_whatsapp text, p_password text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'resolutoo', 'public', 'extensions'
+ SET search_path TO 'servitrine', 'public', 'extensions'
 AS $function$
 DECLARE
-  v_c resolutoo.customers%ROWTYPE;
+  v_c servitrine.customers%ROWTYPE;
   v_token text;
 BEGIN
-  SELECT * INTO v_c FROM resolutoo.customers WHERE whatsapp = p_whatsapp;
+  SELECT * INTO v_c FROM servitrine.customers WHERE whatsapp = p_whatsapp;
   IF NOT FOUND OR v_c.password_hash IS NULL OR v_c.password_hash <> crypt(p_password, v_c.password_hash) THEN
     RAISE EXCEPTION 'invalid credentials';
   END IF;
 
   v_token := encode(gen_random_bytes(32), 'hex');
-  INSERT INTO resolutoo.sessions (token, role, subject_id, expires_at) VALUES (v_token, 'customer', v_c.id, now() + interval '30 days');
+  INSERT INTO servitrine.sessions (token, role, subject_id, expires_at) VALUES (v_token, 'customer', v_c.id, now() + interval '30 days');
 
-  RETURN jsonb_build_object('token', v_token, 'customer', resolutoo._customer_json(v_c.id));
+  RETURN jsonb_build_object('token', v_token, 'customer', servitrine._customer_json(v_c.id));
 END;
 $function$;
 
-CREATE OR REPLACE FUNCTION resolutoo.customer_me(p_token text)
+CREATE OR REPLACE FUNCTION servitrine.customer_me(p_token text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'resolutoo', 'public', 'extensions'
+ SET search_path TO 'servitrine', 'public', 'extensions'
 AS $function$
 DECLARE
-  v_id text := resolutoo._require_customer(p_token);
+  v_id text := servitrine._require_customer(p_token);
 BEGIN
-  RETURN resolutoo._customer_json(v_id);
+  RETURN servitrine._customer_json(v_id);
 END;
 $function$;
 
@@ -14091,45 +14091,45 @@ $function$;
 -- chamar via RPC pública, só usada internamente; por isso não tem GRANT
 -- pra anon/authenticated (só o Rust, com a connection string de serviço,
 -- consegue rodar isso).
-CREATE OR REPLACE FUNCTION resolutoo._create_customer_reset_code(p_whatsapp text)
+CREATE OR REPLACE FUNCTION servitrine._create_customer_reset_code(p_whatsapp text)
  RETURNS TABLE(customer_id text, customer_name text, code text)
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'resolutoo', 'public', 'extensions'
+ SET search_path TO 'servitrine', 'public', 'extensions'
 AS $function$
 DECLARE
-  v_c resolutoo.customers%ROWTYPE;
+  v_c servitrine.customers%ROWTYPE;
   v_code text;
 BEGIN
-  SELECT * INTO v_c FROM resolutoo.customers WHERE whatsapp = p_whatsapp AND password_hash IS NOT NULL;
+  SELECT * INTO v_c FROM servitrine.customers WHERE whatsapp = p_whatsapp AND password_hash IS NOT NULL;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'customer not found';
   END IF;
 
   v_code := lpad(floor(random() * 1000)::int::text, 3, '0');
-  INSERT INTO resolutoo.customer_password_resets (id, customer_id, code, expires_at)
+  INSERT INTO servitrine.customer_password_resets (id, customer_id, code, expires_at)
   VALUES (gen_random_uuid()::text, v_c.id, v_code, now() + interval '10 minutes');
 
   RETURN QUERY SELECT v_c.id, v_c.name, v_code;
 END;
 $function$;
 
-CREATE OR REPLACE FUNCTION resolutoo.customer_verify_reset_code(p_whatsapp text, p_code text)
+CREATE OR REPLACE FUNCTION servitrine.customer_verify_reset_code(p_whatsapp text, p_code text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'resolutoo', 'public', 'extensions'
+ SET search_path TO 'servitrine', 'public', 'extensions'
 AS $function$
 DECLARE
-  v_c resolutoo.customers%ROWTYPE;
-  v_reset resolutoo.customer_password_resets%ROWTYPE;
+  v_c servitrine.customers%ROWTYPE;
+  v_reset servitrine.customer_password_resets%ROWTYPE;
 BEGIN
-  SELECT * INTO v_c FROM resolutoo.customers WHERE whatsapp = p_whatsapp;
+  SELECT * INTO v_c FROM servitrine.customers WHERE whatsapp = p_whatsapp;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'invalid code';
   END IF;
 
-  SELECT * INTO v_reset FROM resolutoo.customer_password_resets
+  SELECT * INTO v_reset FROM servitrine.customer_password_resets
     WHERE customer_id = v_c.id AND code = p_code AND used = false AND expires_at > now()
     ORDER BY created_at DESC LIMIT 1;
   IF NOT FOUND THEN
@@ -14140,44 +14140,44 @@ BEGIN
 END;
 $function$;
 
-CREATE OR REPLACE FUNCTION resolutoo.customer_reset_password(p_whatsapp text, p_code text, p_new_password text)
+CREATE OR REPLACE FUNCTION servitrine.customer_reset_password(p_whatsapp text, p_code text, p_new_password text)
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'resolutoo', 'public', 'extensions'
+ SET search_path TO 'servitrine', 'public', 'extensions'
 AS $function$
 DECLARE
-  v_c resolutoo.customers%ROWTYPE;
-  v_reset resolutoo.customer_password_resets%ROWTYPE;
+  v_c servitrine.customers%ROWTYPE;
+  v_reset servitrine.customer_password_resets%ROWTYPE;
 BEGIN
   IF p_new_password !~ '^[0-9]{4}$' THEN
     RAISE EXCEPTION 'password must be exactly 4 digits';
   END IF;
 
-  SELECT * INTO v_c FROM resolutoo.customers WHERE whatsapp = p_whatsapp;
+  SELECT * INTO v_c FROM servitrine.customers WHERE whatsapp = p_whatsapp;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'invalid code';
   END IF;
 
-  SELECT * INTO v_reset FROM resolutoo.customer_password_resets
+  SELECT * INTO v_reset FROM servitrine.customer_password_resets
     WHERE customer_id = v_c.id AND code = p_code AND used = false AND expires_at > now()
     ORDER BY created_at DESC LIMIT 1;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'invalid code';
   END IF;
 
-  UPDATE resolutoo.customers SET password_hash = crypt(p_new_password, gen_salt('bf')) WHERE id = v_c.id;
-  UPDATE resolutoo.customer_password_resets SET used = true WHERE id = v_reset.id;
+  UPDATE servitrine.customers SET password_hash = crypt(p_new_password, gen_salt('bf')) WHERE id = v_c.id;
+  UPDATE servitrine.customer_password_resets SET used = true WHERE id = v_reset.id;
   -- derruba sessões antigas — troca de senha invalida logins anteriores.
-  DELETE FROM resolutoo.sessions WHERE role = 'customer' AND subject_id = v_c.id;
+  DELETE FROM servitrine.sessions WHERE role = 'customer' AND subject_id = v_c.id;
 END;
 $function$;
 
-GRANT EXECUTE ON FUNCTION resolutoo.customer_register(text, text, text, text, text) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION resolutoo.customer_login(text, text) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION resolutoo.customer_me(text) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION resolutoo.customer_verify_reset_code(text, text) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION resolutoo.customer_reset_password(text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.customer_register(text, text, text, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.customer_login(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.customer_me(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.customer_verify_reset_code(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.customer_reset_password(text, text, text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_customer_session_role.sql
@@ -14185,8 +14185,8 @@ GRANT EXECUTE ON FUNCTION resolutoo.customer_reset_password(text, text, text) TO
 -- sessions_role_check só permitia admin/motoboy/vendedor — bloqueava TODO
 -- login/cadastro de cliente com "new row for relation sessions violates
 -- check constraint sessions_role_check". Adiciona 'customer' à lista.
-ALTER TABLE resolutoo.sessions DROP CONSTRAINT IF EXISTS sessions_role_check;
-ALTER TABLE resolutoo.sessions ADD CONSTRAINT sessions_role_check
+ALTER TABLE servitrine.sessions DROP CONSTRAINT IF EXISTS sessions_role_check;
+ALTER TABLE servitrine.sessions ADD CONSTRAINT sessions_role_check
   CHECK (role = ANY (ARRAY['admin'::text, 'motoboy'::text, 'vendedor'::text, 'customer'::text]));
 
 -- ───────────────────────────────────────────────────────────────────
@@ -14195,30 +14195,30 @@ ALTER TABLE resolutoo.sessions ADD CONSTRAINT sessions_role_check
 -- Suporte pras 3 páginas do menu do cliente logado: /cliente/favoritos,
 -- /cliente/cupons, /cliente/historico.
 
-CREATE TABLE IF NOT EXISTS resolutoo.customer_favorites (
+CREATE TABLE IF NOT EXISTS servitrine.customer_favorites (
   id text PRIMARY KEY DEFAULT gen_random_uuid()::text,
-  customer_id text NOT NULL REFERENCES resolutoo.customers(id) ON DELETE CASCADE,
-  product_id text NOT NULL REFERENCES resolutoo.products(id) ON DELETE CASCADE,
+  customer_id text NOT NULL REFERENCES servitrine.customers(id) ON DELETE CASCADE,
+  product_id text NOT NULL REFERENCES servitrine.products(id) ON DELETE CASCADE,
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (customer_id, product_id)
 );
 
-CREATE OR REPLACE FUNCTION resolutoo.customer_toggle_favorite(p_token text, p_product_id text)
+CREATE OR REPLACE FUNCTION servitrine.customer_toggle_favorite(p_token text, p_product_id text)
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'resolutoo', 'public', 'extensions'
+ SET search_path TO 'servitrine', 'public', 'extensions'
 AS $function$
 DECLARE
-  v_customer_id text := resolutoo._require_customer(p_token);
+  v_customer_id text := servitrine._require_customer(p_token);
   v_existing text;
 BEGIN
-  SELECT id INTO v_existing FROM resolutoo.customer_favorites WHERE customer_id = v_customer_id AND product_id = p_product_id;
+  SELECT id INTO v_existing FROM servitrine.customer_favorites WHERE customer_id = v_customer_id AND product_id = p_product_id;
   IF v_existing IS NOT NULL THEN
-    DELETE FROM resolutoo.customer_favorites WHERE id = v_existing;
+    DELETE FROM servitrine.customer_favorites WHERE id = v_existing;
     RETURN false;
   ELSE
-    INSERT INTO resolutoo.customer_favorites (id, customer_id, product_id) VALUES (gen_random_uuid()::text, v_customer_id, p_product_id);
+    INSERT INTO servitrine.customer_favorites (id, customer_id, product_id) VALUES (gen_random_uuid()::text, v_customer_id, p_product_id);
     RETURN true;
   END IF;
 END;
@@ -14226,14 +14226,14 @@ $function$;
 
 -- Devolve os produtos favoritados + a lista "crua" de ids (pro front
 -- pintar o coração nos cards sem precisar de uma chamada por produto).
-CREATE OR REPLACE FUNCTION resolutoo.customer_list_favorites(p_token text)
+CREATE OR REPLACE FUNCTION servitrine.customer_list_favorites(p_token text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'resolutoo', 'public', 'extensions'
+ SET search_path TO 'servitrine', 'public', 'extensions'
 AS $function$
 DECLARE
-  v_customer_id text := resolutoo._require_customer(p_token);
+  v_customer_id text := servitrine._require_customer(p_token);
 BEGIN
   RETURN COALESCE((
     SELECT jsonb_agg(jsonb_build_object(
@@ -14241,7 +14241,7 @@ BEGIN
       'quantity', p.quantity, 'image_url', p.image_url, 'category_id', p.category_id,
       'active', (p.active <> 0)
     ) ORDER BY f.created_at DESC)
-    FROM resolutoo.customer_favorites f JOIN resolutoo.products p ON p.id = f.product_id
+    FROM servitrine.customer_favorites f JOIN servitrine.products p ON p.id = f.product_id
     WHERE f.customer_id = v_customer_id
   ), '[]'::jsonb);
 END;
@@ -14253,20 +14253,20 @@ $function$;
 -- histórico: pedidos onde um código de cupom foi de fato aplicado
 -- (orders.coupon_code), não é a mesma coisa que "inativo" — um cupom
 -- pode estar em uso mas já ter sido aplicado em pedidos anteriores.
-CREATE OR REPLACE FUNCTION resolutoo.customer_list_coupons(p_token text)
+CREATE OR REPLACE FUNCTION servitrine.customer_list_coupons(p_token text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'resolutoo', 'public', 'extensions'
+ SET search_path TO 'servitrine', 'public', 'extensions'
 AS $function$
 DECLARE
-  v_customer_id text := resolutoo._require_customer(p_token);
+  v_customer_id text := servitrine._require_customer(p_token);
   v_whatsapp text;
   v_active jsonb;
   v_inactive jsonb;
   v_history jsonb;
 BEGIN
-  SELECT whatsapp INTO v_whatsapp FROM resolutoo.customers WHERE id = v_customer_id;
+  SELECT whatsapp INTO v_whatsapp FROM servitrine.customers WHERE id = v_customer_id;
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
     'grant_id', g.id, 'coupon_id', c.id, 'code', c.code, 'kind', c.kind,
@@ -14276,7 +14276,7 @@ BEGIN
     'expires_at', c.expires_at, 'created_at', g.created_at
   ) ORDER BY g.created_at DESC), '[]'::jsonb)
   INTO v_active
-  FROM resolutoo.coupon_grants g JOIN resolutoo.coupons c ON c.id = g.coupon_id
+  FROM servitrine.coupon_grants g JOIN servitrine.coupons c ON c.id = g.coupon_id
   WHERE g.customer_whatsapp = v_whatsapp
     AND g.used_count < g.granted_uses
     AND c.active <> 0
@@ -14290,7 +14290,7 @@ BEGIN
     'expires_at', c.expires_at, 'created_at', g.created_at
   ) ORDER BY g.created_at DESC), '[]'::jsonb)
   INTO v_inactive
-  FROM resolutoo.coupon_grants g JOIN resolutoo.coupons c ON c.id = g.coupon_id
+  FROM servitrine.coupon_grants g JOIN servitrine.coupons c ON c.id = g.coupon_id
   WHERE g.customer_whatsapp = v_whatsapp
     AND NOT (
       g.used_count < g.granted_uses
@@ -14303,7 +14303,7 @@ BEGIN
     'total', o.total, 'discount_amount', o.discount_amount, 'shipping_discount', o.shipping_discount
   ) ORDER BY o.created_at DESC), '[]'::jsonb)
   INTO v_history
-  FROM resolutoo.orders o
+  FROM servitrine.orders o
   WHERE o.customer_whatsapp = v_whatsapp AND o.coupon_code IS NOT NULL;
 
   RETURN jsonb_build_object('active', v_active, 'inactive', v_inactive, 'history', v_history);
@@ -14313,25 +14313,25 @@ $function$;
 -- Histórico de pedidos do cliente logado — mesmo formato de
 -- track_orders_by_phone (usado em /consultar), só que resolve o
 -- whatsapp a partir da sessão em vez de pedir pra digitar de novo.
-CREATE OR REPLACE FUNCTION resolutoo.customer_list_orders(p_token text)
+CREATE OR REPLACE FUNCTION servitrine.customer_list_orders(p_token text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'resolutoo', 'public', 'extensions'
+ SET search_path TO 'servitrine', 'public', 'extensions'
 AS $function$
 DECLARE
-  v_customer_id text := resolutoo._require_customer(p_token);
+  v_customer_id text := servitrine._require_customer(p_token);
   v_whatsapp text;
 BEGIN
-  SELECT whatsapp INTO v_whatsapp FROM resolutoo.customers WHERE id = v_customer_id;
-  RETURN resolutoo.track_orders_by_phone(v_whatsapp);
+  SELECT whatsapp INTO v_whatsapp FROM servitrine.customers WHERE id = v_customer_id;
+  RETURN servitrine.track_orders_by_phone(v_whatsapp);
 END;
 $function$;
 
-GRANT EXECUTE ON FUNCTION resolutoo.customer_toggle_favorite(text, text) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION resolutoo.customer_list_favorites(text) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION resolutoo.customer_list_coupons(text) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION resolutoo.customer_list_orders(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.customer_toggle_favorite(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.customer_list_favorites(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.customer_list_coupons(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.customer_list_orders(text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_coupon_claim.sql
@@ -14342,7 +14342,7 @@ GRANT EXECUTE ON FUNCTION resolutoo.customer_list_orders(text) TO anon, authenti
 -- raspar o cartão em /cliente/resgatarcupom -- só depois disso ele aparece
 -- nas abas Ativos/Inativos de /cliente/cupons.
 
-ALTER TABLE resolutoo.coupon_grants ADD COLUMN IF NOT EXISTS claimed_at text;
+ALTER TABLE servitrine.coupon_grants ADD COLUMN IF NOT EXISTS claimed_at text;
 
 -- O backfill "grants antigos viram já-resgatados" rodou UMA VEZ só, na
 -- aplicação original desta migration -- por isso NÃO é um UPDATE aqui.
@@ -14353,20 +14353,20 @@ ALTER TABLE resolutoo.coupon_grants ADD COLUMN IF NOT EXISTS claimed_at text;
 -- que aconteceu com os cupons de teste seedados entre a 1ª e a 2ª vez que
 -- este arquivo rodou -- corrigido manualmente depois, ver histórico).
 
-CREATE OR REPLACE FUNCTION resolutoo.customer_list_coupons(p_token text)
+CREATE OR REPLACE FUNCTION servitrine.customer_list_coupons(p_token text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'resolutoo', 'public', 'extensions'
+ SET search_path TO 'servitrine', 'public', 'extensions'
 AS $function$
 DECLARE
-  v_customer_id text := resolutoo._require_customer(p_token);
+  v_customer_id text := servitrine._require_customer(p_token);
   v_whatsapp text;
   v_active jsonb;
   v_inactive jsonb;
   v_history jsonb;
 BEGIN
-  SELECT whatsapp INTO v_whatsapp FROM resolutoo.customers WHERE id = v_customer_id;
+  SELECT whatsapp INTO v_whatsapp FROM servitrine.customers WHERE id = v_customer_id;
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
     'grant_id', g.id, 'coupon_id', c.id, 'code', c.code, 'kind', c.kind,
@@ -14376,7 +14376,7 @@ BEGIN
     'expires_at', c.expires_at, 'created_at', g.created_at
   ) ORDER BY g.created_at DESC), '[]'::jsonb)
   INTO v_active
-  FROM resolutoo.coupon_grants g JOIN resolutoo.coupons c ON c.id = g.coupon_id
+  FROM servitrine.coupon_grants g JOIN servitrine.coupons c ON c.id = g.coupon_id
   WHERE g.customer_whatsapp = v_whatsapp
     AND g.claimed_at IS NOT NULL
     AND g.used_count < g.granted_uses
@@ -14391,7 +14391,7 @@ BEGIN
     'expires_at', c.expires_at, 'created_at', g.created_at
   ) ORDER BY g.created_at DESC), '[]'::jsonb)
   INTO v_inactive
-  FROM resolutoo.coupon_grants g JOIN resolutoo.coupons c ON c.id = g.coupon_id
+  FROM servitrine.coupon_grants g JOIN servitrine.coupons c ON c.id = g.coupon_id
   WHERE g.customer_whatsapp = v_whatsapp
     AND g.claimed_at IS NOT NULL
     AND NOT (
@@ -14405,7 +14405,7 @@ BEGIN
     'total', o.total, 'discount_amount', o.discount_amount, 'shipping_discount', o.shipping_discount
   ) ORDER BY o.created_at DESC), '[]'::jsonb)
   INTO v_history
-  FROM resolutoo.orders o
+  FROM servitrine.orders o
   WHERE o.customer_whatsapp = v_whatsapp AND o.coupon_code IS NOT NULL;
 
   RETURN jsonb_build_object('active', v_active, 'inactive', v_inactive, 'history', v_history);
@@ -14415,22 +14415,22 @@ $function$;
 -- Só diz SE tem cupom pra resgatar -- não revela nada, é só o que o botão
 -- "Resgatar cupom" precisa pra decidir entre abrir o toggle de "sem cupom"
 -- (preet_7613) ou redirecionar pra /cliente/resgatarcupom.
-CREATE OR REPLACE FUNCTION resolutoo.customer_has_claimable_coupon(p_token text)
+CREATE OR REPLACE FUNCTION servitrine.customer_has_claimable_coupon(p_token text)
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'resolutoo', 'public', 'extensions'
+ SET search_path TO 'servitrine', 'public', 'extensions'
 AS $function$
 DECLARE
-  v_customer_id text := resolutoo._require_customer(p_token);
+  v_customer_id text := servitrine._require_customer(p_token);
   v_whatsapp text;
   v_found boolean;
 BEGIN
-  SELECT whatsapp INTO v_whatsapp FROM resolutoo.customers WHERE id = v_customer_id;
+  SELECT whatsapp INTO v_whatsapp FROM servitrine.customers WHERE id = v_customer_id;
 
   SELECT EXISTS (
     SELECT 1
-    FROM resolutoo.coupon_grants g JOIN resolutoo.coupons c ON c.id = g.coupon_id
+    FROM servitrine.coupon_grants g JOIN servitrine.coupons c ON c.id = g.coupon_id
     WHERE g.customer_whatsapp = v_whatsapp
       AND g.claimed_at IS NULL
       AND g.used_count < g.granted_uses
@@ -14446,22 +14446,22 @@ $function$;
 -- claimed_at e só ENTÃO devolve os dados do cupom (nada é revelado antes
 -- de raspar). FOR UPDATE SKIP LOCKED evita resgatar o mesmo grant duas
 -- vezes em cliques duplos/concorrentes.
-CREATE OR REPLACE FUNCTION resolutoo.customer_claim_coupon(p_token text)
+CREATE OR REPLACE FUNCTION servitrine.customer_claim_coupon(p_token text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'resolutoo', 'public', 'extensions'
+ SET search_path TO 'servitrine', 'public', 'extensions'
 AS $function$
 DECLARE
-  v_customer_id text := resolutoo._require_customer(p_token);
+  v_customer_id text := servitrine._require_customer(p_token);
   v_whatsapp text;
   v_grant_id text;
   v_result jsonb;
 BEGIN
-  SELECT whatsapp INTO v_whatsapp FROM resolutoo.customers WHERE id = v_customer_id;
+  SELECT whatsapp INTO v_whatsapp FROM servitrine.customers WHERE id = v_customer_id;
 
   SELECT g.id INTO v_grant_id
-  FROM resolutoo.coupon_grants g JOIN resolutoo.coupons c ON c.id = g.coupon_id
+  FROM servitrine.coupon_grants g JOIN servitrine.coupons c ON c.id = g.coupon_id
   WHERE g.customer_whatsapp = v_whatsapp
     AND g.claimed_at IS NULL
     AND g.used_count < g.granted_uses
@@ -14475,7 +14475,7 @@ BEGIN
     RAISE EXCEPTION 'no coupon available to claim';
   END IF;
 
-  UPDATE resolutoo.coupon_grants SET claimed_at = now()::text WHERE id = v_grant_id;
+  UPDATE servitrine.coupon_grants SET claimed_at = now()::text WHERE id = v_grant_id;
 
   -- description NUNCA vai pro cliente (nota interna do admin sobre o
   -- cupom) -- só os campos já expostos em customer_list_coupons.
@@ -14487,15 +14487,15 @@ BEGIN
     'expires_at', c.expires_at
   )
   INTO v_result
-  FROM resolutoo.coupon_grants g JOIN resolutoo.coupons c ON c.id = g.coupon_id
+  FROM servitrine.coupon_grants g JOIN servitrine.coupons c ON c.id = g.coupon_id
   WHERE g.id = v_grant_id;
 
   RETURN v_result;
 END;
 $function$;
 
-GRANT EXECUTE ON FUNCTION resolutoo.customer_has_claimable_coupon(text) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION resolutoo.customer_claim_coupon(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.customer_has_claimable_coupon(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.customer_claim_coupon(text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_coupon_peek.sql
@@ -14514,18 +14514,18 @@ GRANT EXECUTE ON FUNCTION resolutoo.customer_claim_coupon(text) TO anon, authent
 -- existindo do jeito que já estava (marca claimed_at de UM grant por
 -- chamada) -- só que agora só é chamada quando o cliente termina de
 -- raspar de verdade, não no carregamento da página.
-CREATE OR REPLACE FUNCTION resolutoo.customer_peek_claimable_coupon(p_token text)
+CREATE OR REPLACE FUNCTION servitrine.customer_peek_claimable_coupon(p_token text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'resolutoo', 'public', 'extensions'
+ SET search_path TO 'servitrine', 'public', 'extensions'
 AS $function$
 DECLARE
-  v_customer_id text := resolutoo._require_customer(p_token);
+  v_customer_id text := servitrine._require_customer(p_token);
   v_whatsapp text;
   v_result jsonb;
 BEGIN
-  SELECT whatsapp INTO v_whatsapp FROM resolutoo.customers WHERE id = v_customer_id;
+  SELECT whatsapp INTO v_whatsapp FROM servitrine.customers WHERE id = v_customer_id;
 
   SELECT jsonb_build_object(
     'grant_id', g.id, 'coupon_id', c.id, 'code', c.code, 'kind', c.kind,
@@ -14535,7 +14535,7 @@ BEGIN
     'expires_at', c.expires_at
   )
   INTO v_result
-  FROM resolutoo.coupon_grants g JOIN resolutoo.coupons c ON c.id = g.coupon_id
+  FROM servitrine.coupon_grants g JOIN servitrine.coupons c ON c.id = g.coupon_id
   WHERE g.customer_whatsapp = v_whatsapp
     AND g.claimed_at IS NULL
     AND g.used_count < g.granted_uses
@@ -14552,7 +14552,7 @@ BEGIN
 END;
 $function$;
 
-GRANT EXECUTE ON FUNCTION resolutoo.customer_peek_claimable_coupon(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.customer_peek_claimable_coupon(text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_list_customer_coupons_claimed.sql
@@ -14570,11 +14570,11 @@ GRANT EXECUTE ON FUNCTION resolutoo.customer_peek_claimable_coupon(text) TO anon
 --    disponivel pra aplicar direto no checkout, furando a regra de que só
 --    conta como resgatado depois de efetivamente raspar (ver
 --    sunset_coupon_claim.sql / sunset_coupon_peek.sql).
-CREATE OR REPLACE FUNCTION resolutoo.list_customer_coupons(p_customer_whatsapp text)
+CREATE OR REPLACE FUNCTION servitrine.list_customer_coupons(p_customer_whatsapp text)
  RETURNS jsonb
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO 'resolutoo', 'public'
+ SET search_path TO 'servitrine', 'public'
 AS $function$
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
     'code', c.code, 'kind', c.kind, 'discount_type', c.discount_type, 'discount_value', c.discount_value,
@@ -14584,11 +14584,11 @@ AS $function$
     'product_discounts', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'product_id', pd.product_id, 'discount_type', pd.discount_type, 'discount_value', pd.discount_value
-      )) FROM resolutoo.coupon_product_discounts pd WHERE pd.coupon_id = c.id
+      )) FROM servitrine.coupon_product_discounts pd WHERE pd.coupon_id = c.id
     ), '[]'::jsonb)
   )), '[]'::jsonb)
-  FROM resolutoo.coupon_grants g
-  JOIN resolutoo.coupons c ON c.id = g.coupon_id
+  FROM servitrine.coupon_grants g
+  JOIN servitrine.coupons c ON c.id = g.coupon_id
   WHERE g.customer_whatsapp = p_customer_whatsapp
     AND g.claimed_at IS NOT NULL
     AND g.used_count < g.granted_uses
@@ -14608,21 +14608,21 @@ $function$;
 -- promoção/hero em si.
 -- =====================================================
 
-ALTER TABLE resolutoo.site_settings
+ALTER TABLE servitrine.site_settings
   ADD COLUMN IF NOT EXISTS carousel_style text NOT NULL DEFAULT 'atual';
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_update_carousel_style(p_token text, p_style text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+CREATE OR REPLACE FUNCTION servitrine.admin_update_carousel_style(p_token text, p_style text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_style NOT IN ('atual', 'cards') THEN
     RAISE EXCEPTION 'invalid carousel_style';
   END IF;
-  UPDATE resolutoo.site_settings SET carousel_style = p_style WHERE id = 1;
+  UPDATE servitrine.site_settings SET carousel_style = p_style WHERE id = 1;
   RETURN jsonb_build_object('carousel_style', p_style);
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_update_carousel_style(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_update_carousel_style(text, text) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_page_decorations.sql
@@ -14636,7 +14636,7 @@ GRANT EXECUTE ON FUNCTION resolutoo.admin_update_carousel_style(text, text) TO a
 -- em frontend/src/lib/types.ts).
 -- =====================================================
 
-CREATE TABLE IF NOT EXISTS resolutoo.page_decorations (
+CREATE TABLE IF NOT EXISTS servitrine.page_decorations (
   page_key text PRIMARY KEY,
   background_image_url text,
   elements jsonb NOT NULL DEFAULT '[]'::jsonb,
@@ -14644,25 +14644,25 @@ CREATE TABLE IF NOT EXISTS resolutoo.page_decorations (
   CHECK (page_key IN ('catalogo', 'landing', 'favoritos', 'cupons', 'historico'))
 );
 
-ALTER TABLE resolutoo.page_decorations ENABLE ROW LEVEL SECURITY;
-GRANT SELECT ON resolutoo.page_decorations TO anon, authenticated;
-DROP POLICY IF EXISTS "sunset_anon_select_page_decorations" ON resolutoo.page_decorations;
-CREATE POLICY "sunset_anon_select_page_decorations" ON resolutoo.page_decorations
+ALTER TABLE servitrine.page_decorations ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON servitrine.page_decorations TO anon, authenticated;
+DROP POLICY IF EXISTS "sunset_anon_select_page_decorations" ON servitrine.page_decorations;
+CREATE POLICY "sunset_anon_select_page_decorations" ON servitrine.page_decorations
   FOR SELECT TO anon, authenticated USING (true);
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_save_page_decoration(
+CREATE OR REPLACE FUNCTION servitrine.admin_save_page_decoration(
   p_token text,
   p_page_key text,
   p_background_image_url text,
   p_elements jsonb
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_page_key NOT IN ('catalogo', 'landing', 'favoritos', 'cupons', 'historico') THEN
     RAISE EXCEPTION 'invalid page_key';
   END IF;
-  INSERT INTO resolutoo.page_decorations (page_key, background_image_url, elements, updated_at)
+  INSERT INTO servitrine.page_decorations (page_key, background_image_url, elements, updated_at)
   VALUES (p_page_key, p_background_image_url, COALESCE(p_elements, '[]'::jsonb), now())
   ON CONFLICT (page_key) DO UPDATE SET
     background_image_url = EXCLUDED.background_image_url,
@@ -14671,36 +14671,36 @@ BEGIN
   RETURN jsonb_build_object('page_key', p_page_key, 'background_image_url', p_background_image_url, 'elements', COALESCE(p_elements, '[]'::jsonb));
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_save_page_decoration(text, text, text, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_save_page_decoration(text, text, text, jsonb) TO anon, authenticated;
 
 -- ───────────────────────────────────────────────────────────────────
 -- sunset_page_decorations_cart_icon.sql
 -- ───────────────────────────────────────────────────────────────────
 -- =====================================================
--- Adiciona 'cart_icon' como page_key válido em resolutoo.page_decorations —
+-- Adiciona 'cart_icon' como page_key válido em servitrine.page_decorations —
 -- um alvo especial (não é uma rota) que representa o botão flutuante do
 -- carrinho (CartFab), renderizado globalmente em toda tela que o usa. O
 -- admin edita em /admin/layout-cliente, aba "Ícone do carrinho".
 -- =====================================================
 
-ALTER TABLE resolutoo.page_decorations DROP CONSTRAINT IF EXISTS page_decorations_page_key_check;
-ALTER TABLE resolutoo.page_decorations
+ALTER TABLE servitrine.page_decorations DROP CONSTRAINT IF EXISTS page_decorations_page_key_check;
+ALTER TABLE servitrine.page_decorations
   ADD CONSTRAINT page_decorations_page_key_check
   CHECK (page_key IN ('catalogo', 'landing', 'favoritos', 'cupons', 'historico', 'cart_icon'));
 
-CREATE OR REPLACE FUNCTION resolutoo.admin_save_page_decoration(
+CREATE OR REPLACE FUNCTION servitrine.admin_save_page_decoration(
   p_token text,
   p_page_key text,
   p_background_image_url text,
   p_elements jsonb
 )
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = resolutoo, public, extensions AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = servitrine, public, extensions AS $$
 BEGIN
-  PERFORM resolutoo._require_admin(p_token);
+  PERFORM servitrine._require_admin(p_token);
   IF p_page_key NOT IN ('catalogo', 'landing', 'favoritos', 'cupons', 'historico', 'cart_icon') THEN
     RAISE EXCEPTION 'invalid page_key';
   END IF;
-  INSERT INTO resolutoo.page_decorations (page_key, background_image_url, elements, updated_at)
+  INSERT INTO servitrine.page_decorations (page_key, background_image_url, elements, updated_at)
   VALUES (p_page_key, p_background_image_url, COALESCE(p_elements, '[]'::jsonb), now())
   ON CONFLICT (page_key) DO UPDATE SET
     background_image_url = EXCLUDED.background_image_url,
@@ -14709,5 +14709,5 @@ BEGIN
   RETURN jsonb_build_object('page_key', p_page_key, 'background_image_url', p_background_image_url, 'elements', COALESCE(p_elements, '[]'::jsonb));
 END;
 $$;
-GRANT EXECUTE ON FUNCTION resolutoo.admin_save_page_decoration(text, text, text, jsonb) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION servitrine.admin_save_page_decoration(text, text, text, jsonb) TO anon, authenticated;
 

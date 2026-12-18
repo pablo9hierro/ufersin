@@ -22,7 +22,7 @@ function todayKey() {
 // Conectado/Desconectado + credencial mascarada) via
 // GET /api/admin/eletronicos/mercadopago-status. Conectar/Desconectar (fluxo
 // OAuth completo) NÃO foi portado: no original a conta é vinculada pela
-// sessão de plataforma do Resolutoo (ufersin-api, Supabase), mas esse painel
+// sessão de plataforma do Servitrine (ufersin-api, Supabase), mas esse painel
 // eletrônica usa login próprio via ecommerce-api (JWT por tenant) -- as duas
 // sessões não têm ponte hoje, então mexer em credencial de pagamento sem
 // essa ponte existir seria arriscado.

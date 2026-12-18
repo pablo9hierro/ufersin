@@ -1,5 +1,5 @@
 /**
- * E2E "pablo hierro" — usuário testador que navega o app Resolutoo de
+ * E2E "pablo hierro" — usuário testador que navega o app Servitrine de
  * verdade (browser real via Playwright, botões reais, API real) pra
  * validar os 3 casos de uso reportados como quebrados:
  *
@@ -13,11 +13,11 @@
  *
  * Uso (de dentro de frontend/):
  *   LOJISTA_TEST_EMAIL=... LOJISTA_TEST_PASSWORD=... node scripts/test-lojista-e2e-live.mjs
- *   (opcional) LOJISTA_TEST_BASE_URL=https://resolutoo.com  (default)
+ *   (opcional) LOJISTA_TEST_BASE_URL=https://servitrine.pages.dev  (default)
  *
  * Requer (uma vez): npm i -D playwright && npx playwright install chromium
  */
-const BASE = (process.env.LOJISTA_TEST_BASE_URL || 'https://resolutoo.com').replace(/\/$/, '')
+const BASE = (process.env.LOJISTA_TEST_BASE_URL || 'https://servitrine.pages.dev').replace(/\/$/, '')
 const EMAIL = process.env.LOJISTA_TEST_EMAIL
 const PASSWORD = process.env.LOJISTA_TEST_PASSWORD
 const LOGOUT_TIMEOUT_MS = 10_000

@@ -534,7 +534,7 @@ pub async fn get_public_sitemap(
     .await?;
     tx.commit().await?;
 
-    let base = "https://resolutoo.com/loja";
+    let base = "https://servitrine.pages.dev/loja";
     let mut xml = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
     xml.push_str(&format!(
         "  <url><loc>{base}/catalogo?tenant={slug}</loc></url>\n"
@@ -661,7 +661,7 @@ pub async fn get_public_services_sitemap(
     .await?;
     tx.commit().await?;
 
-    let base = "https://resolutoo.com/loja";
+    let base = "https://servitrine.pages.dev/loja";
     let mut xml = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
     for (id, created_at) in rows {
         xml.push_str("  <url>\n");
@@ -691,7 +691,7 @@ pub async fn list_public_categories(
 
 /// Horário/status da loja pra vitrine pública — antes o front lia isso via
 /// Supabase direto (`supabasePublicApi.storeStatus`), que aponta pro schema
-/// `resolutoo` legado. O admin salva horário aqui no backend Rust (mesmo
+/// `servitrine` legado. O admin salva horário aqui no backend Rust (mesmo
 /// banco `loja.store_hours` do CRUD), então a vitrine sempre via "Horários
 /// ainda não configurados" mesmo com o lojista tendo salvado — schemas
 /// diferentes, dados diferentes. Essa rota lê da MESMA fonte que o admin
@@ -1047,7 +1047,7 @@ pub async fn create_card_payment(
         Some(email) if email.contains('@') => email.to_string(),
         _ => tenant::organization_email_for_tenant(&state.pool, &store.id)
             .await?
-            .unwrap_or_else(|| "cliente@resolutoo.com".to_string()),
+            .unwrap_or_else(|| "cliente@servitrine.pages.dev".to_string()),
     };
     let charge = mercadopago_link::create_card_payment(
         &state,
@@ -1676,7 +1676,7 @@ pub async fn cancel_order(
     };
 
     // Últimos 8 dígitos, não igualdade exata -- mesmo achado do fix de
-    // rastreio por telefone (resolutoo_track_orders_fuzzy_phone.sql): o
+    // rastreio por telefone (servitrine_track_orders_fuzzy_phone.sql): o
     // número salvo no pedido pode ter sido digitado sem o "9" do celular,
     // e o cliente digita aqui com o "9". Comparar exato bloqueava
     // cancelamento do dono legítimo do pedido.
@@ -1771,7 +1771,7 @@ pub struct RequestPasswordResetInput {
 
 /// Público de propósito — cliente deslogado que esqueceu a senha ainda não
 /// tem nenhum token. Gera o código de 3 dígitos via RPC no Supabase (schema
-/// `resolutoo` — mesma base de `customer_register`/`customer_login`/
+/// `servitrine` — mesma base de `customer_register`/`customer_login`/
 /// `customer_verify_reset_code`/`customer_reset_password`, ver
 /// ecommerce/frontend/src/lib/supabasePublicApi.ts) e manda por WhatsApp
 /// (só o backend Rust alcança a WhatsApp, por isso esse passo não é
@@ -1782,7 +1782,7 @@ pub struct RequestPasswordResetInput {
 ///
 /// Bug corrigido: essa rota chamava `sunset._create_customer_reset_code`
 /// via `state.pool` (o Postgres do motor) — mas essa função nunca
-/// existiu ali, só no Supabase (schema `resolutoo`, renomeado a partir do
+/// existiu ali, só no Supabase (schema `servitrine`, renomeado a partir do
 /// antigo `sunset`/`ufersin`), então TODO pedido de recuperação falhava
 /// silenciosamente (erro engolido por padrão, pra não revelar contas) e
 /// nenhuma mensagem saía nunca.
@@ -1810,7 +1810,7 @@ pub async fn request_customer_password_reset(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Chama `resolutoo._create_customer_reset_code(p_whatsapp, p_tenant_id)`
+/// Chama `servitrine._create_customer_reset_code(p_whatsapp, p_tenant_id)`
 /// via PostgREST no Supabase — essa função é `SECURITY DEFINER` sem GRANT
 /// pra anon/authenticated (só alcançável com a service_role key), daqui,
 /// nunca do navegador, igual ao padrão já usado em `storage.rs` pra upload
@@ -1831,7 +1831,7 @@ async fn create_customer_reset_code(state: &AppState, whatsapp_raw: &str, tenant
         .post(&url)
         .header("apikey", state.supabase_service_key.as_str())
         .header("Authorization", format!("Bearer {}", state.supabase_service_key))
-        .header("Content-Profile", "resolutoo")
+        .header("Content-Profile", "servitrine")
         .json(&serde_json::json!({ "p_whatsapp": whatsapp_raw, "p_tenant_id": tenant_id }))
         .send()
         .await
@@ -1884,7 +1884,7 @@ pub struct RequestLoginCodeInput {
 
 /// Login único do cliente (mesmo formulário serve cadastro e login): nome +
 /// whatsapp + código OTP mandado pelo WhatsApp da loja. Espelha
-/// `request_customer_password_reset` — RPC `resolutoo._create_customer_login_code`
+/// `request_customer_password_reset` — RPC `servitrine._create_customer_login_code`
 /// (SECURITY DEFINER, só service_role) cria o cliente se não existir e gera
 /// o código de 6 dígitos; aqui é o único lugar que alcança a WhatsApp
 /// pra mandar de verdade. Sempre 204 (mesmo se a loja não tiver WhatsApp
@@ -1916,7 +1916,7 @@ async fn create_customer_login_code(state: &AppState, whatsapp_raw: &str, name: 
         .post(&url)
         .header("apikey", state.supabase_service_key.as_str())
         .header("Authorization", format!("Bearer {}", state.supabase_service_key))
-        .header("Content-Profile", "resolutoo")
+        .header("Content-Profile", "servitrine")
         .json(&serde_json::json!({ "p_whatsapp": whatsapp_raw, "p_name": name, "p_tenant_id": tenant_id }))
         .send()
         .await

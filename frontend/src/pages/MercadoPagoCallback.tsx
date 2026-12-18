@@ -9,7 +9,7 @@ export default function MercadoPagoCallback() {
   const navigate = useNavigate()
   const ran = useRef(false)
   const [error, setError] = useState<string | null>(null)
-  // flow=platform é a conta Mercado Pago DA RESOLUTOO (recebe assinaturas,
+  // flow=platform é a conta Mercado Pago DA SERVITRINE (recebe assinaturas,
   // conectada em /dashboard) — nunca confundir com a do lojista (default).
   const isPlatform = new URLSearchParams(window.location.search).get('flow') === 'platform'
   const backTo = isPlatform ? '/dashboard' : '/onboarding'

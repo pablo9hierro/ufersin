@@ -35,7 +35,7 @@ pub struct AppState {
     pub platform_internal_key: Arc<String>,
     /// Secret da aplicação Mercado Pago (painel → Webhooks → "Assinatura
     /// secreta") — valida `x-signature` no webhook. Uma única aplicação MP
-    /// pra toda a Resolutoo, não é por tenant. None = webhook aceita sem
+    /// pra toda a Servitrine, não é por tenant. None = webhook aceita sem
     /// validar assinatura (ainda assim sempre rebusca o pagamento na API da
     /// MP antes de gravar qualquer coisa — nunca confia só no corpo).
     pub mercadopago_webhook_secret: Arc<Option<String>>,

@@ -1,7 +1,7 @@
 // Documentação OpenAPI/Swagger da API da loja (ecommerce-api).
 //
 // Mesmo formato do openapi.rs do ufersin-api (a API da plataforma) — as duas
-// docs são o padrão do resolutoo.com, então mantê-las com a mesma estrutura
+// docs são o padrão do servitrine.pages.dev, então mantê-las com a mesma estrutura
 // é proposital: quem lê uma reconhece a outra. Construída manualmente (sem
 // macro por handler) porque o objetivo é documentar a superfície da API
 // existente pra referência/teste, não recriar toda a tipagem de request/
@@ -390,10 +390,10 @@ pub fn build() -> OpenApi {
     OpenApiBuilder::new()
         .info(
             InfoBuilder::new()
-                .title("Resolutoo — API da Loja (ecommerce-api)")
+                .title("Servitrine — API da Loja (ecommerce-api)")
                 .version(env!("CARGO_PKG_VERSION"))
                 .description(Some(
-                    "API da loja de cada tenant do Resolutoo: vitrine pública (catálogo, serviços, \
+                    "API da loja de cada tenant do Servitrine: vitrine pública (catálogo, serviços, \
                      agendamento), checkout e pagamentos (Pix/cartão via Mercado Pago), painel do \
                      lojista (produtos, estoque/ERP, pedidos, PDV, financeiro, equipe), WhatsApp \
                      (Meta Cloud API) e Assistente IA. Rotas públicas resolvem o tenant pelo `slug` \

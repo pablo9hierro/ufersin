@@ -24,7 +24,7 @@ import {
 // aqui é 100% exclusivo do admin.
 //
 // Tenant: o backend resolve pelo e-mail+senha. `?tenant=` no deep link do
-// dashboard Resolutoo ("Entrar no painel da loja") é só hint opcional.
+// dashboard Servitrine ("Entrar no painel da loja") é só hint opcional.
 // `?email=` só vem junto com `?tenant=` pra não vazar e-mail de outra sessão.
 //
 // Demo pública NUNCA deve cair aqui — /demo-entrar já autentica com mock.
@@ -46,7 +46,7 @@ export default function AdminLogin() {
   // Tela de login é a mesma pro motor inteiro (todos os verticais) --
   // quando o deep link já traz `?tenant=`, resolve o vertical ANTES do
   // login pra vestir a identidade visual certa (preto/vermelho do vrtech
-  // em vez do verde/dourado genérico da Resolutoo).
+  // em vez do verde/dourado genérico da Servitrine).
   const [isEletronica, setIsEletronica] = useState(false)
   const [lojaNome, setLojaNome] = useState<string | null>(null)
 
@@ -118,7 +118,7 @@ export default function AdminLogin() {
       const res = await authService.staff.adminLogin(emailVal, passwordVal, hintSlug)
       const resolvedSlug = (res.tenant_slug || hintSlug || '').trim().toLowerCase()
       if (!resolvedSlug) {
-        setError('Não foi possível identificar a loja. Tente de novo ou use o link do painel Resolutoo.')
+        setError('Não foi possível identificar a loja. Tente de novo ou use o link do painel Servitrine.')
         return
       }
       persistTenantSlug(resolvedSlug)
@@ -135,7 +135,7 @@ export default function AdminLogin() {
 
   // Deep link do Meu Plano: permite gerenciador de senhas do lojista.
   // Sem tenant: desliga autocomplete pra não colar credenciais da plataforma
-  // Resolutoo (mesmo domínio /loja) no formulário do ecommerce.
+  // Servitrine (mesmo domínio /loja) no formulário do ecommerce.
   const allowPasswordManager = Boolean(tenantFromUrl && emailFromUrl)
 
   if (isEletronica) {

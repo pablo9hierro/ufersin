@@ -262,7 +262,7 @@ fn phone_variants(digits: &str) -> Vec<String> {
 
 /// Valida `x-signature` (formato `ts=...,v1=...`) contra o manifest
 /// `id:{data_id};request-id:{x-request-id};ts:{ts};`, HMAC-SHA256 com o
-/// secret da aplicação Mercado Pago (um só pra toda a Resolutoo — não é
+/// secret da aplicação Mercado Pago (um só pra toda a Servitrine — não é
 /// por tenant). Sem secret configurado, ou assinatura ausente/malformada,
 /// deixa passar (best-effort): a defesa de verdade é `fetch_payment_details`
 /// logo depois, que NUNCA confia em nada do corpo — sempre rebusca o

@@ -499,7 +499,7 @@ export default function AdminLayout() {
 
   if (!effectiveToken || tenantMismatch) return <Navigate to="/admin/login" state={{ from: location }} replace />
 
-  // Wait for Resolutoo tenant-config before rendering the shell — cancelado
+  // Wait for Servitrine tenant-config before rendering the shell — cancelado
   // must not flash the painel from a warm WA-gate session cache.
   if (!skipOperationalGates && !tenantReady) {
     return (

@@ -1,4 +1,4 @@
-// Config real do onboarding do lojista (plataforma Resolutoo/ufersin) --
+// Config real do onboarding do lojista (plataforma Servitrine/ufersin) --
 // diferente de demoMode.ts (que só simula plano na demo pública). Busca
 // no backend ufersin (ver ufersin/backend/src/routes/onboarding.rs::tenant_config)
 // — endpoint PÚBLICO, só devolve as flags, nunca credenciais de pagamento.
@@ -16,7 +16,7 @@ import type { PaymentMethod } from '../types/shared'
 export interface TenantConfig {
   slug: string
   loja_nome: string
-  /** False when Resolutoo has no active subscription for this slug (cancelado / offline). */
+  /** False when Servitrine has no active subscription for this slug (cancelado / offline). */
   ativa: boolean
   plano: 'essential' | 'management' | 'premium'
   vender_externamente: boolean
@@ -202,16 +202,16 @@ const RODOLETAS_API_URL = import.meta.env.VITE_RODOLETAS_API_URL || 'http://loca
 const ENV_TENANT_SLUG = (import.meta.env.VITE_TENANT_SLUG as string | undefined)?.trim() || ''
 
 /** Fallback quando o motor ufersin-api está em binário antigo (sem layout_style).
- *  RPC em schema resolutoo — tabela real do assinante (public.subscribers é legado). */
+ *  RPC em schema servitrine — tabela real do assinante (public.subscribers é legado). */
 // Sem fallback hardcoded: o projeto Supabase antigo (migkkrwzykpztrakbfij)
 // foi pausado -- cair nele em silêncio quebrava tudo sem erro óbvio. Env
 // ausente = requisição falha alto, que é o comportamento certo.
 const SUPABASE_URL = ((import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() || '').replace(/\/$/, '')
 const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() || ''
 
-/** Namespace da loja — isolado de `resolutoo_platform_*`. */
-const SLUG_STORAGE_KEY = 'resolutoo_loja_tenant_slug'
-const LEGACY_SLUG_STORAGE_KEY = 'resolutoo_tenant_slug'
+/** Namespace da loja — isolado de `servitrine_platform_*`. */
+const SLUG_STORAGE_KEY = 'servitrine_loja_tenant_slug'
+const LEGACY_SLUG_STORAGE_KEY = 'servitrine_tenant_slug'
 
 function migrateTenantSlugKey() {
   if (typeof window === 'undefined') return
@@ -266,9 +266,9 @@ export function persistTenantSlug(slug: string) {
 }
 
 export const LOJA_OFFLINE_MSG =
-  'loja offline — assine novamente no Resolutoo pra reativar o painel'
+  'loja offline — assine novamente no Servitrine pra reativar o painel'
 
-const OFFLINE_MSG_KEY = 'resolutoo_loja_offline_msg'
+const OFFLINE_MSG_KEY = 'servitrine_loja_offline_msg'
 
 export function stashLojaOfflineMessage(message?: string | null) {
   if (typeof sessionStorage === 'undefined') return
@@ -291,7 +291,7 @@ export function takeLojaOfflineMessage(): string | null {
 }
 
 /** Remove slug persistido (entrada na demo pública / logout limpo).
- * Só a key da loja — nunca plataforma (`resolutoo_platform_*`). */
+ * Só a key da loja — nunca plataforma (`servitrine_platform_*`). */
 export function clearTenantSlug() {
   if (typeof window === 'undefined') return
   try {
@@ -434,7 +434,7 @@ function mapTenantPayload(slug: string, data: Partial<TenantConfig>): TenantConf
 
 const TENANT_FETCH_TIMEOUT_MS = 10_000
 
-/** Lê config no schema resolutoo via PostgREST (fonte de verdade do layout_style). */
+/** Lê config no schema servitrine via PostgREST (fonte de verdade do layout_style). */
 async function fetchTenantConfigFromSupabase(slug: string): Promise<TenantConfig | null> {
   try {
     const res = await fetchWithTimeout(
@@ -446,8 +446,8 @@ async function fetchTenantConfigFromSupabase(slug: string): Promise<TenantConfig
           'Content-Type': 'application/json',
           apikey: SUPABASE_ANON_KEY,
           Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-          'Accept-Profile': 'resolutoo',
-          'Content-Profile': 'resolutoo',
+          'Accept-Profile': 'servitrine',
+          'Content-Profile': 'servitrine',
         },
         body: JSON.stringify({ p_slug: slug }),
       },

@@ -14,7 +14,7 @@ pub async fn geocode_address(http: &reqwest::Client, address: &str) -> Option<(f
         .get(NOMINATIM_URL)
         .query(&[("q", address), ("format", "json"), ("limit", "1")])
         // Nominatim exige um User-Agent identificável — sem isso rejeita a requisição.
-        .header("User-Agent", "Resolutoo/1.0 (contato via resolutoo.com)")
+        .header("User-Agent", "Servitrine/1.0 (contato via servitrine.pages.dev)")
         .timeout(std::time::Duration::from_secs(5))
         .send()
         .await

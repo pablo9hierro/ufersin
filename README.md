@@ -30,7 +30,7 @@ Landing (/) -> Escolher plano (#planos) -> /cadastro?plano=X (conta + plano já 
 - **Planos**: Essential R$60, Management R$250, Premium R$350 — mesmos
   planos/preços definidos no motor (`ecommerce/backend/migrations/0005_tenancy.sql`).
 - **Pagamento**: Mercado Pago (preapproval / checkout hospedado) é o gateway
-  padrão das assinaturas Resolutoo quando `MP_ACCESS_TOKEN` está setado.
+  padrão das assinaturas Servitrine quando `MP_ACCESS_TOKEN` está setado.
   AbacatePay fica como fallback se só `ABACATEPAY_API_KEY` existir — ver
   `backend/src/gateway.rs`. Sem nenhum token, tudo roda em modo mock.
   Script de smoke: `node scripts/test-mp-subscription.mjs` (token via env).
@@ -56,9 +56,9 @@ node local/setup.mjs down      # para (os dados ficam nos volumes)
 | O quê | Endereço |
 | --- | --- |
 | Plataforma (landing, cadastro, painel do assinante) | http://localhost:5174 |
-| Super Admin (`superadmin@resolutoo.local` / `resolutoo123`) | http://localhost:5174/login |
-| Vitrine demo | http://localhost:5173/?tenant=resolutoo-demo |
-| Painel da loja demo (`admin@resolutoo-demo.com` / `admin123`) | http://localhost:5173/admin/login?tenant=resolutoo-demo |
+| Super Admin (`superadmin@servitrine.local` / `servitrine123`) | http://localhost:5174/login |
+| Vitrine demo | http://localhost:5173/?tenant=servitrine-demo |
+| Painel da loja demo (`admin@servitrine-demo.com` / `admin123`) | http://localhost:5173/admin/login?tenant=servitrine-demo |
 | Supabase Studio / e-mails locais | http://localhost:54323 / http://localhost:54324 |
 | APIs (Swagger) | http://localhost:4000/api/docs , http://localhost:4001/api/docs |
 
@@ -86,12 +86,12 @@ A 99Entrega não tem API pública: o modo real recusa até haver contrato.
 
 No painel da loja, **Ferramentas → Assistente (MCP)** cria um token com permissões.
 HTTP: `POST http://localhost:4000/mcp` com `Authorization: Bearer <token>`.
-stdio: `node mcp/stdio.mjs` com `RESOLUTOO_MCP_TOKEN` no ambiente.
+stdio: `node mcp/stdio.mjs` com `SERVITRINE_MCP_TOKEN` no ambiente.
 Conectar ao ChatGPT exige publicar o motor em HTTPS e um fluxo OAuth, ainda não feito.
 
 ## Deploy
 
-Os arquivos em `.github/workflows/`, `hetzner/` e `*/vercel.json` são do deploy
+Os arquivos em `.github/workflows/` e `*/vercel.json` são do deploy
 anterior e não foram testados nesta recuperação.
 
 ## O que ainda falta

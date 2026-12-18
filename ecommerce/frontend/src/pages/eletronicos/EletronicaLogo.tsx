@@ -24,12 +24,12 @@ export default function EletronicaLogo({
   // Item 5 da auditoria de demo: sem nome customizado (demo/tenant que
   // ainda não passou pelo onboarding), usa a marca real em SVG
   // (assets/brand/logo-eletronica.svg, commit 3a91589) em vez do texto
-  // genérico "RESOLUTOO" -- lojista com nome próprio continua vendo o
-  // texto com o nome dele (gradiente), sem imagem fixa "Resolutoo".
+  // genérico "SERVITRINE" -- lojista com nome próprio continua vendo o
+  // texto com o nome dele (gradiente), sem imagem fixa "Servitrine".
   if (!name?.trim()) {
     return (
       <div className={`flex flex-col leading-none ${className}`}>
-        <img src="/brand/logo-eletronica.svg" alt="Resolutoo Assistência" className={`${s.img} w-auto object-contain`} />
+        <img src="/brand/logo-eletronica.svg" alt="Servitrine Assistência" className={`${s.img} w-auto object-contain`} />
         {showTagline && (
           <span className={`${s.tag} font-medium tracking-[0.25em] uppercase mt-1 ${light ? 'text-[#8b8b94]' : 'text-[#d4d4d8]/60'}`}>
             Assistência Técnica Especializada
@@ -38,7 +38,7 @@ export default function EletronicaLogo({
       </div>
     )
   }
-  const [first, ...rest] = (name?.trim() || 'RESOLUTOO').split(/\s+/)
+  const [first, ...rest] = (name?.trim() || 'SERVITRINE').split(/\s+/)
   const restLabel = rest.length > 0 ? ` ${rest.join(' ')}` : ''
   return (
     <div className={`flex flex-col leading-none ${className}`}>

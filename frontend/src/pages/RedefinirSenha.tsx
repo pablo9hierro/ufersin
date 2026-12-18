@@ -35,7 +35,7 @@ export default function RedefinirSenha() {
         const msg =
           syncErr instanceof ApiError
             ? syncErr.message
-            : 'Senha do Resolutoo atualizada, mas não sincronizou com o painel da loja. Tente de novo ou use Trocar senha no Meu plano.'
+            : 'Senha do Servitrine atualizada, mas não sincronizou com o painel da loja. Tente de novo ou use Trocar senha no Meu plano.'
         throw new Error(msg)
       }
       const dest = await resolveSessionHome()
@@ -64,10 +64,10 @@ export default function RedefinirSenha() {
       >
         <div className="text-center mb-8">
           <Link to="/" className="text-2xl font-black uf-text">
-            Resolutoo
+            Servitrine
           </Link>
           <p className="text-uf-silver-dim text-sm mt-2">
-            Escolha sua nova senha (Resolutoo + painel da loja).
+            Escolha sua nova senha (Servitrine + painel da loja).
           </p>
         </div>
 

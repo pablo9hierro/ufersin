@@ -78,7 +78,7 @@ async fn bill_due_subscribers(state: &AppState) -> Result<(), crate::error::AppE
 
     for sub in due {
         let cycle = BillingCycle::parse(&sub.billing_cycle).unwrap_or(BillingCycle::Mensal);
-        let reason = format!("Renovação Resolutoo ({}/{}) — {}", sub.plan_code, cycle.as_str(), sub.loja_nome.trim());
+        let reason = format!("Renovação Servitrine ({}/{}) — {}", sub.plan_code, cycle.as_str(), sub.loja_nome.trim());
 
         // Cobrança automática só via Pix -- não existe cartão salvo (o
         // fluxo on-site nunca guarda token de cartão), então cartão exigiria

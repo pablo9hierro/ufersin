@@ -9,7 +9,7 @@
 //!   em `subscribers.plataforma_credenciais`. Usada pelo ecommerce/backend
 //!   (Pix/cartão da loja), nunca pela cobrança de assinatura.
 //! - **Plataforma** (`oauth_start_platform`/`oauth_disconnect_platform`,
-//!   `AuthSuperadmin`): conecta a conta Mercado Pago DA PRÓPRIA RESOLUTOO —
+//!   `AuthSuperadmin`): conecta a conta Mercado Pago DA PRÓPRIA SERVITRINE —
 //!   recebe as ASSINATURAS que os lojistas pagam pro plano. Grava em
 //!   `platform_payment_credentials` (linha única) e atualiza
 //!   `state.mp_token` em memória na hora (sem precisar reiniciar o backend)
@@ -238,11 +238,11 @@ pub async fn oauth_simulated(State(state): State<AppState>, Query(q): Query<OAut
 }
 
 // ---------------------------------------------------------------------
-// Fluxo PLATAFORMA — conta da própria Resolutoo, recebe as assinaturas.
+// Fluxo PLATAFORMA — conta da própria Servitrine, recebe as assinaturas.
 // ---------------------------------------------------------------------
 
 /// Autenticado (superadmin) — mesma ideia do fluxo do lojista, mas pra
-/// conta da própria Resolutoo (recebe as assinaturas dos lojistas).
+/// conta da própria Servitrine (recebe as assinaturas dos lojistas).
 pub async fn oauth_start_platform(
     State(state): State<AppState>,
     AuthSuperadmin(_claims): AuthSuperadmin,

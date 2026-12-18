@@ -1,4 +1,4 @@
--- Horário de funcionamento multi-tenant (Resolutoo). Antes no schema
+-- Horário de funcionamento multi-tenant (Servitrine). Antes no schema
 -- `ufersin` do Supabase — o motor Railway usa tabelas com tenant_id.
 
 CREATE TABLE IF NOT EXISTS store_hours (

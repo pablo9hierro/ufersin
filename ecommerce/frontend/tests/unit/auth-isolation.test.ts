@@ -5,7 +5,7 @@ import { useMotoboyAuth, LOJA_MOTOBOY_AUTH_KEY } from '../../src/store/motoboyAu
 import { useCustomerAuth, LOJA_CUSTOMER_AUTH_KEY } from '../../src/store/customerAuth'
 
 // Regressão: admin/vendedor/motoboy/cliente nunca se contaminam.
-// Também garante namespace `resolutoo_loja_*` (isolado da plataforma).
+// Também garante namespace `servitrine_loja_*` (isolado da plataforma).
 const stores = {
   admin: useAdminAuth,
   vendedor: useVendedorAuth,
@@ -15,10 +15,10 @@ const stores = {
 const customer = { id: 'c1', name: 'Cliente Teste', whatsapp: '83999990000', email: null, birthdate: null }
 
 const PLATFORM_KEYS = [
-  'resolutoo_platform_auth_lojista',
-  'resolutoo_platform_auth_superadmin',
-  'resolutoo-auth-lojista',
-  'resolutoo-auth-superadmin',
+  'servitrine_platform_auth_lojista',
+  'servitrine_platform_auth_superadmin',
+  'servitrine-auth-lojista',
+  'servitrine-auth-superadmin',
   'sb-migkkrwzykpztrakbfij-auth-token',
 ]
 
@@ -33,7 +33,7 @@ function resetAll() {
 describe('isolamento de sessão entre papéis (admin/vendedor/motoboy/cliente)', () => {
   beforeEach(resetAll)
 
-  it('cada store persiste sob chave resolutoo_loja_* distinta', () => {
+  it('cada store persiste sob chave servitrine_loja_* distinta', () => {
     useAdminAuth.getState().login('tok-admin', 'Admin')
     useVendedorAuth.getState().login('tok-vendedor', 'Vendedor')
     useMotoboyAuth.getState().login('tok-motoboy', 'Motoboy')
@@ -103,7 +103,7 @@ describe('isolamento de sessão entre papéis (admin/vendedor/motoboy/cliente)',
     expect(JSON.stringify(vendedorRaw)).not.toContain('tok-admin')
   })
 
-  it('logout do admin não apaga keys da plataforma Resolutoo', () => {
+  it('logout do admin não apaga keys da plataforma Servitrine', () => {
     for (const k of PLATFORM_KEYS) {
       localStorage.setItem(k, JSON.stringify({ keep: true, key: k }))
     }

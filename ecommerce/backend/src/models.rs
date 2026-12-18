@@ -870,7 +870,7 @@ pub struct RequestLocationResult {
 
 #[derive(Debug, Deserialize)]
 pub struct LoginInput {
-    /// Optional store slug (deep link from Resolutoo "Entrar no painel").
+    /// Optional store slug (deep link from Servitrine "Entrar no painel").
     /// When omitted, admin login resolves the tenant from email+password.
     /// Email is unique per tenant (`UNIQUE (tenant_id, email)`); if the same
     /// email+password matches more than one store, the client must pass a slug.

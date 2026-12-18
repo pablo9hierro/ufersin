@@ -248,7 +248,7 @@ export const supabasePublicApi = {
   // precisa da WhatsApp, só alcançável pelo backend Rust — ver
   // api.ts's customerAuth.requestPasswordReset).
   customerAuth: {
-    // resolutoo.customers tem tenant_id (loja dona da conta) -- sem isso,
+    // servitrine.customers tem tenant_id (loja dona da conta) -- sem isso,
     // clientes de lojas diferentes com o mesmo whatsapp colidiam entre si.
     // O front já tem o slug atual (mesmo helper usado pelo resto do app);
     // a função resolve slug -> tenant_id internamente.
