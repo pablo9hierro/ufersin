@@ -206,3 +206,16 @@
   color: var(--uf-blue);
   background: rgba(77, 124, 255, 0.12);
 }
+
+/* Herói sem foto configurada: cor sólida da marca com textura sutil. */
+.u2-hero-fallback {
+  background:
+    radial-gradient(120% 80% at 85% 10%, color-mix(in srgb, var(--uf-purple) 45%, transparent), transparent 60%),
+    radial-gradient(90% 70% at 10% 90%, color-mix(in srgb, var(--uf-blue) 55%, transparent), transparent 65%),
+    var(--uf-surface);
+}
+/* Destaques em pílula, cada um com uma cor da marca. */
+.u2-pill { background: var(--uf-surface); border: 1px solid rgba(255, 255, 255, 0.08); }
+.u2-pill-0 .u2-pill-dot { background: var(--uf-purple); color: #1a0d00; }
+.u2-pill-1 .u2-pill-dot { background: var(--uf-blue); color: #fff; }
+.u2-pill-2 .u2-pill-dot { background: var(--uf-pink); color: #1a0d00; }

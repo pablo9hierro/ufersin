@@ -281,3 +281,20 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .uf-float { animation: none; }
 }
+
+/* Logo sem fundo: o "S" azul-marinho some no escuro, então ganha um contorno
+   claro bem fino e, no herói, um halo suave atrás. */
+.uf-logo-mark {
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 6px rgba(150, 190, 255, 0.28));
+}
+.uf-logo-stage::before {
+  content: '';
+  position: absolute;
+  inset: 4% 2%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(176, 205, 255, 0.55), rgba(110, 160, 255, 0.18) 62%, transparent 100%);
+  filter: blur(26px);
+}
+.uf-logo-stage img {
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.9));
+}

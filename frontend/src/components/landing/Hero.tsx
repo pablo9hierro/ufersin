@@ -60,13 +60,13 @@ export default function Hero() {
               custom={2}
               className="relative mx-auto w-full max-w-xl"
             >
-              <div className="rounded-[2rem] bg-white p-3 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.65)] sm:p-5">
+              <div className="uf-logo-stage relative">
                 <img
                   src="/logo-servitrine.webp"
                   alt="Servitrine"
                   width={1200}
-                  height={800}
-                  className="h-auto w-full"
+                  height={769}
+                  className="relative h-auto w-full drop-shadow-[0_24px_40px_rgba(0,0,0,0.55)]"
                   fetchPriority="high"
                 />
               </div>

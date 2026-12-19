@@ -45,10 +45,9 @@ export default function Navbar() {
           scrolled || menuOpen ? 'uf-glass' : 'border border-transparent'
         }`}
       >
-        <Link to="/" onClick={() => setMenuOpen(false)} aria-label="Servitrine" className="shrink-0">
-          <span className="flex h-11 items-center rounded-full bg-white px-3">
-            <img src="/logo-servitrine-sm.webp" alt="Servitrine" width={300} height={200} className="h-9 w-auto" />
-          </span>
+        <Link to="/" onClick={() => setMenuOpen(false)} aria-label="Servitrine" className="flex shrink-0 items-center gap-2.5 pl-3">
+          <img src="/logo-servitrine-sm.webp" alt="" width={420} height={269} className="uf-logo-mark h-11 w-auto" />
+          <span className="hidden text-lg font-extrabold tracking-tight sm:inline">Servitrine</span>
         </Link>
 
         <div className="hidden items-center gap-1 rounded-full border border-white/10 bg-black/45 p-1 md:flex">
