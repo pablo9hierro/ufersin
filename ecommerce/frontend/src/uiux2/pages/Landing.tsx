@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from '../../lib/tenantRouter'
-import { MapPin, ShoppingBag, Star, Truck, Wallet, Wrench } from 'lucide-react'
+import { MapPin, ShoppingBag, Wrench } from 'lucide-react'
 import { useStoreStatus } from '../../hooks/useStoreStatus'
 import { useTenantConfig } from '../../hooks/useTenantConfig'
 import { tenantFullAddress, tenantMapsHref, tenantShareLinks } from '../../lib/tenantConfig'
@@ -19,14 +19,14 @@ import { isEssentialStorefront, isDemoModeActive } from '../../lib/demoMode'
 // copy padrão (usado só quando o lojista não personalizou landing_*) tem
 // que pelo menos não falar de comida numa loja de assistência técnica.
 const DESTAQUES_ECOMMERCE = [
-  { icon: Truck, title: 'Entrega rápida', desc: 'Pedido pronto em até 20 minutos' },
-  { icon: Wallet, title: 'Pague com Pix', desc: 'Aprovação na hora, sem complicação' },
-  { icon: Star, title: '4,9 de avaliação', desc: 'O point mais pedido da cidade' },
+  { title: 'Chega em 20 minutos', desc: 'Dentro do raio de entrega da loja' },
+  { title: 'Pix na hora', desc: 'O pedido entra assim que o pagamento cai' },
+  { title: 'Retire no balcão', desc: 'Se preferir, é só avisar no pedido' },
 ]
 const DESTAQUES_ELETRONICOS = [
-  { icon: Wrench, title: 'Assistência rápida', desc: 'Diagnóstico e orçamento na hora' },
-  { icon: Wallet, title: 'Pague com Pix', desc: 'Aprovação na hora, sem complicação' },
-  { icon: Star, title: '4,9 de avaliação', desc: 'Confiança de quem já foi atendido' },
+  { title: 'Orçamento no mesmo dia', desc: 'Você recebe o diagnóstico antes de aprovar' },
+  { title: 'Peça com garantia', desc: 'A garantia vai registrada na ordem de serviço' },
+  { title: 'Acompanhe pelo site', desc: 'Veja o status do conserto sem ligar' },
 ]
 
 export default function Uiux2Landing() {
@@ -40,10 +40,10 @@ export default function Uiux2Landing() {
   const closed = !!openState && !openState.open
   const closedMsg = storeStatus && closed ? closedStoreMessage(storeStatus) : ''
   const isEletronicos = tenantConfig?.vertical === 'eletronicos'
-  const defaultBadge = isEletronicos ? 'Assistência técnica de confiança' : 'Feito na hora, todo dia'
-  const defaultHeadline = isEletronicos ? 'Seu aparelho no melhor cuidado' : 'Essa vitrine já é sua'
+  const defaultBadge = ''
+  const defaultHeadline = isEletronicos ? 'Conserto de celular e eletrônicos, com garantia' : 'Essa vitrine já é sua'
   const defaultSub = isEletronicos
-    ? 'Reparo e manutenção de celulares e eletrônicos, com peça e garantia. Peça pelo site ou chama a gente no WhatsApp.'
+    ? 'Trocamos tela, bateria e conector na hora. Abra uma ordem de serviço pelo site ou chame no WhatsApp.'
     : 'Essa foto e esse texto são só exemplo — no seu painel você troca tudo pela cara da sua loja em minutos.'
   const badge = tenantConfig?.landing_badge?.trim() || defaultBadge
   const headline = tenantConfig?.landing_headline?.trim() || defaultHeadline
@@ -71,13 +71,15 @@ export default function Uiux2Landing() {
             <span className="u2-mesh-blob u2-mesh-blob-c" />
           </div>
           <div className="relative z-[1] px-4 sm:px-8 pt-8 pb-16 text-center max-w-2xl mx-auto">
-            <span
-              data-cms-editable="badge"
-              data-cms-default={defaultBadge}
-              className="u2-badge inline-flex px-3 py-1.5 text-xs font-bold mb-4"
-            >
-              {badge}
-            </span>
+            {(badge || isDemoModeActive()) && (
+              <span
+                data-cms-editable="badge"
+                data-cms-default={defaultBadge}
+                className="u2-badge inline-flex px-3 py-1.5 text-xs font-bold mb-4"
+              >
+                {badge || 'Selo opcional'}
+              </span>
+            )}
             <h1
               data-cms-editable="headline"
               data-cms-default={defaultHeadline}
@@ -118,28 +120,23 @@ export default function Uiux2Landing() {
               </button>
             </div>
 
-            <div className="grid sm:grid-cols-3 gap-3 text-left mb-8">
+            <dl className="grid divide-y divide-white/10 border-y border-white/10 text-left mb-8 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
               {DESTAQUES.map((d, i) => {
                 const h = tenantConfig?.landing_highlights?.[i]
                 const title = h?.title?.trim() || d.title
                 const desc = h?.desc?.trim() || d.desc
                 return (
-                  <div key={i} className="u2-card p-4 flex items-center gap-3">
-                    <span className="u2-badge w-10 h-10 flex items-center justify-center shrink-0 !rounded-xl">
-                      <d.icon className="w-4 h-4" />
-                    </span>
-                    <div>
-                      <p data-cms-editable={`highlight:${i}:title`} data-cms-default={d.title} className="font-bold text-sm">
-                        {title}
-                      </p>
-                      <p data-cms-editable={`highlight:${i}:desc`} data-cms-default={d.desc} className="text-xs u2-dim">
-                        {desc}
-                      </p>
-                    </div>
+                  <div key={i} className="px-4 py-4">
+                    <dt data-cms-editable={`highlight:${i}:title`} data-cms-default={d.title} className="font-bold text-sm">
+                      {title}
+                    </dt>
+                    <dd data-cms-editable={`highlight:${i}:desc`} data-cms-default={d.desc} className="mt-1 text-xs u2-dim">
+                      {desc}
+                    </dd>
                   </div>
                 )
               })}
-            </div>
+            </dl>
             {isDemoModeActive() && (
               <p className="text-xs u2-dim mb-6 -mt-4">Esses destaques também são exemplo — troque pelos da sua loja no painel.</p>
             )}

@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 @theme {
-  --color-son-black: #081912;
-  --color-son-surface: #0f2b1d;
-  --color-son-surface-light: #1a4530;
-  --color-son-orange: #e08a3a;
-  --color-son-pink: #d5aa45;
-  --color-son-purple: #b57c27;
-  --color-son-gold: #ffd23d;
-  --color-son-silver: #ece4cf;
-  --color-son-silver-dim: #a79b7f;
+  --color-son-black: #060b17;
+  --color-son-surface: #0d1526;
+  --color-son-surface-light: #16213a;
+  --color-son-orange: #ff8a1f;
+  --color-son-pink: #ffb04d;
+  --color-son-purple: #3b86ff;
+  --color-son-gold: #ffb04d;
+  --color-son-silver: #f1f5ff;
+  --color-son-silver-dim: #9aa8c7;
 
   --font-sans: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
@@ -215,7 +215,7 @@ body,
 
 body {
   margin: 0;
-  background: radial-gradient(120% 120% at 50% -10%, #173d28 0%, #081912 55%), var(--background);
+  background: radial-gradient(120% 120% at 50% -10%, #11224a 0%, #060b17 55%), var(--background);
   background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-sans);
@@ -238,7 +238,7 @@ a {
 
 ::selection {
   background: var(--color-son-pink);
-  color: #081912;
+  color: #060b17;
 }
 
 .sunset-text {
@@ -277,7 +277,7 @@ a {
 }
 
 .glass {
-  background: rgba(15, 43, 29, 0.65);
+  background: rgba(13, 21, 38, 0.65);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.06);
@@ -304,7 +304,7 @@ a {
     @apply font-semibold py-3 px-6 rounded-2xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 hover:brightness-110 hover:scale-[1.02] active:scale-[0.98];
     background: linear-gradient(135deg, var(--color-son-orange), var(--color-son-pink) 55%, var(--color-son-purple));
     box-shadow: 0 0 8px 0 rgba(242, 193, 78, 0.16);
-    color: #081912;
+    color: #060b17;
   }
 
   .btn-secondary {
@@ -352,7 +352,7 @@ a {
   color: rgba(255, 255, 255, 0.55);
 }
 .sunset-checkout-input:focus::placeholder {
-  color: rgba(8, 25, 18, 0.6);
+  color: rgba(6, 11, 23, 0.6);
 }
 
 /* Botão que abre a lista de cupons exclusivos do cliente no checkout —
@@ -587,7 +587,7 @@ a {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(8, 25, 18, 0.8), rgba(8, 25, 18, 0.05) 55%);
+  background: linear-gradient(to top, rgba(6, 11, 23, 0.8), rgba(6, 11, 23, 0.05) 55%);
 }
 .sunset-jcard-screen::before {
   content: '';
@@ -706,7 +706,7 @@ a {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(8, 25, 18, 0.88) 0%, rgba(8, 25, 18, 0.2) 45%, transparent 72%);
+  background: linear-gradient(to top, rgba(6, 11, 23, 0.88) 0%, rgba(6, 11, 23, 0.2) 45%, transparent 72%);
 }
 .sunset-slide-card-footer {
   position: relative;
@@ -934,7 +934,7 @@ a {
 }
 .sunset-search-trigger:hover input::placeholder,
 .sunset-search-trigger.is-open input::placeholder {
-  color: rgba(8, 25, 18, 0.65);
+  color: rgba(6, 11, 23, 0.65);
 }
 .sunset-search-trigger:hover svg,
 .sunset-search-trigger.is-open svg {
@@ -1068,7 +1068,7 @@ a {
   background-repeat: no-repeat;
   background-position: center;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 140 120' width='140' height='120' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='35' y1='90' x2='110' y2='90' /%3E%3Cline x1='40' y1='90' x2='50' y2='70' /%3E%3Cpolyline points='10,15 25,15 40,30' /%3E%3Cline x1='40' y1='30' x2='50' y2='70' /%3E%3Cline x1='68' y1='30' x2='71' y2='70' /%3E%3Cline x1='96' y1='30' x2='93' y2='70' /%3E%3Cline x1='125' y1='30' x2='115' y2='70' /%3E%3Cline x1='40' y1='30' x2='125' y2='30' /%3E%3Cline x1='43' y1='43' x2='122' y2='43' /%3E%3Cline x1='47' y1='57' x2='118' y2='57' /%3E%3Cline x1='50' y1='70' x2='115' y2='70' /%3E%3Ccircle cx='45' cy='105' r='8' /%3E%3Ccircle cx='105' cy='105' r='8' /%3E%3C/g%3E%3C/svg%3E");
-  filter: drop-shadow(0 0 1.5px #081912) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 0 1.5px #060b17) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
   animation: sunset-cart-bounce 0.8s ease-in-out infinite;
   animation-delay: 0.2s;
 }

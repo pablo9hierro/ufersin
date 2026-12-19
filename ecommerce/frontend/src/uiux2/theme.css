@@ -17,14 +17,14 @@
  * glass) -- nunca um "despeje cru" da cor escolhida.
  */
 .u2-page {
-  --uf-black: #06070d;
-  --uf-surface: #10131f;
-  --uf-surface-light: #1a1f33;
-  --uf-blue: var(--tenant-accent-1, #4d7cff);
-  --uf-purple: var(--tenant-accent-2, #8b5cf6);
-  --uf-pink: var(--tenant-accent-3, #ec4899);
-  --uf-silver: #eef0fa;
-  --uf-silver-dim: #97a0c2;
+  --uf-black: #060b17;
+  --uf-surface: #0d1526;
+  --uf-surface-light: #16213a;
+  --uf-blue: var(--tenant-accent-1, #3b86ff);
+  --uf-purple: var(--tenant-accent-2, #ff8a1f);
+  --uf-pink: var(--tenant-accent-3, #ffb04d);
+  --uf-silver: #f1f5ff;
+  --uf-silver-dim: #9aa8c7;
 
   position: relative;
   background: var(--uf-black);
@@ -61,7 +61,7 @@
   top: -9rem;
   left: -7rem;
   background: var(--uf-blue);
-  opacity: 0.32;
+  opacity: 0.16;
 }
 .u2-mesh-blob-b {
   width: 22rem;
@@ -125,9 +125,9 @@
 /* Botão primário: gradiente azul→roxo, idêntico ao .btn-primary do painel
    real da Ufersin -- é O elemento mais reconhecível da marca. */
 .u2-btn-primary {
-  background: linear-gradient(135deg, var(--uf-blue), var(--uf-purple));
-  color: #fff;
-  border-radius: 14px;
+  background: var(--uf-purple);
+  color: #1a0d00;
+  border-radius: 999px;
   font-weight: 700;
   transition: opacity 0.15s ease, transform 0.15s ease;
 }
@@ -159,7 +159,7 @@
    do "como funciona" do site real -- o elemento mais "ícone de marca"
    que a Ufersin tem, reaproveitado aqui como selo padrão. */
 .u2-badge {
-  background: linear-gradient(135deg, var(--uf-blue), var(--uf-purple));
+  background: var(--uf-blue);
   color: #fff;
   border-radius: 999px;
   font-weight: 700;
@@ -193,10 +193,7 @@
    background em cima de currentColor apagaria qualquer stroke). Aplicado
    pontualmente no destaque do título da Home e na wordmark do cabeçalho. */
 .u2-gradient-text {
-  background: linear-gradient(135deg, var(--uf-blue), var(--uf-pink));
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
+  color: var(--uf-purple);
   font-weight: 800;
 }
 

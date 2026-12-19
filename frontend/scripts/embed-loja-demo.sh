@@ -40,3 +40,11 @@ rm -rf "$LOJA_OUT"
 mkdir -p "$(dirname "$LOJA_OUT")"
 cp -R "$LOJA_SRC/dist" "$LOJA_OUT"
 echo "✓ Loja demo pronta em $LOJA_OUT"
+
+# A vitrine pede /brand/* na raiz do domínio (logo e hero da demo), mas o motor
+# fica embutido sob /loja/. Publica também na raiz do site.
+if [ -d "$LOJA_SRC/public/brand" ]; then
+  rm -rf "$FRONTEND_DIR/public/brand"
+  cp -R "$LOJA_SRC/public/brand" "$FRONTEND_DIR/public/brand"
+  echo "✓ /brand copiado para a raiz"
+fi

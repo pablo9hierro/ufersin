@@ -97,7 +97,7 @@ export default function FiveInOne() {
             </div>
             <div className="flex items-center justify-between mt-4 pt-4 border-t border-white/10">
               <p className="font-bold">1 painel só, tudo integrado</p>
-              <p className="font-mono font-bold text-emerald-400">a partir de R$ 97/mês</p>
+              <p className="font-mono font-bold text-emerald-400">R$ 97/mês</p>
             </div>
             <p className="text-xs text-uf-silver-dim mt-3">
               <CmsText contentKey="fiveinone.commission">

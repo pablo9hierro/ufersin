@@ -22,21 +22,21 @@ export default function DemoExperience() {
   const role = roleFromPath(location.pathname)
 
   const planoFromQuery = searchParams.get('plano')
-  const rawPlano = planoParam || planoFromQuery || 'essential'
+  const rawPlano = planoParam || planoFromQuery || 'premium'
   const plano = PLAN_ORDER.includes(rawPlano as PlanoCode) ? (rawPlano as PlanoCode) : null
 
   if (!role || !plano) {
     return <Navigate to="/demo" replace />
   }
 
-  // Canonicaliza `/demo/admin?plano=essential` → `/demo/admin/essential`
+  // Canonicaliza `/demo/admin?plano=essential` → `/demo/admin/premium`
   if (!planoParam && planoFromQuery) {
     return <Navigate to={`/demo/${role}/${plano}`} replace />
   }
 
-  // `/demo/admin` sem plano → `/demo/admin/essential`
+  // `/demo/admin` sem plano → `/demo/admin/premium`
   if (!planoParam && !planoFromQuery) {
-    return <Navigate to={`/demo/${role}/essential`} replace />
+    return <Navigate to={`/demo/${role}/premium`} replace />
   }
 
   const src = demoEntrarUrl(role, plano)
