@@ -1,0 +1,11 @@
+{
+  "name": "servitrine-keepalive",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-16",
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "vars": {
+    "API_URL": "https://servitrine-api.onrender.com",
+    "SUPABASE_URL": "https://lmitymiwamrwidmbhvvj.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_va66g2fK0hRnM4YWMOFWZw_PEIAfXrK"
+  }
+}
