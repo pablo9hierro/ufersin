@@ -19,6 +19,7 @@ import DemoPaletteSwitcher from './components/theme/DemoPaletteSwitcher'
 import './uiux2/theme.css'
 import './uiux3/theme.css'
 import './uiux4/theme.css'
+import './uiux5/theme.css'
 // Layouts de staff (admin/vendedor/motoboy/cozinha) NUNCA rodam pra quem
 // visita a vitrine pública -- lazy igual as páginas abaixo, senão todo
 // cliente final baixa AdminLayout (632 linhas + adminService +
@@ -127,6 +128,21 @@ const Uiux4Historico = lazyWithReload(() => import('./uiux4/pages/Historico'))
 const Uiux4Banner = lazyWithReload(() => import('./uiux4/pages/Banner'))
 const Uiux4BannerCheckout = lazyWithReload(() => import('./uiux4/pages/BannerCheckout'))
 const Uiux4Pagamento = lazyWithReload(() => import('./uiux4/pages/Pagamento'))
+const Uiux5ServicoDetalhe = lazyWithReload(() => import('./uiux5/pages/ServicoDetalhe'))
+const Uiux5ServicosCatalogo = lazyWithReload(() => import('./uiux5/pages/ServicosCatalogo'))
+const Uiux5Landing = lazyWithReload(() => import('./uiux5/pages/Landing'))
+const Uiux5Catalogo = lazyWithReload(() => import('./uiux5/pages/Catalogo'))
+const Uiux5ProdutoDetalhe = lazyWithReload(() => import('./uiux5/pages/ProdutoDetalhe'))
+const Uiux5Carrinho = lazyWithReload(() => import('./uiux5/pages/Carrinho'))
+const Uiux5Checkout = lazyWithReload(() => import('./uiux5/pages/Checkout'))
+const Uiux5Consultar = lazyWithReload(() => import('./uiux5/pages/Consultar'))
+const Uiux5RecuperarSenha = lazyWithReload(() => import('./uiux5/pages/RecuperarSenha'))
+const Uiux5Favoritos = lazyWithReload(() => import('./uiux5/pages/Favoritos'))
+const Uiux5Cupons = lazyWithReload(() => import('./uiux5/pages/Cupons'))
+const Uiux5Historico = lazyWithReload(() => import('./uiux5/pages/Historico'))
+const Uiux5Banner = lazyWithReload(() => import('./uiux5/pages/Banner'))
+const Uiux5BannerCheckout = lazyWithReload(() => import('./uiux5/pages/BannerCheckout'))
+const Uiux5Pagamento = lazyWithReload(() => import('./uiux5/pages/Pagamento'))
 
 type LazyPage = LazyExoticComponent<ComponentType>
 
@@ -169,7 +185,7 @@ function TenantBootstrap() {
   return null
 }
 
-// ÚNICOS estilos de vitrine Servitrine: ufersin | burgerbite | burgerhouse
+// ÚNICOS estilos de vitrine Servitrine: ufersin | burgerbite | burgerhouse | editorial
 // (os 3 botões do DemoPaletteSwitcher). Padrão = ufersin (1º botão).
 // Layout Sunset / pôr-do-sol foi REMOVIDO — não é fallback.
 function DemoBrandScope() {
@@ -255,7 +271,7 @@ function EletronicaStorefrontRedirect({ slug }: { slug: string }) {
 function resolveStorefrontStyle(demoStyle: LayoutStyle, tenantStyle: string | undefined): LayoutStyle {
   // Tenant real: layout_style do onboarding/Meu plano manda — nunca o zustand da demo.
   if (resolveTenantSlug()) {
-    if (tenantStyle === 'burgerbite' || tenantStyle === 'burgerhouse' || tenantStyle === 'ufersin') {
+    if (tenantStyle === 'burgerbite' || tenantStyle === 'burgerhouse' || tenantStyle === 'editorial' || tenantStyle === 'ufersin') {
       return tenantStyle
     }
     return 'ufersin'
@@ -268,12 +284,15 @@ function StyleAware({
   ufersin: Ufersin,
   burgerbite: Burgerbite,
   burgerhouse: Burgerhouse,
+  editorial: Editorial,
   eletronica,
   skipVenderExternamenteGate = false,
 }: {
   ufersin: LazyPage
   burgerbite: LazyPage
   burgerhouse: LazyPage
+  /** Tema Editorial (uiux5). */
+  editorial: LazyPage
   /** Página nativa própria do ramo eletrônica pra esta rota (identidade
    * visual própria, nunca um dos 3 temas de ecommerce acima). Enquanto uma
    * rota não tem página nativa ainda, `undefined` mantém o redirect pro
@@ -294,7 +313,7 @@ function StyleAware({
   // Demo pública (sem ?tenant=): seletor local.
   if (!slug && isDemoModeActive()) {
     const style = resolveStorefrontStyle(demoStyle, undefined)
-    const Page = style === 'burgerbite' ? Burgerbite : style === 'burgerhouse' ? Burgerhouse : Ufersin
+    const Page = style === 'burgerbite' ? Burgerbite : style === 'burgerhouse' ? Burgerhouse : style === 'editorial' ? Editorial : Ufersin
     return (
       <Suspense fallback={<StyleLoading />}>
         <Page />
@@ -323,7 +342,7 @@ function StyleAware({
   if (tenantConfig.vender_externamente === false && !skipVenderExternamenteGate) return <LojaSemVendaExterna />
 
   const style = resolveStorefrontStyle(demoStyle, tenantConfig.layout_style)
-  const Page = style === 'burgerbite' ? Burgerbite : style === 'burgerhouse' ? Burgerhouse : Ufersin
+  const Page = style === 'burgerbite' ? Burgerbite : style === 'burgerhouse' ? Burgerhouse : style === 'editorial' ? Editorial : Ufersin
   return (
     <Suspense fallback={<StyleLoading />}>
       <Page />
@@ -343,31 +362,31 @@ export default function App() {
         <Routes>
           <Route
             path="/"
-            element={<StyleAware ufersin={Uiux2Landing} burgerbite={Uiux3Landing} burgerhouse={Uiux4Landing} eletronica={EletronicaHome} />}
+            element={<StyleAware ufersin={Uiux2Landing} burgerbite={Uiux3Landing} burgerhouse={Uiux4Landing} editorial={Uiux5Landing} eletronica={EletronicaHome} />}
           />
           <Route path="/demo-entrar" element={<DemoEntrar />} />
-          <Route path="/catalogo" element={<StyleAware ufersin={Uiux2Catalogo} burgerbite={Uiux3Catalogo} burgerhouse={Uiux4Catalogo} eletronica={EletronicaLoja} />} />
-          <Route path="/produto/:id" element={<StyleAware ufersin={Uiux2ProdutoDetalhe} burgerbite={Uiux3ProdutoDetalhe} burgerhouse={Uiux4ProdutoDetalhe} />} />
-          <Route path="/servico/:id" element={<StyleAware ufersin={Uiux2ServicoDetalhe} burgerbite={Uiux3ServicoDetalhe} burgerhouse={Uiux4ServicoDetalhe} />} />
-          <Route path="/servicos" element={<StyleAware ufersin={Uiux2ServicosCatalogo} burgerbite={Uiux3ServicosCatalogo} burgerhouse={Uiux4ServicosCatalogo} eletronica={Uiux2ServicosCatalogo} />} />
+          <Route path="/catalogo" element={<StyleAware ufersin={Uiux2Catalogo} burgerbite={Uiux3Catalogo} burgerhouse={Uiux4Catalogo} editorial={Uiux5Catalogo} eletronica={EletronicaLoja} />} />
+          <Route path="/produto/:id" element={<StyleAware ufersin={Uiux2ProdutoDetalhe} burgerbite={Uiux3ProdutoDetalhe} burgerhouse={Uiux4ProdutoDetalhe} editorial={Uiux5ProdutoDetalhe} />} />
+          <Route path="/servico/:id" element={<StyleAware ufersin={Uiux2ServicoDetalhe} burgerbite={Uiux3ServicoDetalhe} burgerhouse={Uiux4ServicoDetalhe} editorial={Uiux5ServicoDetalhe} />} />
+          <Route path="/servicos" element={<StyleAware ufersin={Uiux2ServicosCatalogo} burgerbite={Uiux3ServicosCatalogo} burgerhouse={Uiux4ServicosCatalogo} editorial={Uiux5ServicosCatalogo} eletronica={Uiux2ServicosCatalogo} />} />
           {/* Cart/checkout do ramo eletrônica reaproveita a tela genérica (ufersin) --
               real, funcional, sem inventar UI nova; não existe checkout próprio do
               vrtech pra migrar (o vrtech original nunca teve checkout de produto). */}
-          <Route path="/carrinho" element={<StyleAware ufersin={Uiux2Carrinho} burgerbite={Uiux3Carrinho} burgerhouse={Uiux4Carrinho} eletronica={Uiux2Carrinho} />} />
-          <Route path="/checkout" element={<StyleAware ufersin={Uiux2Checkout} burgerbite={Uiux3Checkout} burgerhouse={Uiux4Checkout} eletronica={Uiux2Checkout} />} />
-          <Route path="/banner" element={<StyleAware ufersin={Uiux2Banner} burgerbite={Uiux3Banner} burgerhouse={Uiux4Banner} />} />
-          <Route path="/banner/checkout" element={<StyleAware ufersin={Uiux2BannerCheckout} burgerbite={Uiux3BannerCheckout} burgerhouse={Uiux4BannerCheckout} />} />
-          <Route path="/pagamento/:orderId" element={<StyleAware ufersin={Uiux2Pagamento} burgerbite={Uiux3Pagamento} burgerhouse={Uiux4Pagamento} skipVenderExternamenteGate />} />
+          <Route path="/carrinho" element={<StyleAware ufersin={Uiux2Carrinho} burgerbite={Uiux3Carrinho} burgerhouse={Uiux4Carrinho} editorial={Uiux5Carrinho} eletronica={Uiux2Carrinho} />} />
+          <Route path="/checkout" element={<StyleAware ufersin={Uiux2Checkout} burgerbite={Uiux3Checkout} burgerhouse={Uiux4Checkout} editorial={Uiux5Checkout} eletronica={Uiux2Checkout} />} />
+          <Route path="/banner" element={<StyleAware ufersin={Uiux2Banner} burgerbite={Uiux3Banner} burgerhouse={Uiux4Banner} editorial={Uiux5Banner} />} />
+          <Route path="/banner/checkout" element={<StyleAware ufersin={Uiux2BannerCheckout} burgerbite={Uiux3BannerCheckout} burgerhouse={Uiux4BannerCheckout} editorial={Uiux5BannerCheckout} />} />
+          <Route path="/pagamento/:orderId" element={<StyleAware ufersin={Uiux2Pagamento} burgerbite={Uiux3Pagamento} burgerhouse={Uiux4Pagamento} editorial={Uiux5Pagamento} skipVenderExternamenteGate />} />
           <Route
             path="/consultar"
-            element={<StyleAware ufersin={Uiux2Consultar} burgerbite={Uiux3Consultar} burgerhouse={Uiux4Consultar} eletronica={EletronicaConsultar} />}
+            element={<StyleAware ufersin={Uiux2Consultar} burgerbite={Uiux3Consultar} burgerhouse={Uiux4Consultar} editorial={Uiux5Consultar} eletronica={EletronicaConsultar} />}
           />
           <Route path="/catalogo-servico" element={<EletronicaCatalogoServico />} />
-          <Route path="/recuperar-senha" element={<StyleAware ufersin={Uiux2RecuperarSenha} burgerbite={Uiux3RecuperarSenha} burgerhouse={Uiux4RecuperarSenha} />} />
-          <Route path="/cliente/favoritos" element={<StyleAware ufersin={Uiux2Favoritos} burgerbite={Uiux3Favoritos} burgerhouse={Uiux4Favoritos} />} />
-          <Route path="/cliente/cupons" element={<StyleAware ufersin={Uiux2Cupons} burgerbite={Uiux3Cupons} burgerhouse={Uiux4Cupons} />} />
+          <Route path="/recuperar-senha" element={<StyleAware ufersin={Uiux2RecuperarSenha} burgerbite={Uiux3RecuperarSenha} burgerhouse={Uiux4RecuperarSenha} editorial={Uiux5RecuperarSenha} />} />
+          <Route path="/cliente/favoritos" element={<StyleAware ufersin={Uiux2Favoritos} burgerbite={Uiux3Favoritos} burgerhouse={Uiux4Favoritos} editorial={Uiux5Favoritos} />} />
+          <Route path="/cliente/cupons" element={<StyleAware ufersin={Uiux2Cupons} burgerbite={Uiux3Cupons} burgerhouse={Uiux4Cupons} editorial={Uiux5Cupons} />} />
           <Route path="/cliente/resgatarcupom" element={<TenantNavigate to="/cliente/cupons" replace />} />
-          <Route path="/cliente/historico" element={<StyleAware ufersin={Uiux2Historico} burgerbite={Uiux3Historico} burgerhouse={Uiux4Historico} />} />
+          <Route path="/cliente/historico" element={<StyleAware ufersin={Uiux2Historico} burgerbite={Uiux3Historico} burgerhouse={Uiux4Historico} editorial={Uiux5Historico} />} />
 
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin-eletronica" element={<EletronicaAdminLayout />}>

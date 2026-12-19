@@ -1,0 +1,311 @@
+/*
+ * Estilo de vitrine "Editorial" -- referência: loja CH Pratas. Fundo quase
+ * preto, UM acento (vermelho por padrão, troca pela cor da loja), títulos
+ * condensados enormes em caixa alta, rótulos técnicos em fonte mono,
+ * botões entre colchetes, linhas finas no lugar de cartões, cantos retos.
+ * Classes próprias (u5-*): não compartilha nada com uiux2/3/4.
+ */
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/600.css';
+
+.u5-page {
+  --u5-black: #070707;
+  --u5-surface: #0f0f10;
+  --u5-surface-light: #18181a;
+  --u5-orange: var(--tenant-accent-1, #e3262f);
+  --u5-orange-soft: var(--tenant-accent-2, #9e1b22);
+  --u5-orange-pale: var(--tenant-accent-3, #ff6b6b);
+  --u5-white: #f1f1ef;
+  --u5-gray: #8b8b88;
+  --u5-line: rgba(255, 255, 255, 0.12);
+  --u5-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --u5-display-font: 'Archivo Variable', 'Archivo', 'Arial Narrow', sans-serif;
+
+  position: relative;
+  background: var(--u5-black);
+  color: var(--u5-white);
+  color-scheme: dark;
+  min-height: 100vh;
+  font-family: 'Archivo Variable', 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+.u5-page ::selection {
+  background: var(--u5-orange);
+  color: #fff;
+}
+
+/* Título condensado gigante. */
+.u5-display {
+  font-family: var(--u5-display-font);
+  font-stretch: 70%;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  line-height: 0.9;
+  text-wrap: balance;
+}
+.u5-display-accent {
+  color: var(--u5-orange);
+}
+
+/* Rótulo técnico em mono: "LOJA / CATEGORIA / REF 003", "ESTOQUE AO VIVO". */
+.u5-label {
+  font-family: var(--u5-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--u5-gray);
+}
+.u5-label-accent {
+  color: var(--u5-orange);
+}
+.u5-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--u5-orange);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--u5-orange) 22%, transparent);
+}
+
+/* Selo de preço. */
+.u5-tag {
+  background: var(--u5-orange);
+  color: #fff;
+  border-radius: 2px;
+  font-family: var(--u5-mono);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+/* Barra superior: marca centralizada, linha fina embaixo. */
+.u5-topbar {
+  background: color-mix(in srgb, var(--u5-black) 90%, transparent);
+  border-bottom: 1px solid var(--u5-line);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.u5-wordmark {
+  font-family: var(--u5-display-font);
+  font-stretch: 100%;
+  font-weight: 500;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+}
+.u5-icon-btn {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--u5-white);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.u5-icon-btn:hover {
+  background: var(--u5-surface-light);
+}
+.u5-icon-btn.is-active {
+  color: var(--u5-orange);
+}
+
+/* Aba de categoria: texto mono, a ativa ganha sublinhado no acento. */
+.u5-tab {
+  font-family: var(--u5-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--u5-gray);
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.u5-tab.is-active {
+  color: var(--u5-white);
+  border-bottom-color: var(--u5-orange);
+  background: transparent;
+}
+
+/* Navegação inferior. */
+.u5-navstrip {
+  background: color-mix(in srgb, var(--u5-black) 94%, transparent);
+  border-top: 1px solid var(--u5-line);
+}
+.u5-navstrip-item {
+  font-family: var(--u5-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--u5-gray);
+  border-top: 2px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.u5-navstrip-item.is-active {
+  color: var(--u5-white);
+  border-top-color: var(--u5-orange);
+}
+
+/* Produto: foto em retrato com moldura fina; vira acento quando está na sacola. */
+.u5-tile {
+  aspect-ratio: 4 / 5;
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
+  border: 1px solid var(--u5-line);
+  background: radial-gradient(120% 90% at 50% 20%, #1c1c1f 0%, #0a0a0b 70%);
+  transition: border-color 0.2s ease;
+}
+.u5-tile:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.u5-tile.in-cart {
+  border-color: var(--u5-orange);
+}
+.u5-tile img {
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.u5-tile:hover img {
+  transform: scale(1.04);
+}
+.u5-tile-caption {
+  position: absolute;
+  inset: auto 0 0 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0));
+  padding: 2.2rem 0.75rem 0.7rem;
+}
+
+.u5-arrow-btn {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 2px;
+  border: 1px solid var(--u5-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--u5-white);
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.u5-arrow-btn:hover {
+  border-color: var(--u5-orange);
+  color: var(--u5-orange);
+}
+
+/* Botões entre colchetes, texto mono em caixa alta. */
+.u5-btn-primary,
+.u5-btn-secondary,
+.u5-btn-accent {
+  font-family: var(--u5-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  border-radius: 2px;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+.u5-btn-primary {
+  background: var(--u5-white);
+  color: #0a0a0a;
+  border: 1px solid var(--u5-white);
+}
+.u5-btn-primary::before { content: '[\00a0'; }
+.u5-btn-primary::after { content: '\00a0]'; }
+.u5-btn-primary:hover {
+  background: #ffffff;
+}
+.u5-btn-accent {
+  background: var(--u5-orange);
+  color: #fff;
+  border: 1px solid var(--u5-orange);
+}
+.u5-btn-accent:hover {
+  background: color-mix(in srgb, var(--u5-orange) 88%, #fff);
+}
+.u5-btn-primary:active,
+.u5-btn-accent:active {
+  transform: translateY(1px);
+}
+.u5-btn-primary:disabled,
+.u5-btn-accent:disabled {
+  opacity: 0.4;
+}
+.u5-btn-secondary {
+  background: transparent;
+  color: var(--u5-white);
+  border: 1px solid var(--u5-line);
+}
+.u5-btn-secondary:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.u5-panel {
+  background: var(--u5-surface);
+  border: 1px solid var(--u5-line);
+  border-radius: 2px;
+}
+.u5-input {
+  background: transparent;
+  border-radius: 2px;
+  border: 1px solid var(--u5-line);
+  font-family: var(--u5-mono);
+}
+.u5-input:focus {
+  outline: none;
+  border-color: var(--u5-orange);
+}
+.u5-chip {
+  background: var(--u5-orange);
+  color: #fff;
+  border-radius: 2px;
+  font-family: var(--u5-mono);
+  font-weight: 600;
+}
+.u5-rule {
+  border-top: 1px solid var(--u5-line);
+}
+
+.u5-accent {
+  color: var(--u5-orange);
+}
+.u5-dim {
+  color: var(--u5-gray);
+}
+.u5-oncanvas {
+  color: var(--u5-white);
+}
+.u5-oncanvas-dim {
+  color: var(--u5-gray);
+}
+.u5-oncanvas-accent {
+  color: var(--u5-orange);
+  font-weight: 700;
+}
+.u5-price {
+  font-family: var(--u5-mono);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.u5-fab {
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--u5-line);
+  border-radius: 2px;
+}
+
+/* Grão leve por cima do herói. */
+.u5-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.12;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.5) 0.5px, transparent 0.6px);
+  background-size: 3px 3px;
+  mix-blend-mode: overlay;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u5-tile img,
+  .u5-tile:hover img {
+    transition: none;
+    transform: none;
+  }
+}

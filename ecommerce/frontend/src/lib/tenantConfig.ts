@@ -29,7 +29,7 @@ export interface TenantConfig {
    * true quando veio do fluxo OAuth novo. AdminLayout.tsx usa isso pra
    * decidir se o gate de "Mercado Pago desconectado" fica bloqueando. */
   plataforma_oauth: boolean
-  layout_style: 'ufersin' | 'burgerbite' | 'burgerhouse'
+  layout_style: 'ufersin' | 'burgerbite' | 'burgerhouse' | 'editorial'
   /** "ecommerce" ou "eletronicos" — os 3 layout_style hoje são todos temas
    * de food-delivery; usado pra evitar mostrar copy padrão de comida numa
    * loja de outro ramo enquanto não existe tema dedicado (ver Landing.tsx). */
@@ -382,7 +382,7 @@ export function tenantTo(
 }
 
 function normalizeLayoutStyle(v: unknown): TenantConfig['layout_style'] {
-  return v === 'burgerbite' || v === 'burgerhouse' || v === 'ufersin' ? v : 'ufersin'
+  return v === 'burgerbite' || v === 'burgerhouse' || v === 'editorial' || v === 'ufersin' ? v : 'ufersin'
 }
 
 function mapTenantPayload(slug: string, data: Partial<TenantConfig>): TenantConfig {

@@ -15,7 +15,8 @@ import { persist } from 'zustand/middleware'
 // Sunset ainda existe no código (StyleAware em App.tsx cai nele fora do
 // modo demonstração, é o site de produção de verdade), só não é mais
 // selecionável aqui. Só tem efeito em modo demonstração.
-export type LayoutStyle = 'ufersin' | 'burgerbite' | 'burgerhouse'
+// 'editorial' = tema Editorial (pasta src/uiux5/), estilo loja de marca.
+export type LayoutStyle = 'ufersin' | 'burgerbite' | 'burgerhouse' | 'editorial'
 
 interface LayoutStyleState {
   style: LayoutStyle

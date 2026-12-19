@@ -262,7 +262,7 @@ export interface MeResponse {
   has_plataforma_credenciais: boolean
   /** Masked Access Token for UI placeholder (e.g. APP_USR-••••••••abcdef). Never the full secret. */
   plataforma_credenciais_mask?: string | null
-  layout_style: 'ufersin' | 'burgerbite' | 'burgerhouse'
+  layout_style: 'ufersin' | 'burgerbite' | 'burgerhouse' | 'editorial'
   instagram: string | null
   facebook: string | null
   coupon_code: string | null
@@ -457,7 +457,7 @@ export interface OnboardingInput {
   forma_pagamento?: FormaPagamento
   plataforma_pagamento?: PlataformaPagamento
   plataforma_credenciais?: Record<string, string>
-  layout_style?: 'ufersin' | 'burgerbite' | 'burgerhouse'
+  layout_style?: 'ufersin' | 'burgerbite' | 'burgerhouse' | 'editorial'
   vertical?: 'ecommerce' | 'eletronicos'
 }
 export interface OnboardingOutput {
@@ -490,7 +490,7 @@ export interface EditOnboardingInput {
   forma_pagamento?: FormaPagamento
   plataforma_pagamento?: PlataformaPagamento
   plataforma_credenciais?: Record<string, string>
-  layout_style?: 'ufersin' | 'burgerbite' | 'burgerhouse'
+  layout_style?: 'ufersin' | 'burgerbite' | 'burgerhouse' | 'editorial'
   landing_headline?: string
   landing_sub?: string
   landing_badge?: string

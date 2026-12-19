@@ -106,7 +106,7 @@ function applyMePrefill(me: MeResponse): {
 } {
   const tipo = (me.tipo_documento === 'cpf' ? 'cpf' : 'cnpj') as TipoDocumento
   const layout =
-    me.layout_style === 'burgerbite' || me.layout_style === 'burgerhouse' || me.layout_style === 'ufersin'
+    me.layout_style === 'burgerbite' || me.layout_style === 'burgerhouse' || me.layout_style === 'editorial' || me.layout_style === 'ufersin'
       ? me.layout_style
       : 'ufersin'
   return {

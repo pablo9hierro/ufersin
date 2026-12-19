@@ -25,6 +25,8 @@
     "test:pablo-hierro:e2e": "node tests/e2e-pablo-hierro.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
     "@supabase/supabase-js": "^2.110.0",
     "@tailwindcss/vite": "^4.3.2",
     "@zxing/browser": "^0.2.1",

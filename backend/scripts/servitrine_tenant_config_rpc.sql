@@ -110,7 +110,7 @@ BEGIN
   IF servitrine.current_uid() IS NULL THEN
     RAISE EXCEPTION 'não autenticado';
   END IF;
-  IF p_style IS NULL OR p_style NOT IN ('ufersin', 'burgerbite', 'burgerhouse') THEN
+  IF p_style IS NULL OR p_style NOT IN ('ufersin', 'burgerbite', 'burgerhouse', 'editorial') THEN
     RAISE EXCEPTION 'layout_style inválido';
   END IF;
   UPDATE servitrine.subscribers

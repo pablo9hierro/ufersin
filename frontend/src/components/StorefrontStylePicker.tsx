@@ -1,7 +1,7 @@
 import { ShoppingBag } from 'lucide-react'
 import { STOREFRONT_STYLES, type StorefrontStyle } from '../lib/storefrontStyles'
 
-/** Mesmos 3 estilos do DemoPaletteSwitcher (uiux2/3/4). */
+/** Mesmos 4 estilos do DemoPaletteSwitcher (uiux2/3/4/5). */
 export default function StorefrontStylePicker({
   value,
   onChange,
@@ -60,6 +60,12 @@ export default function StorefrontStylePicker({
                   >
                     <span className="flex-1 h-5 rounded border border-white/20" />
                     <span className="w-3.5 h-3.5 rounded-sm shrink-0" style={{ background: '#ff7a1a' }} />
+                  </span>
+                )}
+                {s.key === 'editorial' && (
+                  <span className="w-full h-10 rounded-lg mb-2 flex items-center justify-center gap-1.5 px-2" style={{ background: '#070707', boxShadow: '0 1px 2px rgba(0,0,0,0.3), 0 6px 16px -4px rgba(0,0,0,0.45)' }}>
+                    <span className="text-[9px] font-black tracking-tight text-white" style={{ fontStretch: '70%' }}>LOJA</span>
+                    <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: '#e3262f' }} />
                   </span>
                 )}
                 <span className="block text-xs font-bold text-uf-silver leading-tight">{s.label}</span>

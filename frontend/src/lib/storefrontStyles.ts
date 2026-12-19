@@ -1,4 +1,4 @@
-export type StorefrontStyle = 'ufersin' | 'burgerbite' | 'burgerhouse'
+export type StorefrontStyle = 'ufersin' | 'burgerbite' | 'burgerhouse' | 'editorial'
 
 export const STOREFRONT_STYLES: {
   key: StorefrontStyle
@@ -25,8 +25,14 @@ export const STOREFRONT_STYLES: {
     desc: 'Minimalista, grade de fotos',
     preview: { bg: '#050505', accent: '#ff7a1a', tile: true },
   },
+  {
+    key: 'editorial',
+    label: 'Editorial',
+    desc: 'Loja de marca, foto grande',
+    preview: { bg: '#070707', accent: '#e3262f' },
+  },
 ]
 
 export function isStorefrontStyle(v: string | null | undefined): v is StorefrontStyle {
-  return v === 'ufersin' || v === 'burgerbite' || v === 'burgerhouse'
+  return v === 'ufersin' || v === 'burgerbite' || v === 'burgerhouse' || v === 'editorial'
 }

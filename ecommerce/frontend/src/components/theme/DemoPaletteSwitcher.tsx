@@ -13,6 +13,7 @@ const STYLES: { key: LayoutStyle; label: string; desc: string }[] = [
   { key: 'ufersin', label: 'Ufersin nativo', desc: 'Visual limpo e moderno' },
   { key: 'burgerbite', label: 'BurgerBite', desc: 'Onboarding vibrante, pílulas' },
   { key: 'burgerhouse', label: 'Burger House', desc: 'Minimalista, grade de fotos' },
+  { key: 'editorial', label: 'Editorial', desc: 'Loja de marca, foto grande' },
 ]
 
 // Painel da vitrine da demo -- escolha do estilo de layout (3 opções,
@@ -78,6 +79,12 @@ export default function DemoPaletteSwitcher() {
                   <span className="w-full h-8 rounded-lg mb-2 flex items-center justify-center gap-1 px-2" style={{ background: '#050505', boxShadow: '0 1px 2px rgba(0,0,0,0.3), 0 6px 16px -4px rgba(0,0,0,0.45)' }}>
                     <span className="flex-1 h-4 rounded" style={{ border: '1.5px solid rgba(255,255,255,0.18)' }} />
                     <span className="w-3.5 h-3.5 rounded-sm shrink-0" style={{ background: '#ff7a1a' }} />
+                  </span>
+                )}
+                {s.key === 'editorial' && (
+                  <span className="w-full h-8 rounded-lg mb-2 flex items-center justify-center gap-1.5 px-2" style={{ background: '#070707', boxShadow: '0 1px 2px rgba(0,0,0,0.3), 0 6px 16px -4px rgba(0,0,0,0.45)' }}>
+                    <span className="text-[9px] font-black tracking-tight text-white" style={{ fontStretch: '70%' }}>LOJA</span>
+                    <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: '#e3262f' }} />
                   </span>
                 )}
                 <span className="block text-xs font-bold">{s.label}</span>

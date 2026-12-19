@@ -93,7 +93,7 @@ pub struct OnboardingInput {
     pub plataforma_pagamento: Option<String>, // 'mercado_pago'
     #[serde(default)]
     pub plataforma_credenciais: Option<serde_json::Value>,
-    /// Estilo de vitrine: ufersin | burgerbite | burgerhouse
+    /// Estilo de vitrine: ufersin | burgerbite | burgerhouse | editorial
     #[serde(default = "default_layout_style")]
     pub layout_style: String,
     /// Aceito no corpo só por compatibilidade com clientes antigos, mas
@@ -216,9 +216,9 @@ pub async fn onboarding(
     // Módulo eletrônicos não usa o sistema de temas do motor genérico —
     // só valida layout_style pro ramo que realmente usa (evita exigir um
     // campo sem sentido no onboarding do outro ramo).
-    if vertical == "ecommerce" && !matches!(body.layout_style.as_str(), "ufersin" | "burgerbite" | "burgerhouse") {
+    if vertical == "ecommerce" && !matches!(body.layout_style.as_str(), "ufersin" | "burgerbite" | "burgerhouse" | "editorial") {
         return Err(AppError::BadRequest(
-            "layout_style deve ser ufersin, burgerbite ou burgerhouse".to_string(),
+            "layout_style deve ser ufersin, burgerbite, burgerhouse ou editorial".to_string(),
         ));
     }
     validate_essential_fields(&body, plataforma_credenciais_atual.as_ref())?;
@@ -639,9 +639,9 @@ pub async fn editar_onboarding(
     }
 
     if let Some(ls) = &body.layout_style {
-        if !matches!(ls.as_str(), "ufersin" | "burgerbite" | "burgerhouse") {
+        if !matches!(ls.as_str(), "ufersin" | "burgerbite" | "burgerhouse" | "editorial") {
             return Err(AppError::BadRequest(
-                "layout_style deve ser ufersin, burgerbite ou burgerhouse".to_string(),
+                "layout_style deve ser ufersin, burgerbite, burgerhouse ou editorial".to_string(),
             ));
         }
     }
@@ -1314,7 +1314,7 @@ pub async fn tenant_config(
         plataforma_pagamento: row.plataforma_pagamento,
         plataforma_oauth: row.plataforma_oauth,
         layout_style: match row.layout_style.as_str() {
-            "burgerbite" | "burgerhouse" | "ufersin" => row.layout_style,
+            "burgerbite" | "burgerhouse" | "editorial" | "ufersin" => row.layout_style,
             _ => "ufersin".to_string(),
         },
         vertical: row.vertical,
