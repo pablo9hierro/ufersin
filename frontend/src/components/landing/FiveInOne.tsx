@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Check, FileText, MessageCircle, Store, X } from 'lucide-react'
+import { Check, FileText, Store, X } from 'lucide-react'
 import { CmsText } from '../../lib/cms'
 
 const SYSTEMS = [
@@ -14,12 +14,6 @@ const SYSTEMS = [
     name: 'Emissão de nota fiscal (NF-e/NFC-e)',
     example: 'Bling, Tiny, Omie',
     price: 'R$ 48 – 199/mês',
-  },
-  {
-    icon: MessageCircle,
-    name: 'Atendimento com IA no WhatsApp',
-    example: 'Plataformas de chatbot com IA real',
-    price: 'R$ 150 – 600/mês',
   },
   {
     icon: Store,
@@ -40,14 +34,13 @@ export default function FiveInOne() {
           transition={{ duration: 0.6 }}
           className="text-center mb-12"
         >
-          <span className="uf-eyebrow mb-4">O mote</span>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black mt-4">
-            <CmsText contentKey="fiveinone.title">4 sistemas em 1 — não 4 assinaturas</CmsText>
+            <CmsText contentKey="fiveinone.title">3 sistemas em 1 — não 3 assinaturas</CmsText>
           </h2>
           <p className="mt-4 text-uf-silver-dim max-w-2xl mx-auto">
             <CmsText contentKey="fiveinone.sub">
-              Loja virtual, nota fiscal, atendimento com IA e PDV/estoque — hoje isso é sempre 4 sistemas diferentes,
-              4 painéis que não conversam entre si, e você quem fica no meio repassando status de um pro outro na
+              Loja virtual, nota fiscal e PDV/estoque — hoje isso é sempre 3 sistemas diferentes,
+              3 painéis que não conversam entre si, e você quem fica no meio repassando status de um pro outro na
               mão. Na Servitrine é um painel só, tudo nativo.
             </CmsText>
           </p>
@@ -78,8 +71,8 @@ export default function FiveInOne() {
               ))}
             </div>
             <div className="flex items-center justify-between mt-4 pt-4 border-t border-white/10">
-              <p className="font-bold flex items-center gap-1.5"><X className="w-4 h-4 text-red-400" /> Total (4 painéis separados)</p>
-              <p className="font-mono font-bold text-red-400">R$ 307 – 1.348/mês</p>
+              <p className="font-bold flex items-center gap-1.5"><X className="w-4 h-4 text-red-400" /> Total (3 painéis separados)</p>
+              <p className="font-mono font-bold text-red-400">R$ 157 – 748/mês</p>
             </div>
           </motion.div>
 
@@ -93,7 +86,7 @@ export default function FiveInOne() {
           >
             <p className="text-xs font-bold text-uf-blue uppercase tracking-wide mb-4">Com a Servitrine</p>
             <div className="space-y-3">
-              {['Loja virtual completa', 'Nota fiscal automática', 'Assistente IA no WhatsApp', 'PDV, comandas e estoque'].map((s) => (
+              {['Loja virtual completa', 'Nota fiscal automática', 'PDV, comandas e estoque'].map((s) => (
                 <div key={s} className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-lg bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
                     <Check className="w-4 h-4 text-emerald-400" />
@@ -104,7 +97,7 @@ export default function FiveInOne() {
             </div>
             <div className="flex items-center justify-between mt-4 pt-4 border-t border-white/10">
               <p className="font-bold">1 painel só, tudo integrado</p>
-              <p className="font-mono font-bold text-emerald-400">a partir de R$ 149/mês</p>
+              <p className="font-mono font-bold text-emerald-400">a partir de R$ 97/mês</p>
             </div>
             <p className="text-xs text-uf-silver-dim mt-3">
               <CmsText contentKey="fiveinone.commission">

@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
 import { CmsText } from '../../lib/cms'
@@ -59,7 +59,6 @@ export default function FAQ() {
           transition={{ duration: 0.6 }}
           className="text-center mb-14"
         >
-          <span className="uf-eyebrow mb-4"><CmsText contentKey="faq.eyebrow">Perguntas frequentes</CmsText></span>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black mt-4">
             <CmsText contentKey="faq.title">Tirando suas dúvidas</CmsText>
           </h2>

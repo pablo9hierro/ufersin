@@ -1,57 +1,51 @@
 import { motion } from 'framer-motion'
-import { CreditCard, Rocket, Settings2, UserPlus } from 'lucide-react'
 import { CmsText } from '../../lib/cms'
 
 const STEPS = [
-  { key: 'howitworks.s1', icon: UserPlus, title: 'Assine', desc: 'Escolha seu plano e crie sua conta em menos de 2 minutos.' },
-  { key: 'howitworks.s2', icon: CreditCard, title: 'Pague', desc: 'Pix ou cartão, cobrança recorrente automática todo mês.' },
-  { key: 'howitworks.s3', icon: Settings2, title: 'Configure', desc: 'Nome da loja, categoria, cor, logo e WhatsApp — seu jeito, sua marca.' },
-  { key: 'howitworks.s4', icon: Rocket, title: 'Venda', desc: 'Sua loja já entra no ar com catálogo, checkout e Pix funcionando.' },
+  { key: 'howitworks.s1', title: 'Assine', desc: 'Escolha seu plano e crie sua conta em menos de 2 minutos.' },
+  { key: 'howitworks.s2', title: 'Pague', desc: 'Pix ou cartão, cobrança recorrente automática todo mês.' },
+  { key: 'howitworks.s3', title: 'Configure', desc: 'Nome da loja, categoria, cor, logo e WhatsApp — seu jeito, sua marca.' },
+  { key: 'howitworks.s4', title: 'Venda', desc: 'Sua loja já entra no ar com catálogo, checkout e Pix funcionando.' },
 ]
 
 export default function HowItWorks() {
   return (
     <section id="como-funciona" className="uf-section">
       <div className="uf-container">
-        <motion.div
+        <motion.h2
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.6 }}
-          className="text-center mb-16"
+          className="uf-display max-w-3xl text-4xl sm:text-5xl"
         >
-          <span className="uf-eyebrow mb-4"><CmsText contentKey="howitworks.eyebrow">Como funciona</CmsText></span>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black mt-4">
-            <CmsText contentKey="howitworks.title">Do zero à primeira venda em minutos</CmsText>
-          </h2>
-        </motion.div>
+          <CmsText contentKey="howitworks.title">Do zero à primeira venda em minutos</CmsText>
+        </motion.h2>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 relative">
-          <div className="hidden lg:block absolute top-9 left-[12.5%] right-[12.5%] h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
+        <ol className="mt-14 grid gap-px overflow-hidden rounded-[1.75rem] border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((s, i) => (
-            <motion.div
+            <motion.li
               key={s.key}
-              initial={{ opacity: 0, y: 24 }}
+              initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-60px' }}
-              transition={{ duration: 0.5, delay: i * 0.12 }}
-              className="relative text-center"
+              transition={{ duration: 0.5, delay: i * 0.08 }}
+              className="flex min-h-64 flex-col justify-between bg-uf-black p-7"
             >
-              <div className="relative z-10 w-[4.5rem] h-[4.5rem] mx-auto rounded-2xl uf-glass flex items-center justify-center mb-5">
-                <s.icon className="w-6 h-6 text-uf-blue" />
-                <span className="absolute -top-2 -right-2 w-6 h-6 rounded-full uf-bg text-white text-xs font-bold flex items-center justify-center">
-                  {i + 1}
-                </span>
+              <span className="text-6xl font-extrabold tracking-tighter text-uf-purple" aria-hidden>
+                {i + 1}
+              </span>
+              <div>
+                <h3 className="text-xl font-bold tracking-tight">
+                  <CmsText contentKey={`${s.key}.title`} fallback={s.title} />
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-uf-silver-dim">
+                  <CmsText contentKey={`${s.key}.desc`} fallback={s.desc} />
+                </p>
               </div>
-              <h3 className="font-bold mb-1.5">
-                <CmsText contentKey={`${s.key}.title`} fallback={s.title} />
-              </h3>
-              <p className="text-sm text-uf-silver-dim leading-relaxed px-2">
-                <CmsText contentKey={`${s.key}.desc`} fallback={s.desc} />
-              </p>
-            </motion.div>
+            </motion.li>
           ))}
-        </div>
+        </ol>
       </div>
     </section>
   )

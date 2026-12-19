@@ -28,7 +28,6 @@ export default function Pricing() {
           transition={{ duration: 0.6 }}
           className="text-center mb-10"
         >
-          <span className="uf-eyebrow mb-4"><CmsText contentKey="landing.pricing.eyebrow">Planos</CmsText></span>
           <CmsText
             contentKey="landing.pricing.title"
             as="h2"
@@ -80,9 +79,6 @@ export default function Pricing() {
                   transition={{ duration: 0.6 }}
                   className="text-center mb-8"
                 >
-                  <span className="uf-eyebrow mb-4">
-                    <CmsText contentKey="landing.pricing.eletronica.eyebrow">Assistência técnica</CmsText>
-                  </span>
                   <h3 className="text-2xl sm:text-3xl font-black mt-4">
                     <CmsText contentKey="landing.pricing.eletronica.title">
                       Tem uma loja de conserto de eletrônicos?

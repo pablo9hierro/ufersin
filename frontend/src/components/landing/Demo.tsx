@@ -13,7 +13,6 @@ export default function Demo() {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <span className="uf-eyebrow mb-4"><CmsText contentKey="demo.eyebrow">Demonstração</CmsText></span>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black mt-4">
             <CmsText contentKey="demo.headline">Veja a Servitrine por dentro</CmsText>
           </h2>

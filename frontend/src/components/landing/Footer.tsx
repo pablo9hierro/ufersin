@@ -1,4 +1,4 @@
-﻿import { Link } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { CmsText, useCms } from '../../lib/cms'
 
 export default function Footer() {
@@ -8,8 +8,8 @@ export default function Footer() {
   return (
     <footer className="border-t border-white/5 py-10 px-5">
       <div className="uf-container flex flex-col sm:flex-row items-center justify-between gap-4">
-        <Link to="/" className="text-lg font-black uf-text">
-          Servitrine
+        <Link to="/" aria-label="Servitrine" className="flex h-11 items-center rounded-full bg-white px-3">
+          <img src="/logo-servitrine-sm.webp" alt="Servitrine" width={300} height={200} className="h-9 w-auto" />
         </Link>
         <p className="text-xs text-uf-silver-dim text-center">
           © {new Date().getFullYear()} Servitrine.{' '}

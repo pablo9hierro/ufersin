@@ -1,16 +1,17 @@
+@import "@fontsource-variable/inter-tight";
 @import "tailwindcss";
 
 @theme {
-  --color-uf-black: #06070d;
-  --color-uf-surface: #10131f;
-  --color-uf-surface-light: #1a1f33;
-  --color-uf-blue: #4d7cff;
-  --color-uf-purple: #8b5cf6;
-  --color-uf-pink: #ec4899;
-  --color-uf-silver: #eef0fa;
-  --color-uf-silver-dim: #97a0c2;
+  --color-uf-black: #060b17;
+  --color-uf-surface: #0d1526;
+  --color-uf-surface-light: #16213a;
+  --color-uf-blue: #3b86ff;
+  --color-uf-purple: #ff8a1f;
+  --color-uf-pink: #ffb04d;
+  --color-uf-silver: #f1f5ff;
+  --color-uf-silver-dim: #9aa8c7;
 
-  --font-sans: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Inter Tight Variable', 'Inter Tight', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 :root {
@@ -36,19 +37,17 @@ body {
 
 ::selection {
   background: var(--color-uf-purple);
-  color: white;
+  color: #060b17;
 }
 
 /* ---------- brand ---------- */
 
+/* marca: azul da logo */
 .uf-bg {
-  background: linear-gradient(135deg, var(--color-uf-blue), var(--color-uf-purple));
+  background: var(--color-uf-blue);
 }
 .uf-text {
-  background: linear-gradient(135deg, var(--color-uf-blue), var(--color-uf-pink));
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
+  color: var(--color-uf-blue);
 }
 
 /* Mesh de fundo usado no Hero e em outras seções de destaque — três blobs
@@ -67,8 +66,8 @@ body {
   content: '';
   position: absolute;
   border-radius: 9999px;
-  filter: blur(120px);
-  opacity: 0.35;
+  filter: blur(140px);
+  opacity: 0.16;
 }
 .uf-mesh::before {
   width: 32rem;
@@ -96,10 +95,10 @@ body {
 /* ---------- glass ---------- */
 
 .uf-glass {
-  background: rgba(255, 255, 255, 0.035);
+  background: rgba(13, 21, 38, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 .uf-glass-hover {
   transition: border-color 0.2s, background 0.2s, transform 0.2s;
@@ -149,7 +148,7 @@ body {
   width: 100%;
   background: var(--color-uf-surface);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 0.9rem;
+  border-radius: 1rem;
   padding: 0.75rem 1rem;
   color: var(--color-uf-silver);
   outline: none;
@@ -159,7 +158,7 @@ body {
 .input-field:focus {
   border-color: var(--color-uf-blue);
   background: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 0 0 3px rgba(77, 124, 255, 0.35);
+  box-shadow: 0 0 0 3px rgba(59, 134, 255, 0.35);
 }
 /* Credential / token fields — stronger focus so caret is obvious on dark UI */
 .input-field--credential {
@@ -170,15 +169,15 @@ body {
 }
 .input-field--credential:focus {
   background: rgba(255, 255, 255, 0.12);
-  border-color: #7aa2ff;
+  border-color: #8db8ff;
   box-shadow:
-    0 0 0 3px rgba(77, 124, 255, 0.45),
-    0 0 18px rgba(77, 124, 255, 0.25);
+    0 0 0 3px rgba(59, 134, 255, 0.4),
+    0 0 18px rgba(59, 134, 255, 0.22);
   color: #f4f6fb;
 }
 .input-field--credential-missing {
-  border-color: rgba(122, 162, 255, 0.55);
-  box-shadow: 0 0 0 2px rgba(77, 124, 255, 0.22);
+  border-color: rgba(122, 170, 255, 0.55);
+  box-shadow: 0 0 0 2px rgba(59, 134, 255, 0.22);
 }
 .input-field--credential::placeholder {
   color: rgba(196, 203, 217, 0.45);
@@ -210,14 +209,15 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 0.9rem;
+  border-radius: 999px;
   font-weight: 700;
-  color: white;
-  background: linear-gradient(135deg, var(--color-uf-blue), var(--color-uf-purple));
-  transition: opacity 0.15s, transform 0.15s;
+  letter-spacing: -0.01em;
+  color: #1a0d00;
+  background: var(--color-uf-purple);
+  transition: background 0.15s, transform 0.15s;
 }
 .btn-primary:hover {
-  opacity: 0.92;
+  background: #ffa24a;
 }
 .btn-primary:active {
   transform: scale(0.98);
@@ -232,7 +232,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 0.9rem;
+  border-radius: 999px;
   font-weight: 600;
   color: var(--color-uf-silver);
   background: rgba(255, 255, 255, 0.05);
@@ -254,4 +254,30 @@ body {
 }
 .btn-ghost:hover {
   color: var(--color-uf-silver);
+}
+
+/* ---------- tipografia de exibição ---------- */
+.uf-display {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+:focus-visible {
+  outline: 2px solid var(--color-uf-blue);
+  outline-offset: 3px;
+}
+
+/* moldura vívida em volta do painel escuro (referência de layout) */
+.uf-frame {
+  background: linear-gradient(160deg, #3b86ff 0%, #1f5fe0 55%, #0f3fae 100%);
+}
+@keyframes uf-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.uf-float { animation: uf-float 6s ease-in-out infinite; }
+.uf-float-b { animation-delay: -3s; }
+@media (prefers-reduced-motion: reduce) {
+  .uf-float { animation: none; }
 }
