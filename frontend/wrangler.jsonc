@@ -1,0 +1,11 @@
+{
+  "name": "servitrine",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-16",
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  }
+}

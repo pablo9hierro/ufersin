@@ -1,3 +1,4 @@
 .vercel
 .env*
 scripts/.e2e-fail-*.png
+.wrangler
